@@ -108,8 +108,8 @@ or the exception that stopped it.
 
 ## Writing mod code
 
-- C# for Unity 6 (C# 9). Most game types are in the global namespace; some newer ones use namespaces
-  (`Jobs.Farming`, `Jobs.Ethanol`...). Use the names exactly as the reference shows them.
+- C# for Unity 6 (C# 9). Most game types are in the global namespace; a few use a namespace or are nested in
+  another type (`AudioUtilities.PlayAudio`, `MSLPAudios.Vehicles`...). Use the names exactly as the reference shows them.
 - Only use what the reference lists. Bodies are empty in the reference: read the comments and tooltips to know what a
   member does. When unsure, prefer the public methods of a system over writing its fields.
 - Game systems are singletons: `SkyController.Instance`, `ItemsManager.Instance`, `SaveGameManager.Instance`... The
@@ -145,11 +145,30 @@ when the game saves and when it loads, so it must already exist then (an auto-sp
 `MSLPSave.KeyExists(key)`. Prefix every key with your mod ID (for example `MOD.author.name.Field`) and never write the
 game's own keys (`PLAYER.`, `WORLD.`, `VEHICLE.`, `ITEM.`...).
 
-**Languages:** `LocalizationManager.Instance.CurrentLanguage`: 0 English, 1 Portuguese (Brazil), 2 Spanish,
-3 Italian, 4 French, 5 Russian, 6 Chinese (Traditional), 7 Chinese (Simplified), 8 Japanese, 9 Korean. The static
-event `LocalizationManager.OnLanguageChanged` fires when it changes. For TextMeshPro text made by code use
-`ModUI.TextFont(language)` / `ModUI.TitleFont(language)` and `ModUI.FontScale(language)`, so Russian, Chinese,
-Japanese and Korean show correctly.
+**Languages:** `LocalizationManager.Instance.CurrentLanguage` is the language in use, 0 to 26:
+
+| # | Language | # | Language | # | Language |
+|---|---|---|---|---|---|
+| 0 | English | 9 | Korean | 18 | Hungarian |
+| 1 | Portuguese (Brazil) | 10 | German | 19 | Romanian |
+| 2 | Spanish | 11 | Polish | 20 | Danish |
+| 3 | Italian | 12 | Turkish | 21 | Norwegian |
+| 4 | French | 13 | Ukrainian | 22 | Indonesian |
+| 5 | Russian | 14 | Swedish | 23 | Vietnamese |
+| 6 | Chinese (Traditional) | 15 | Finnish | 24 | Greek |
+| 7 | Chinese (Simplified) | 16 | Dutch | 25 | Bulgarian |
+| 8 | Japanese | 17 | Czech | 26 | Thai |
+
+The static event `LocalizationManager.OnLanguageChanged` fires when it changes. A mod does not need all of them:
+keep its texts in an array by language number and fall back to English (0) for the ones it does not have. For
+TextMeshPro text made by code use `ModUI.TextFont(language)` / `ModUI.TitleFont(language)` and
+`ModUI.FontScale(language)`, so Cyrillic, Greek, Thai, Chinese, Japanese and Korean letters show correctly
+(`ModUI.IsCyrillic(language)` and `ModUI.IsCjk(language)` tell those apart).
+
+**Phone apps:** make a UI prefab the size of the phone screen with a script that inherits `PhoneApp` on its root (icon,
+`names` by language, `order`, optional App Store price), and register it once with `PhoneController.RegisterApp(prefab)`:
+it shows on the home screen from then on. Override `OnOpen()`, `OnClose()`, `OnBack()`, `OnNavigate(direction)` and
+`OnConfirm()` as needed. Every `PhoneButton` inside is reachable with the arrow keys by itself.
 
 **Mod assets at runtime:** in a `ModBehaviour`, `LoadAsset<T>("name")` or `Instantiate("PrefabName", position,
 rotation)`; in a `ModMonoBehaviour`, `Bundle.LoadAsset<T>("name")`. Asset names are the file names inside the mod's
@@ -218,9 +237,10 @@ using UnityEngine.UI;
 public class StatusHud : ModBehaviour
 {
     #region Texts
-    // Index = LocalizationManager.CurrentLanguage (0 EN, 1 PT, 2 ES, 3 IT, 4 FR, 5 RU, 6 zh-TW, 7 zh-CN, 8 JA, 9 KO)
-    private static readonly string[] MoneyLabel = { "Money", "Dinheiro", "Dinero", "Soldi", "Argent", "Деньги", "金錢", "金钱", "お金", "돈" };
-    private static readonly string[] EnergyLabel = { "Energy", "Energia", "Energía", "Energia", "Énergie", "Энергия", "體力", "体力", "体力", "에너지" };
+    // Index = LocalizationManager.CurrentLanguage (0 EN, 1 PT, 2 ES, 3 IT, 4 FR, 5 RU, 6 zh-TW, 7 zh-CN, 8 JA, 9 KO, 10 DE).
+    // The game has 27 languages (see "Languages"): the ones missing here show English.
+    private static readonly string[] MoneyLabel = { "Money", "Dinheiro", "Dinero", "Soldi", "Argent", "Деньги", "金錢", "金钱", "お金", "돈", "Geld" };
+    private static readonly string[] EnergyLabel = { "Energy", "Energia", "Energía", "Energia", "Énergie", "Энергия", "體力", "体力", "体力", "에너지", "Energie" };
     #endregion
 
     #region Private
@@ -408,6 +428,11 @@ referenced anywhere: types, members, parameters, generic arguments, base types o
 in the Mods menu. Write code that never needs these: no files, network, processes, reflection, native code or Steam.
 Unsafe code (pointers, stackalloc) is blocked too.
 
+These rules apply only to mods the game loads itself (Steam Workshop and `.mslp` packages). The game does not
+block other mod loaders: players may install BepInEx, MelonLoader or mods from other sites, which run outside
+these checks at their own risk (the game shows a warning when it finds one). A mod made with the Mod Creator
+just cannot use Harmony, BepInEx or the other assemblies listed below.
+
 **Blocked namespaces (and everything under them):** `Facepunch`, `GSDK`, `Microsoft.CSharp`, `Microsoft.Win32`, `Steamworks`, `System.Configuration`, `System.Data`, `System.Diagnostics`, `System.Dynamic`, `System.IO`, `System.Linq.Expressions`, `System.Net`, `System.Reflection`, `System.Runtime.InteropServices`, `System.Runtime.Loader`, `System.Runtime.Remoting`, `System.Runtime.Serialization`, `System.ServiceModel`, `System.Web`, `System.Xml`, `Unity.Collections.LowLevel.Unsafe`, `UnityEngine.Assemblies`, `UnityEngine.Networking`, `UnityEngine.Windows`
 
 **Allowed anyway inside those namespaces:** `System.Diagnostics.ConditionalAttribute`, `System.Diagnostics.Debug`, `System.Diagnostics.DebuggableAttribute`, `System.Diagnostics.DebuggerBrowsableAttribute`, `System.Diagnostics.DebuggerBrowsableState`, `System.Diagnostics.DebuggerDisplayAttribute`, `System.Diagnostics.DebuggerHiddenAttribute`, `System.Diagnostics.DebuggerNonUserCodeAttribute`, `System.Diagnostics.DebuggerStepThroughAttribute`, `System.Diagnostics.StackFrame`, `System.Diagnostics.StackTrace`, `System.Diagnostics.Stopwatch`, `System.IO.BinaryReader`, `System.IO.BinaryWriter`, `System.IO.EndOfStreamException`, `System.IO.IOException`, `System.IO.InvalidDataException`, `System.IO.MemoryStream`, `System.IO.Path`, `System.IO.SeekOrigin`, `System.IO.Stream`, `System.IO.StringReader`, `System.IO.StringWriter`, `System.IO.TextReader`, `System.IO.TextWriter`
@@ -423,243 +448,56 @@ Unsafe code (pointers, stackalloc) is blocked too.
 
 ## Singletons
 
-Reach these systems with `Type.Instance` (null-check it: it is null where that system does not exist):
+The game systems a mod usually needs, reached with `Type.Instance`. Null-check it: it is null where that system
+does not exist (main menu, a map without it). Other types with an `Instance` belong to one map or menu.
 
-`AutoPaintingCatalogPanel`, `CallTicks`, `Creeper`, `FlyingCapySettings`, `GameSettingsConfig`, `GasCylinderDeliveryHornSpeaker`, `GasCylindersDelivery`, `Inventory`, `ItemsManager`, `KeyBindList`, `LoadNewScene`, `LocalizationManager`, `LuckyCatSettings`, `MSLPAudios`, `MSLPDebug`, `MSLPFarTerrain`, `MSLPInputs`, `MSLPManager`, `MSLPReferences`, `ModLoader`, `MoneyFeed`, `MosquitoManager`, `NPCHumanManager`, `PhoneController`, `PhoneIconSet`, `Pizzeria`, `PlayerManager`, `SaveGameManager`, `ScrewMagnet`, `SetWheelUAPIValues`, `SkyController`, `StreetRaceController`, `Taxi`, `Towing`, `VehiclePreviewCapture`, `WorldMap`
+- `MSLPManager.Instance`: Starts a game session: spawns the player, the map, the vehicles and the mods. Also holds the units the player chose (speed, power, torque, weight).
+- `MSLPReferences.Instance`: Shared references of the game scene: water, weather, surfaces, generic item bundles and the materials used for mount slots.
+- `SaveGameManager.Instance`: Loads and saves the game. Use GameLoaded or WaitForGameLoaded() before touching the world.
+- `SkyController.Instance`: Time, calendar and weather of the map: hour, minutes, day, weeks, isNight, currentRain01, and HourChanged every game hour.
+- `ItemsManager.Instance`: Keeps every item of the game: finds item types by unique name, spawns and removes items, and gives each one a unique number for saves and co-op.
+- `PlayerManager.Instance`: Spawns players and places them on their PlayerSpawnPoint.
+- `Inventory.Instance`: The local player's inventory: Tab opens its panel (InventoryPanel, made in code), items dropped from it land in front of the player.
+- `LocalizationManager.Instance`: The game's languages and translated texts. CurrentLanguage is the language in use (0 to 26); OnLanguageChanged fires when it changes.
+- `MSLPInputs.Instance`: Every input action of the game (moving, interacting, phone, driving...), with the player's own key bindings. Read these instead of fixed keys to respect rebinding.
+- `MSLPAudios.Instance`: Library of the game's default sounds (part mounting, screws, doors, horns, turbo, wind, rain...). Use its clips so a mod sounds like the game.
+- `CallTicks.Instance`: Slow checks of the world (items, distance, lights).
+- `ModLoader.Instance`: Finds, checks and loads the mods, with events when a mod loads, is blocked or fails.
+- `NPCHumanManager.Instance`: Spawns and recycles the pedestrians around the player.
+- `WorldMap.Instance`: The map of the phone (GPS) and the big one opened with the map key.
 
 ## API index (type -> file)
 
 Open `api/<file>.md` for the types a mod needs.
 
-- **Characters** (`api/characters.md`): HumanAppearance, HumanLook, SavedCharacters
-- **Core** (`api/core.md`): ShowIfAttribute, HideIfAttribute, LayerFieldAttribute, FallbackAudioListener, MSLPAudios, CabinAudio, ObjectVibration, GeneratedCollider, GeneratedColliderData, InputDeviceKind, InputDevices, InputDeviceList, WheelInputType, WheelAction, RebindState, KeyBindList, WheelBindings, KeyType, Binding, BindingsImages, InputHandler, ActionMap, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NameOptions, NewInput, SerializationWrapper, AssetName, ReadOnlyAttribute, ErrorMessage, Error01, Error02, Error03, Error04, Error05, Error06, Error07, DestroyWhenStart, DiscordManager, FindAllObjects, LoadNewScene, MSLPDebug, MSLPManager, MSLPReferences, MSLPSessionData, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, UniversalRenderPipelineAssetExtensions, UrpQualityTweaker, CallTicks, DisableByDistance, MemoryCleaner, TerrainSettings, SaveMode, MSLPSave, ISaveable, SaveGameManager, SaveMigrations, SaveTransform, GameSettingsConfig, SetInitialRandomMesh, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationFontSettings, LocalizationManager, MoreLanguages, TMPLocalizer, LimboCatcher
-- **Environment** (`api/environment.md`): Airplane, AirplaneTraffic, AutoExposure, CloudShadows, DayMask, DayHourWindow, DensityModifier, DensityCurves, DustyAir, HeatShimmer, Enviro.Lightning, LimitWallLayer, MapReflectionProbes, MosquitoParticlesController, NightEmissionController, DayNightVolumeData, DayNightVolumeProcessor, KnockableProp, KnockSound, PuddleWaterLevel, RainOcclusion, RainParticles, RainRoofAudio, ScreenRain, SkyRainbow, ScreenReflections, Sharpening, SkyController, SkyReflections, SunFlare, MSLPFarTerrain, MSLPTerrainBlendData, MSLPTerrainLayerOptions, MSLPTerrainLayers, MSLPTerrainQuality, TimeWindowEvents, FloraVegetation, MSLPVegetationQuality, TreeRustle, UnderwaterView, WaterSplash, WaterSurfaceData, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
-- **Gameplay** (`api/gameplay.md`): Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, GasStationSceneCheck, HoseRenderer, CapInteract, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MapLegendElement, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, MoneyFeed, MoneyFeedItem, Computer, JanelaLogo, SiteComputer, StoreComputer, WebsiteTheme, IComputerApp, ItemCategory, ItemCategories, StoreMenu, StoreMenuProduct, StoreMenuTab, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, AppStoreApp, BankApp, CalculatorApp, CameraApp, ConfigsApp, ContactsApp, FilesApp, FlyingCapyApp, FlyingCapySettings, GalleryApp, HealthApp, LuckyCatApp, LuckyCatSettings, MapsApp, NotesApp, SnakeApp, TaxiApp, TowingApp, PhoneApp, PhoneAppLibrary, PhoneArt, PhoneButton, PhoneController, PhoneIconSet, PhoneUI, PhotoAlbum, Taxi, TaxiDestination, Towing, TowingDestination, TowingEvents, TowingVehicleEvents, VehiclePreviewCapture
-- **Items** (`api/items.md`): ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemIcons, ItemPaintMaterials, ItemsManager, ItemSway, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, CompatibleSlotsPreview, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, TrashBinResetItems, Wrench
-- **Lighting** (`api/lighting.md`): FakeLightSource, FakeLightVolume, LightController, LightQuality, ObjectsLightController, RendererFlicker
-- **Maps Brazil** (`api/maps-brazil.md`): MosquitoManager, OnTowingMagrela, AutoPaintingCatalogPanel, BodyShopComputer, GetCurrentCarInTrigger, Grill, Jobs.Ethanol.EthanolMill, Jobs.Ethanol.EthanolMillComputer, Jobs.Farming.CropCareItem, Jobs.Farming.CropData, Jobs.Farming.CropVisuals, Jobs.Farming.Digging, Jobs.Farming.FarmingManager, Jobs.Farming.HarvestedCrop, Jobs.Farming.Plot, GasCylinderDeliveryHornSpeaker, GasCylinderEmpty, GasCylinderNPCInteract, GasCylinderNPCSpawner, GasCylindersDelivery, GasDepotComputer, JobNPCInteract, JobNPCSpawner, PizzaBagFlap, Pizzeria, PizzeriaBell, PizzeriaNPCInteract, PizzeriaNPCSpawner, JunkyardSellTrigger, LawnMowerGrassCutter, MosquitoRacket, BrazilNPCGreetings, BrazilVoiceLines, MSLPRaceRequest, MSLPRaceRequestMessage, MSLPRaceStateMessage, MSLPRaceCarState, MSLPRaceCarsMessage, MSLPNetworkRaces, RaceCheckpoints, RacerProfile, RaceZone, StreetRaceController, StripClub
+- **Core** (`api/core.md`): MSLPAudios, ObjectVibration, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NewInput, MSLPDebug, MSLPManager, MSLPReferences, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, CallTicks, DisableByDistance, MSLPSave, ISaveable, SaveGameManager, SaveTransform, GameSettingsConfig, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationManager, MoreLanguages, TMPLocalizer
+- **Environment** (`api/environment.md`): DayHourWindow, LimitWallLayer, NightEmissionController, KnockableProp, KnockSound, RainRoofAudio, SkyController, TimeWindowEvents, WaterSplash, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
+- **Gameplay** (`api/gameplay.md`): Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, CapInteract, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, Computer, SiteComputer, StoreComputer, WebsiteTheme, ItemCategory, ItemCategories, StoreMenu, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, PhoneApp, PhoneAppLibrary, PhoneButton, PhoneController, Taxi, TaxiDestination, Towing, TowingDestination
+- **Items** (`api/items.md`): ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemsManager, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, Wrench
+- **Lighting** (`api/lighting.md`): FakeLightSource, FakeLightVolume, LightController, ObjectsLightController, RendererFlicker
+- **Maps Brazil** (`api/maps-brazil.md`): BodyShopComputer, GetCurrentCarInTrigger, Grill, GasCylinderDeliveryHornSpeaker, GasCylinderEmpty, GasCylinderNPCInteract, GasCylinderNPCSpawner, GasCylindersDelivery, GasDepotComputer, JobNPCInteract, JobNPCSpawner, PizzaBagFlap, Pizzeria, PizzeriaBell, PizzeriaNPCInteract, PizzeriaNPCSpawner, JunkyardSellTrigger, LawnMowerGrassCutter, MosquitoRacket, RaceCheckpoints, RacerProfile, RaceZone, StreetRaceController, StripClub
 - **Maps Core** (`api/maps-core.md`): GarageSlot, MapContent, MapDefinition, MapTimeMode, MapTimeRules, MapWeatherPreset, WeatherProfile, MapWeatherRules, MapSkyRules, MapCurrency, MapEconomyRules, MapPlayerRules, MapRules, OfficialMaps
-- **Mods** (`api/mods.md`): GameApiVersion, Mod, ModApiIgnoreAttribute, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModPrefabInfo, ModShaderRemapper, ModUI
-- **NPCs** (`api/npcs.md`): IHumanImpactTarget, HumanImpactSensor, HumanRagdoll, HumanRagdollPart, NPCHumanAI, NPCHumanAudioController, NetworkPedestrian, NPCHumanManager, NPCHumanSpline, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPCVoiceBank, NPCVoices, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.ObstacleSteering, NPC.Vehicle.Overtake, NPC.Vehicle.PathTracker, NPC.Vehicle.VehicleAI, NPCBodyMaterials, NPC.Vehicle.NPCForcedInduction, NPC.Vehicle.ParkedPhysics, NPC.Vehicle.NPCVehicleNetState, NPC.Vehicle.VehiclePhysics, NPC.Vehicle.NetworkParkedCar, NPC.Vehicle.MSLPParkedCarsMessage, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.SplinePath, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.NetworkTrafficCar, NPC.Vehicle.TrafficSpawner, NPC.Vehicle.IgnoredObstacle, NPC.Vehicle.PlayerAheadStop, Subtitles, VoiceSubtitles
-- **Player** (`api/player.md`): HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController, PlayerLock, PlayerControlLocks, PlayerDaze, PlayerFatigue, PlayerFootsteps, IHeldItemBehavior, PlayerHands, PlayerIdentity, PlayerInputFrame, PlayerInputReader, PlayerInteractor, PlayerLook, PlayerManager, PlayerNeeds, SeatKind, PlayerSeat, PlayerSpawnPoint, PlayerStats, PlayerWallet, ScrewMagnet
-- **Vehicles NWH** (`api/vehicles-nwh.md`): NWH.Common.AssetInfo.AssetInfo, NWH.Common.Cameras.CameraChanger, NWH.Common.Cameras.CameraInsideVehicle, NWH.Common.Cameras.CameraMouseDrag, NWH.Common.Cameras.VehicleCamera, NWH.Common.CoM.IMassAffector, NWH.Common.CoM.MassAffector, NWH.Common.CoM.VariableCenterOfMass, NWH.Common.FloatingOrigin.FloatingOrigin, NWH.Common.Input.InputManagerSceneInputProvider, NWH.Common.Input.InputProvider, NWH.Common.Input.InputSystemSceneInputProvider, NWH.Common.Input.InputUtils, NWH.Common.Input.MobileInputButton, NWH.Common.Input.MobileSceneInputProvider, NWH.Common.Input.SceneInputProviderBase, NWH.Common.SceneManagement.VehicleChanger, NWH.Common.Utility.AnimationCurveExtensions, NWH.Common.Utility.ArrayExtensions, NWH.Common.Utility.GameObjectExtensions, NWH.Common.Utility.GeomUtility, NWH.Common.MathUtility, NWH.Common.Utility.PIDController, NWH.Common.Utility.QuaternionExtensions, NWH.Common.Utility.UnitConverter, NWH.Common.Vehicles.FollowVehicleState, NWH.Common.Vehicles.FrictionPreset, NWH.Common.Vehicles.ShowInSettings, NWH.Common.Vehicles.ShowInTelemetry, NWH.Common.Vehicles.Vehicle, NWH.Common.Vehicles.VehicleReflectionProbe, NWH.Common.Vehicles.WheelColliderUAPI, NWH.Common.Vehicles.WheelUAPI, NWH.VehiclePhysics2.Input.ForceFeedbackSettings, NWH.VehiclePhysics2.Input.SteeringWheelInputProvider, NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizard, NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset, NWH.VehiclePhysics2.Tests.VehicleSetupWizardTest, NWH.VehiclePhysics2.Brakes, NWH.VehiclePhysics2.Damage.DamageHandler, NWH.VehiclePhysics2.Effects.Effect, NWH.VehiclePhysics2.Effects.EffectManager, NWH.VehiclePhysics2.Effects.ExhaustFlash, NWH.VehiclePhysics2.Effects.ExhaustSmoke, NWH.VehiclePhysics2.Effects.LightsMananger, NWH.VehiclePhysics2.Effects.LightSource, NWH.VehiclePhysics2.Effects.VehicleLight, NWH.VehiclePhysics2.Effects.SkidmarkDestroy, NWH.VehiclePhysics2.Effects.SkidmarkGenerator, NWH.VehiclePhysics2.Effects.SkidmarkManager, NWH.VehiclePhysics2.Effects.SkidmarkRect, NWH.VehiclePhysics2.Effects.SurfaceParticleManager, NWH.VehiclePhysics2.Effects.SurfaceParticleSystem, NWH.VehiclePhysics2.GroundDetection.GroundDetection, NWH.VehiclePhysics2.GroundDetection.GroundDetectionPreset, NWH.VehiclePhysics2.GroundDetection.SurfaceMap, NWH.VehiclePhysics2.GroundDetection.SurfacePreset, NWH.VehiclePhysics2.VehicleGUI.SteeringWheel, NWH.VehiclePhysics2.Input.InputManagerVehicleInputProvider, NWH.VehiclePhysics2.Input.InputSystemVehicleInputProvider, NWH.VehiclePhysics2.Input.MobileVehicleInputProvider, NWH.VehiclePhysics2.Input.VehicleInputHandler, NWH.VehiclePhysics2.Input.VehicleInputProviderBase, NWH.VehiclePhysics2.Input.VehicleInputStates, NWH.VehiclePhysics2.ManagerVehicleComponent, NWH.VehiclePhysics2.Modules.ModuleManager, NWH.VehiclePhysics2.Modules.ModuleWrapper, NWH.VehiclePhysics2.Modules.ABS.ABSModule, NWH.VehiclePhysics2.Modules.ABS.ABSModuleWrapper, NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModule, NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModuleWrapper, NWH.VehiclePhysics2.Modules.Aerodynamics.DownforcePoint, NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModule, NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModuleWrapper, NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModule, NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModuleWrapper, NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModule, NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModuleWrapper, NWH.VehiclePhysics2.Modules.ESC.ESCModule, NWH.VehiclePhysics2.Modules.ESC.ESCModuleWrapper, NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModule, NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModuleWrapper, NWH.VehiclePhysics2.Modules.Fuel.FuelModule, NWH.VehiclePhysics2.Modules.Fuel.FuelModuleWrapper, NWH.VehiclePhysics2.Modules.Metrics.MetricsModule, NWH.VehiclePhysics2.Modules.Metrics.MetricsModuleWrapper, NWH.VehiclePhysics2.Modules.ModuleTemplate.ModuleTemplate, NWH.VehiclePhysics2.Modules.ModuleTemplate.ModuleTemplateWrapper, NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModule, NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModuleWrapper, NWH.VehiclePhysics2.Modules.NOSModule, NWH.VehiclePhysics2.Modules.NOS.NOSModuleWrapper, NWH.VehiclePhysics2.Modules.NOS.NOSSoundComponent, NWH.VehiclePhysics2.Modules.Rigging.Bone, NWH.VehiclePhysics2.Modules.Rigging.RiggingModule, NWH.VehiclePhysics2.Modules.Rigging.RiggingModuleWrapper, NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModule, NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModuleWrapper, NWH.VehiclePhysics2.Modules.TCS.TCSModule, NWH.VehiclePhysics2.Modules.TCS.TCSModuleWrapper, NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModuleWrapper, NWH.VehiclePhysics2.Modules.Trailer.TrailerModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerModuleWrapper, NWH.VehiclePhysics2.Powertrain.ClutchComponent, NWH.VehiclePhysics2.Powertrain.DifferentialComponent, NWH.VehiclePhysics2.Powertrain.EngineComponent, NWH.VehiclePhysics2.Powertrain.Powertrain, NWH.VehiclePhysics2.Powertrain.PowertrainComponent, NWH.VehiclePhysics2.Powertrain.TransmissionComponent, NWH.VehiclePhysics2.Powertrain.TransmissionGearingProfile, NWH.VehiclePhysics2.Powertrain.WheelComponent, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroup, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroupSelector, NWH.VehiclePhysics2.Sound.SoundComponents.BlinkerComponent, NWH.VehiclePhysics2.Sound.SoundComponents.AirBrakeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.CrashComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineFanComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineRunningComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineStartStopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ExhaustPopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.GearChangeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.HornComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ReverseBeepComponent, NWH.VehiclePhysics2.Sound.SoundComponents.SoundComponent, NWH.VehiclePhysics2.Sound.SoundManager, NWH.VehiclePhysics2.Sound.SoundComponents.SuspensionBumpComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TransmissionWhineComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboFlutterComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboWhistleComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelSkidComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelTireNoiseComponent, NWH.VehiclePhysics2.LOD, NWH.VehiclePhysics2.StateDefinition, NWH.VehiclePhysics2.StateSettings, NWH.VehiclePhysics2.Steering, NWH.VehiclePhysics2.VehicleComponent, NWH.VehiclePhysics2.VehicleController, NWH.WheelController3D.CamberController, NWH.WheelController3D.Damper, NWH.WheelController3D.Friction, NWH.WheelController3D.GroundDetectionBase, NWH.WheelController3D.Spring, NWH.WheelController3D.StandardGroundDetection, NWH.WheelController3D.TyreWear, NWH.WheelController3D.Wheel, NWH.WheelController3D.WheelController, NWH.WheelController3D.WheelControllerManager, NWH.WheelController3D.WheelControllerUtility, NWH.WheelController3D.WheelHit
-- **Vehicles Scripts** (`api/vehicles-scripts.md`): HeadlightPart, PaintUvAtlas, IDentOwner, PartWeight, VehicleGauge, GaugeMark, VehicleHeadlight, VehicleLights, VehiclePaint, VehiclePaintCanvas, VehiclePedal, VehiclePose, VehicleSprayStore, VehicleWindow, BrakeDiscTemperature, BrakePadsValues, VehicleBrakes, VehicleHandbrake, SpeedBlur, IVehicleNetworkState, VehicleCrash, VehicleCurbClimb, VehicleDatabase, VehicleMapPlacement, VehicleDefinition, VehicleManager, VehicleNetworkCollision, VehicleParts, VehicleSetup, VehicleSpawnPoint, VehicleStage, VehicleRoleRequirement, VehicleSpec, VehicleSystems, DifferentialReference, EngineDifferential, EngineClutch, EngineClutchDisc, EngineClutchPressurePlate, EngineGearbox, VehicleGearLever, VehicleGearShifter, VehicleShaftSpin, EngineAirCooling, EngineCooling, EngineOilCooler, EngineRadiator, IEngineCooler, EngineCoolingContext, EngineAlternator, EngineBattery, IVehicleStartCondition, VehicleIgnition, EngineCamshaft, EngineCore, EngineEffects, EngineFlywheel, EngineMath, EnginePowerUpgrade, EngineStage, EngineCoolingType, EngineLubricationType, FluidCircuitState, EngineRoleRequirement, FluidCircuitPart, CylinderRole, EngineSpec, EngineWear, ExhaustConnectorsSetup, ExhaustSoundSource, EngineCarburetor, EngineFuelFeed, EngineFuelInjection, EngineFuelPump, IEngineFuelSystem, EngineCombustion, VehicleFuelTank, IEnginePowerModifier, EngineSupercharger, EngineTurbo, EngineTurboBlowOff, EngineTurboWastegate, IEngineInduction, EngineLubrication, OilScrew, ParticlePivot, TrailerHitch, VehicleDoor, VehicleDoorDebugger, VehicleHeadMotion, VehicleSeat, RigTarget, RigLink, RigPoint, MotorcycleRig, EngineSteeringRack, SteeringRackScrewsReference, VehicleSteering, ShockAbsorberPartReference, ShockAbsorberValues, SpringValues, SetWheelUAPIValues, TireCompound, TireTracks, VehicleTire, WheelFollower
+- **Mods** (`api/mods.md`): GameApiVersion, Mod, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModPrefabInfo, ModUI
+- **NPCs** (`api/npcs.md`): HumanRagdoll, NPCHumanAI, NPCHumanManager, NPCHumanSpline, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.ObstacleSteering, NPC.Vehicle.Overtake, NPC.Vehicle.PathTracker, NPC.Vehicle.VehicleAI, NPC.Vehicle.NPCForcedInduction, NPC.Vehicle.ParkedPhysics, NPC.Vehicle.VehiclePhysics, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.SplinePath, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.TrafficSpawner, NPC.Vehicle.IgnoredObstacle, NPC.Vehicle.PlayerAheadStop
+- **Player** (`api/player.md`): HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController, PlayerLock, PlayerControlLocks, PlayerDaze, PlayerFatigue, IHeldItemBehavior, PlayerHands, PlayerIdentity, PlayerInteractor, PlayerLook, PlayerManager, PlayerNeeds, SeatKind, PlayerSeat, PlayerSpawnPoint, PlayerStats, PlayerWallet, ScrewMagnet
+- **Vehicles NWH** (`api/vehicles-nwh.md`): NWH.Common.CoM.IMassAffector, NWH.Common.CoM.MassAffector, NWH.Common.CoM.VariableCenterOfMass, NWH.Common.Input.InputProvider, NWH.Common.Utility.PIDController, NWH.Common.Utility.UnitConverter, NWH.Common.Vehicles.FrictionPreset, NWH.Common.Vehicles.Vehicle, NWH.Common.Vehicles.WheelColliderUAPI, NWH.Common.Vehicles.WheelUAPI, NWH.VehiclePhysics2.Input.ForceFeedbackSettings, NWH.VehiclePhysics2.Input.SteeringWheelInputProvider, NWH.VehiclePhysics2.Brakes, NWH.VehiclePhysics2.Damage.DamageHandler, NWH.VehiclePhysics2.Effects.Effect, NWH.VehiclePhysics2.Effects.EffectManager, NWH.VehiclePhysics2.Effects.ExhaustFlash, NWH.VehiclePhysics2.Effects.ExhaustSmoke, NWH.VehiclePhysics2.Effects.LightsMananger, NWH.VehiclePhysics2.Effects.LightSource, NWH.VehiclePhysics2.Effects.VehicleLight, NWH.VehiclePhysics2.Effects.SkidmarkGenerator, NWH.VehiclePhysics2.Effects.SkidmarkManager, NWH.VehiclePhysics2.Effects.SurfaceParticleManager, NWH.VehiclePhysics2.Effects.SurfaceParticleSystem, NWH.VehiclePhysics2.GroundDetection.GroundDetection, NWH.VehiclePhysics2.GroundDetection.GroundDetectionPreset, NWH.VehiclePhysics2.GroundDetection.SurfaceMap, NWH.VehiclePhysics2.GroundDetection.SurfacePreset, NWH.VehiclePhysics2.VehicleGUI.SteeringWheel, NWH.VehiclePhysics2.Input.VehicleInputHandler, NWH.VehiclePhysics2.Input.VehicleInputProviderBase, NWH.VehiclePhysics2.Input.VehicleInputStates, NWH.VehiclePhysics2.ManagerVehicleComponent, NWH.VehiclePhysics2.Modules.ABS.ABSModule, NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModule, NWH.VehiclePhysics2.Modules.Aerodynamics.DownforcePoint, NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModule, NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModule, NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModule, NWH.VehiclePhysics2.Modules.ESC.ESCModule, NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModule, NWH.VehiclePhysics2.Modules.Fuel.FuelModule, NWH.VehiclePhysics2.Modules.Metrics.MetricsModule, NWH.VehiclePhysics2.Modules.ModuleTemplate.ModuleTemplateWrapper, NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModule, NWH.VehiclePhysics2.Modules.NOSModule, NWH.VehiclePhysics2.Modules.NOS.NOSSoundComponent, NWH.VehiclePhysics2.Modules.Rigging.Bone, NWH.VehiclePhysics2.Modules.Rigging.RiggingModule, NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModule, NWH.VehiclePhysics2.Modules.TCS.TCSModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerModule, NWH.VehiclePhysics2.Powertrain.ClutchComponent, NWH.VehiclePhysics2.Powertrain.DifferentialComponent, NWH.VehiclePhysics2.Powertrain.EngineComponent, NWH.VehiclePhysics2.Powertrain.Powertrain, NWH.VehiclePhysics2.Powertrain.PowertrainComponent, NWH.VehiclePhysics2.Powertrain.TransmissionComponent, NWH.VehiclePhysics2.Powertrain.TransmissionGearingProfile, NWH.VehiclePhysics2.Powertrain.WheelComponent, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroup, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroupSelector, NWH.VehiclePhysics2.Sound.SoundComponents.BlinkerComponent, NWH.VehiclePhysics2.Sound.SoundComponents.AirBrakeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.CrashComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineFanComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineRunningComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineStartStopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ExhaustPopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.GearChangeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.HornComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ReverseBeepComponent, NWH.VehiclePhysics2.Sound.SoundComponents.SoundComponent, NWH.VehiclePhysics2.Sound.SoundManager, NWH.VehiclePhysics2.Sound.SoundComponents.SuspensionBumpComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TransmissionWhineComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboFlutterComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboWhistleComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelSkidComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelTireNoiseComponent, NWH.VehiclePhysics2.StateDefinition, NWH.VehiclePhysics2.StateSettings, NWH.VehiclePhysics2.Steering, NWH.VehiclePhysics2.VehicleComponent, NWH.VehiclePhysics2.VehicleController, NWH.WheelController3D.CamberController, NWH.WheelController3D.Damper, NWH.WheelController3D.Friction, NWH.WheelController3D.GroundDetectionBase, NWH.WheelController3D.Spring, NWH.WheelController3D.StandardGroundDetection, NWH.WheelController3D.TyreWear, NWH.WheelController3D.Wheel, NWH.WheelController3D.WheelController, NWH.WheelController3D.WheelControllerManager, NWH.WheelController3D.WheelHit
+- **Vehicles Scripts** (`api/vehicles-scripts.md`): HeadlightPart, IDentOwner, PartWeight, VehicleGauge, GaugeMark, VehicleHeadlight, VehicleLights, VehiclePaint, VehiclePaintCanvas, VehiclePedal, VehiclePose, VehicleSprayStore, VehicleWindow, BrakeDiscTemperature, BrakePadsValues, VehicleBrakes, VehicleHandbrake, IVehicleNetworkState, VehicleCrash, VehicleCurbClimb, VehicleDatabase, VehicleMapPlacement, VehicleDefinition, VehicleManager, VehicleParts, VehicleSetup, VehicleSpawnPoint, VehicleStage, VehicleRoleRequirement, VehicleSpec, VehicleSystems, DifferentialReference, EngineDifferential, EngineClutch, EngineClutchDisc, EngineClutchPressurePlate, EngineGearbox, VehicleGearLever, VehicleGearShifter, VehicleShaftSpin, EngineAirCooling, EngineCooling, EngineOilCooler, EngineRadiator, IEngineCooler, EngineCoolingContext, EngineAlternator, EngineBattery, IVehicleStartCondition, VehicleIgnition, EngineCamshaft, EngineCore, EngineEffects, EngineFlywheel, EngineMath, EnginePowerUpgrade, EngineStage, EngineCoolingType, EngineLubricationType, FluidCircuitState, EngineRoleRequirement, FluidCircuitPart, CylinderRole, EngineSpec, EngineWear, ExhaustSoundSource, EngineCarburetor, EngineFuelFeed, EngineFuelInjection, EngineFuelPump, IEngineFuelSystem, EngineCombustion, VehicleFuelTank, IEnginePowerModifier, EngineSupercharger, EngineTurbo, EngineTurboBlowOff, EngineTurboWastegate, IEngineInduction, EngineLubrication, OilScrew, ParticlePivot, TrailerHitch, VehicleDoor, VehicleHeadMotion, VehicleSeat, RigTarget, RigLink, RigPoint, MotorcycleRig, EngineSteeringRack, SteeringRackScrewsReference, VehicleSteering, ShockAbsorberPartReference, ShockAbsorberValues, SpringValues, TireCompound, TireTracks, VehicleTire, WheelFollower
 
 # API reference
-
-# My Sleeper modding API: Characters
-
-> Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
-> fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
-
-Types: HumanAppearance, HumanLook, SavedCharacters
-
-## HumanAppearance
-
-`Characters/HumanAppearance.cs`
-
-```csharp
-// Builds a person on a CharacterCustomization body (player or NPC) from a HumanLook.
-// The body (face, skin, hair, eyes, height, weight) and the outfit come from separate seeds:
-// SetOutfit changes clothes and keeps the face, SetBody the other way around.
-// Every choice comes from System.Random seeded by the look, so every machine builds the same person.
-// Clothes come from the body's Outfits asset (scrObj_Outfits_Standard); hair blacklists from its Randomizer.
-// Added by whoever owns the body (HumanAppearance.For), no prefab setup needed.
-[DisallowMultipleComponent]
-public class HumanAppearance : MonoBehaviour
-{
-    [Tooltip("Outfit names (from the Outfits asset) this body may wear. Empty = all of them.")]
-    public List<string> allowedOutfits = new List<string>();
-    [Tooltip("Chance of grey hair (older people).")]
-    [Range(0f, 1f)]
-    public float greyHairChance = 0.12f;
-    [Tooltip("Chance of some lipstick.")]
-    [Range(0f, 1f)]
-    public float lipstickChance = 0.3f;
-    [Tooltip("Chance of some acne (how much is random too).")]
-    [Range(0f, 1f)]
-    public float acneChance = 0.3f;
-    [Tooltip("Chance of some scars (face and body).")]
-    [Range(0f, 1f)]
-    public float scarChance = 0.2f;
-    [Tooltip("Chance of some moles (face and body).")]
-    [Range(0f, 1f)]
-    public float moleChance = 0.5f;
-    [Tooltip("Chance of body hair: men, women.")]
-    public Vector2 bodyHairChance = new Vector2(0.7f, 0.1f);
-    [Tooltip("How different faces get (nose, jaw, eyes, mouth...).")]
-    [Range(0f, 0.6f)]
-    public float faceVariation = 0.3f;
-    [Tooltip("How different heights and weights get.")]
-    [Range(0f, 0.6f)]
-    public float bodyVariation = 0.4f;
-    [Tooltip("Players: always the same height. NPCs vary.")]
-    public bool fixedHeight;
-
-    // The body's meshes changed (clothes and hair are new objects): owners refresh their renderer lists
-    public event Action Changed;
-
-    public HumanLook Look { get; }
-    // False from a change until it is on the body (the customizer starts a frame after the body appears)
-    public bool IsApplied { get; private set; }
-    public bool HasCharacter { get; }
-
-    // The HumanAppearance of a body (the object with CharacterCustomization, or a parent of it)
-    public static HumanAppearance For(GameObject body);
-    // Whole person. Only the parts that changed are rebuilt.
-    public void Apply(HumanLook look);
-    public void SetBody(int seed);
-    public void SetOutfit(int seed);
-    // Clothes changed on the customizer directly (the wardrobe): their new meshes get the body's box, owners refresh
-    public void RefreshMeshes();
-    // Outfit names available to this body, for menus or allowedOutfits
-    public List<string> GetOutfitNames();
-
-    public enum Ethnicity
-    {
-        Caucasian = 0,
-        African = 1,
-        Asian = 2
-    }
-}
-```
-
-## HumanLook
-
-`Characters/HumanLook.cs`
-
-```csharp
-// Who a human is, in a few numbers. The same values build the same person on every machine
-// (HumanAppearance), so this is all the network and the save need to carry.
-// - female: which body the owner shows (NPCHumanAI / PlayerAvatar pick the body, not HumanAppearance).
-// - bodySeed: face, skin, hair, eyes, height, weight...
-// - outfitSeed: the clothes. Change only this one to change clothes and keep the face.
-[Serializable]
-public struct HumanLook : IEquatable<HumanLook>
-{
-    public bool female;
-    public int bodySeed;
-    public int outfitSeed;
-
-    // A default struct (all zero) means "nothing chosen yet"
-    public bool IsValid { get; }
-
-    public static HumanLook CreateRandom(bool female);
-    public HumanLook WithOutfit(int seed);
-    public HumanLook WithBody(int seed);
-    public static int NewSeed();
-    public bool Equals(HumanLook other);
-    public override bool Equals(object obj);
-    public override int GetHashCode();
-    public override string ToString();
-}
-```
-
-## SavedCharacters
-
-`Characters/SavedCharacters.cs`
-
-```csharp
-// The characters the player made in the Character Creator: one folder each (data and portrait), in the profile folder (next to the
-// saves, so Steam Cloud can take them along). A save or a multiplayer session can then pick one of them.
-public static class SavedCharacters
-{
-    public const int MAX_NAME_LENGTH = 24;
-    // Each save keeps its own copy of the character it plays as: it stays even if deleted from the list
-    public const string SaveKey = "PLAYER.Character";
-
-    public static string Directory { get; }
-
-    // Newest first. A broken file is skipped (and named in the log), the others still load.
-    public static List<SavedCharacters.Character> LoadAll();
-    // The same name again replaces it
-    public static bool Save(SavedCharacters.Character character);
-    public static bool Delete(string characterName);
-    public static bool Exists(string characterName);
-    // A character as one short string (JSON, GZip, base64): what goes to the other players online
-    public static string Pack(SavedCharacters.Character character);
-    // Null when empty or broken (a friend on another version, a cut message): the default person then
-    public static SavedCharacters.Character Unpack(string packed);
-    // The packed character this game plays as (the session's), or empty for the default person
-    public static string PackPlayed();
-    // The list's character as the save keeps it. Empty: none, or not in the list.
-    public static string PackByName(string characterName);
-    // Its head-and-shoulders picture, saved by the Character Creator (none for characters saved before it did)
-    public static string PortraitPath(string characterName);
-    // Trimmed, limited, and nothing a file name can't hold
-    public static string CleanName(string characterName);
-
-    [Serializable]
-    public class Character
-    {
-        public string name;
-        public bool female;
-        // The customizer character it was made on (Default_Male_African...): its body, presets and tables
-        public string baseCharacter;
-        public long savedAtTicks;
-
-        public DateTime SavedAt { get; }
-    }
-}
-```
 
 # My Sleeper modding API: Core
 
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: ShowIfAttribute, HideIfAttribute, LayerFieldAttribute, FallbackAudioListener, MSLPAudios, CabinAudio, ObjectVibration, GeneratedCollider, GeneratedColliderData, InputDeviceKind, InputDevices, InputDeviceList, WheelInputType, WheelAction, RebindState, KeyBindList, WheelBindings, KeyType, Binding, BindingsImages, InputHandler, ActionMap, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NameOptions, NewInput, SerializationWrapper, AssetName, ReadOnlyAttribute, ErrorMessage, Error01, Error02, Error03, Error04, Error05, Error06, Error07, DestroyWhenStart, DiscordManager, FindAllObjects, LoadNewScene, MSLPDebug, MSLPManager, MSLPReferences, MSLPSessionData, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, UniversalRenderPipelineAssetExtensions, UrpQualityTweaker, CallTicks, DisableByDistance, MemoryCleaner, TerrainSettings, SaveMode, MSLPSave, ISaveable, SaveGameManager, SaveMigrations, SaveTransform, GameSettingsConfig, SetInitialRandomMesh, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationFontSettings, LocalizationManager, MoreLanguages, TMPLocalizer, LimboCatcher
-
-## ShowIfAttribute, HideIfAttribute
-
-`Core/Attributes/InspectorAttributes.cs`
-
-```csharp
-// Shown only while the condition is true: a bool field, a bool property or a method returning bool, by name
-public class ShowIfAttribute : PropertyAttribute
-{
-    public readonly string condition;
-
-    public ShowIfAttribute(string condition);
-}
-
-// Hidden while the condition is true: a bool field, a bool property or a method returning bool, by name
-public class HideIfAttribute : PropertyAttribute
-{
-    public readonly string condition;
-
-    public HideIfAttribute(string condition);
-}
-```
-
-## LayerFieldAttribute
-
-`Core/Attributes/LayerFieldAttribute.cs`
-
-```csharp
-// Shows an int field as a layer picker (the layer's number is what is saved)
-public class LayerFieldAttribute : PropertyAttribute
-{
-}
-```
-
-## FallbackAudioListener
-
-`Core/Audios/FallbackAudioListener.cs`
-
-```csharp
-// Keeps exactly one AudioListener alive: while scenes load (before the player camera exists) Unity has none
-// and warns every frame. Created automatically, survives scene loads and steps aside when a real one shows up.
-public class FallbackAudioListener : MonoBehaviour
-{
-}
-```
+Types: MSLPAudios, ObjectVibration, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NewInput, MSLPDebug, MSLPManager, MSLPReferences, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, CallTicks, DisableByDistance, MSLPSave, ISaveable, SaveGameManager, SaveTransform, GameSettingsConfig, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationManager, MoreLanguages, TMPLocalizer
 
 ## MSLPAudios
 
 `Core/Audios/MSLPAudios.cs`
 
 ```csharp
+// Library of the game's default sounds (part mounting, screws, doors, horns, turbo, wind, rain...). Use its clips so a mod sounds like the game.
 public class MSLPAudios : MonoBehaviour
 {
     // NPC voices are map content now: NPCVoiceBank assets in MapContent.npcVoiceBanks
@@ -719,37 +557,12 @@ public class MSLPAudios : MonoBehaviour
 }
 ```
 
-## CabinAudio
-
-`Core/Audios/WorldAudio.cs`
-
-```csharp
-// Outside sounds heard from inside a vehicle or a house (a Rain Roof Audio with a Room): muffled and quieter, as much
-// as the vehicle's Sound Insulation (VehicleSetup, Body) says. A broken window lets everything in.
-// Rain, wind, roofs and traffic register their sources here; the vehicle or room the player is in is never muffled to
-// itself. Bikes have no cabin, and the third person camera hears from outside. The world's sounds don't go through a
-// mixer, so each source gets its own filter, off (no cost) while the player is outside.
-public static class CabinAudio
-{
-    // How much the sounds outside are muffled right now (0..1)
-    public static float Muffle { get; }
-
-    // A sound of the world outside. A source that already has a low pass filter of its own is left alone.
-    public static void Register(AudioSource source);
-    // Volume share for a sound the game sets each frame: 1 outside, or for the cabin / room the player is in
-    public static float VolumeFor(Transform source);
-    // How much the player is inside this sound's own cabin or room (0..1, eased), broken windows or not: 0 when outside
-    public static float InsideOf(Transform source);
-    // A room (RainRoofAudio with a Room) has the player inside this frame
-    public static void ReportRoom(Transform room);
-}
-```
-
 ## ObjectVibration
 
 `Core/Feedback/ObjectVibration.cs`
 
 ```csharp
+// Shakes an object around its start position while enabled, for engines and machines that run.
 public class ObjectVibration : MonoBehaviour
 {
     [Header("Vibration Settings")]
@@ -760,255 +573,6 @@ public class ObjectVibration : MonoBehaviour
     public bool lockZ;
     public float vibrationDelay = 0.1f;  // Delay entre as vibra��es (em segundos)
     public float vibrationLerp;
-}
-```
-
-## GeneratedCollider
-
-`Core/GeneratedCollider.cs`
-
-```csharp
-// Collision of a mesh or skinned mesh, made of the convex pieces of a GeneratedColliderData. Use swaps to another data at any time.
-[DisallowMultipleComponent]
-public class GeneratedCollider : MonoBehaviour
-{
-    public GeneratedColliderData data;
-    public bool isTrigger;
-    public PhysicsMaterial material;
-    public List<MeshCollider> colliders = new List<MeshCollider>();
-
-    // Extra colliders are kept turned off, so swapping back does not create them again
-    public void Use(GeneratedColliderData newData);
-    public void SetTrigger(bool trigger);
-}
-```
-
-## GeneratedColliderData
-
-`Core/GeneratedColliderData.cs`
-
-```csharp
-// The convex pieces of one collision. Created by the Generate button of GeneratedCollider, with the meshes stored inside this asset.
-public class GeneratedColliderData : ScriptableObject
-{
-    public Mesh[] meshes = new Mesh[0];
-}
-```
-
-## InputDeviceKind, InputDevices
-
-`Core/Inputs/Devices/InputDevices.cs`
-
-```csharp
-public enum InputDeviceKind
-{
-    KeyboardMouse = 0,
-    Xbox = 1,
-    PlayStation = 2
-}
-
-// The kind of device the player used last: keyboard and mouse, an Xbox-style pad or a PlayStation pad. Menus show
-// the matching buttons (A/B or ✕/○, LB/RB or L1/R1, Enter/Esc) and switch the moment another device is touched.
-// Only real use counts: a stick resting off-center or a sensor ticking doesn't take over from the keyboard.
-// Wheels and joysticks keep whatever was showing.
-// shortcut: with Steam Input on, Steam hands the game a virtual Xbox pad even for a PlayStation one, so it shows as
-// Xbox; ask Steamworks (SteamInput.GetInputTypeForHandle) once the menus use Steam Input.
-public static class InputDevices
-{
-    public static event Action<InputDeviceKind> Changed;
-
-    public static InputDeviceKind Current { get; private set; }
-    public static bool UsingGamepad { get; }
-
-    // Text for each button on each device. The menus will draw icons for the pads; this is the fallback and the
-    // keyboard's labels (shortcut: keyboard keys are fixed here until the UI action map exists, then read its bindings).
-    public static string Label(InputDevices.MenuButton button);
-    public static string Label(InputDevices.MenuButton button, InputDeviceKind kind);
-
-    // The few buttons every menu shows in its hint bar
-    public enum MenuButton
-    {
-        Confirm = 0,
-        Back = 1,
-        Option = 2,
-        Extra = 3,
-        TabLeft = 4,
-        TabRight = 5
-    }
-}
-```
-
-## InputDeviceList
-
-`Core/Inputs/MSLP/Rebinding/InputDeviceList.cs`
-
-```csharp
-// To see if the game finds a device: a controller, an adapter or a homemade handbrake. Console: list-input-devices
-public static class InputDeviceList
-{
-}
-```
-
-## WheelInputType, WheelAction, RebindState, KeyBindList
-
-`Core/Inputs/MSLP/Rebinding/KeyBindList.cs`
-
-```csharp
-public enum WheelInputType
-{
-    Axis = 0,
-    Button = 1
-}
-
-// New actions go at the end: WheelBindings saves this as a number
-public enum WheelAction
-{
-    Steering = 0,
-    Throttle = 1,
-    Brake = 2,
-    Clutch = 3,
-    ShiftUp = 4,
-    ShiftDown = 5,
-    Shift1st = 6,
-    Shift2nd = 7,
-    Shift3rd = 8,
-    Shift4th = 9,
-    Shift5th = 10,
-    Shift6th = 11,
-    ShiftNeutral = 12,
-    ShiftReverse = 13,
-    Handbrake = 14
-}
-
-// While a key is being bound Esc belongs to the rebinding, also on the frame it ended: it must not close the menu too
-public static class RebindState
-{
-    public static bool BlocksEscape { get; }
-
-    public static void Begin();
-    public static void End();
-}
-
-// The actions the Controls screen lets the player bind, in its order: keyboard / pad actions and the steering wheel's.
-// Loaded from Resources/KeyBindList. Add a row here to make an action bindable.
-public class KeyBindList : ScriptableObject
-{
-    public List<KeyBindList.Key> keys = new List<KeyBindList.Key>();
-    public List<KeyBindList.Wheel> wheel = new List<KeyBindList.Wheel>();
-
-    public static KeyBindList Instance { get; }
-
-    // One frame of waiting for the wheel: true once something moved or was pressed and got bound
-    public static bool TryBindWheel(global::NWH.VehiclePhysics2.Input.SteeringWheelInputProvider provider, WheelInputType type, WheelAction action);
-
-    [Serializable]
-    public class Key
-    {
-        [Tooltip("Its name in the \"Options Menu\" translations.")]
-        public string label;
-        public InputData input;
-        [Tooltip("The keyboard binding of the action that this row changes.")]
-        public int bindingIndex;
-        [Tooltip("The binding is a composite (several keys): all its parts are bound together.")]
-        public bool composite;
-        [Tooltip("No input asset: the action of this name (\"Map/Action\") in the same actions asset as the other rows.")]
-        public string actionName;
-
-        public InputData Data { get; }
-    }
-
-    [Serializable]
-    public class Wheel
-    {
-        public string label;
-        public WheelInputType type;
-        public WheelAction action;
-    }
-}
-```
-
-## WheelBindings
-
-`Core/Inputs/MSLP/Rebinding/WheelBindings.cs`
-
-```csharp
-// The wheel's bindings: read and written here, so they apply when the game starts and not only when the menu is open.
-public static class WheelBindings
-{
-    public static void LoadAll();
-    public static void ResetAll();
-    public static bool IsAxis(WheelAction action);
-    public static void BindAxis(WheelAction action, global::NWH.VehiclePhysics2.Input.SteeringWheelInputProvider.Axis axis);
-    public static void BindButton(WheelAction action, int button);
-    public static string Describe(WheelAction action);
-}
-```
-
-## KeyType, Binding
-
-`Core/Inputs/MSLP/Runtime/Scripts/Bindings Images/Binding.cs`
-
-```csharp
-public enum KeyType
-{
-    Keyboard = 11,
-    Gamepad = 10,
-    Mouse = 8
-}
-
-[Serializable]
-public struct Binding
-{
-    public Binding(string name, Sprite sprite) : this();
-
-    [field: SerializeField]
-    [field: ReadOnly]
-    public string Name { get; private set; }
-    [field: SerializeField]
-    public Sprite Sprite { get; private set; }
-}
-```
-
-## BindingsImages
-
-`Core/Inputs/MSLP/Runtime/Scripts/Bindings Images/BindingsImages.cs`
-
-```csharp
-public class BindingsImages : ScriptableObject
-{
-    [SerializeField]
-    public List<Binding> keyboard = new List<Binding>();
-    [SerializeField]
-    public List<Binding> gamepad = new List<Binding>();
-    [SerializeField]
-    public List<Binding> mouse = new List<Binding>();
-
-    public void AddBinding(Binding binding, KeyType keyType);
-    public void SetSprite(Sprite sprite, int index, KeyType keyType);
-    public Sprite GetBindingSprite(string bindingName, KeyType keyType);
-    public Sprite GetBindingSprite(int index, KeyType keyType);
-}
-```
-
-## InputHandler
-
-`Core/Inputs/MSLP/Runtime/Scripts/Handler/InputHandler.cs`
-
-```csharp
-public class InputHandler : MonoBehaviour
-{
-    [SerializeField]
-    private BindingsImages bindingsImages;
-}
-```
-
-## ActionMap
-
-`Core/Inputs/MSLP/Runtime/Scripts/Input Data/ActionMap.cs`
-
-```csharp
-public class ActionMap : ScriptableObject
-{
 }
 ```
 
@@ -1048,6 +612,7 @@ public class ButtonInputData : InputData
 `Core/Inputs/MSLP/Runtime/Scripts/Input Data/InputData.cs`
 
 ```csharp
+// Base of the game's input actions (button, axis, Vector2, Vector3), read from MSLPInputs.
 public abstract class InputData : ScriptableObject
 {
     protected InputData();
@@ -1093,6 +658,7 @@ public class Vector3InputData : InputData
 `Core/Inputs/MSLP/Runtime/Scripts/MSLPInputs.cs`
 
 ```csharp
+// Every input action of the game (moving, interacting, phone, driving...), with the player's own key bindings. Read these instead of fixed keys to respect rebinding.
 public class MSLPInputs : MonoBehaviour
 {
     public AxisInputData playerMoveFront;
@@ -1152,27 +718,12 @@ public class MSLPInputs : MonoBehaviour
 }
 ```
 
-## NameOptions
-
-`Core/Inputs/MSLP/Runtime/Scripts/NameOptions.cs`
-
-```csharp
-public enum NameOptions
-{
-    // The default behavior.
-    None = 0,
-    // Do not mention the device of the control. For example, instead of "A [Gamepad]",
-    OmitDevice = 2,
-    // When available, use short display names instead of long ones. For example, instead of "Left Button",
-    UseShortNames = 4
-}
-```
-
 ## NewInput
 
 `Core/Inputs/MSLP/Runtime/Scripts/NewInput.cs`
 
 ```csharp
+// Input helpers: switch and enable action maps, read binding names and icons, rebind keys.
 public static class NewInput
 {
     public static void SetBindingImages(BindingsImages newBindingsImages);
@@ -1305,181 +856,6 @@ public static class NewInput
 }
 ```
 
-## SerializationWrapper
-
-`Core/Inputs/MSLP/Runtime/Scripts/SerializationWrapper.cs`
-
-```csharp
-[Serializable]
-public class SerializationWrapper
-{
-    public List<string> keys;
-    public List<string> values;
-
-    public SerializationWrapper(Dictionary<string, string> dict);
-
-    public Dictionary<string, string> ToDictionary();
-}
-```
-
-## AssetName
-
-`Core/Inputs/MSLP/Utility/AssetName.cs`
-
-```csharp
-public enum AssetName
-{
-    NewInputByReference = 0,
-    LoaderObject = 1
-}
-```
-
-## ReadOnlyAttribute
-
-`Core/Inputs/MSLP/Utility/Attributes/ReadOnlyAttribute.cs`
-
-```csharp
-public class ReadOnlyAttribute : PropertyAttribute
-{
-}
-```
-
-## ErrorMessage
-
-`Core/Inputs/MSLP/Utility/ErrorMessages/ErrorMessage.cs`
-
-```csharp
-public abstract class ErrorMessage
-{
-    protected const string COLOR_RED = "<color=#FF0000>";
-    protected const string COLOR_YELLOW = "<color=#FFFF00>";
-    protected const string COLOR_GREEN = "<color=#00FF00>";
-    protected const string COLOR_END = "</color>";
-
-    protected ErrorMessage(AssetName assetName);
-
-    protected abstract string Message { get; set; }
-    protected virtual bool IsLogError { get; }
-
-    public void Trow();
-}
-```
-
-## Error01, Error02, Error03, Error04, Error05, Error06, Error07
-
-`Core/Inputs/MSLP/Utility/ErrorMessages/NewInputByReference/Errors.cs`
-
-```csharp
-public class Error01 : ErrorMessage
-{
-    public Error01() : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error02 : ErrorMessage
-{
-    public Error02(string actionName, string receivedControlType, string expectedControlType, string actionMap) : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error03 : ErrorMessage
-{
-    public Error03() : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error04 : ErrorMessage
-{
-    public Error04() : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error05 : ErrorMessage
-{
-    public Error05(string actionName, int bindingIndex, int bindingsCount) : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error06 : ErrorMessage
-{
-    public Error06(string actionName) : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error07 : ErrorMessage
-{
-    public Error07() : base(default(AssetName));
-
-    protected override bool IsLogError { get; }
-    protected sealed override string Message { get; set; }
-}
-```
-
-## DestroyWhenStart
-
-`Core/Management/DestroyWhenStart.cs`
-
-```csharp
-public class DestroyWhenStart : MonoBehaviour
-{
-    public DestroyWhenStart.DestroyTime time = DestroyWhenStart.DestroyTime.Start;
-
-    public enum DestroyTime
-    {
-        Awake = 0,
-        OnEnable = 1,
-        OnDisable = 2,
-        Start = 3,
-        Update = 4,
-        GameLoaded = 5
-    }
-}
-```
-
-## DiscordManager
-
-`Core/Management/DiscordManager.cs`
-
-```csharp
-public class DiscordManager : MonoBehaviour
-{
-    public void ChangeActivity();
-}
-```
-
-## FindAllObjects
-
-`Core/Management/FindAllObjects.cs`
-
-```csharp
-public static class FindAllObjects
-{
-    public static List<GameObject> FindAllObjectsInLoadedScenes();
-    public static List<T> GetComponentsInLoadedScenes<T>(bool includeInactive = true) where T : Component;
-}
-```
-
-## LoadNewScene
-
-`Core/Management/LoadNewScene.cs`
-
-```csharp
-public class LoadNewScene : MonoBehaviour
-{
-    public float CurrentProgress { get; private set; }
-    public static LoadNewScene Instance { get; private set; }
-
-    public AsyncOperation LoadSceneAsync(string sceneName, float delay = 0f, bool blackScreen = false, global::UnityEngine.SceneManagement.LoadSceneMode loadSceneMode = global::UnityEngine.SceneManagement.LoadSceneMode.Single);
-    public void LoadScene(string sceneName, float delay = 0f, bool blackScreen = false, global::UnityEngine.SceneManagement.LoadSceneMode loadSceneMode = global::UnityEngine.SceneManagement.LoadSceneMode.Single);
-}
-```
-
 ## MSLPDebug
 
 `Core/Management/MSLPDebug.cs`
@@ -1526,6 +902,7 @@ public class MSLPDebug : MonoBehaviour
 `Core/Management/MSLPManager.cs`
 
 ```csharp
+// Starts a game session: spawns the player, the map, the vehicles and the mods. Also holds the units the player chose (speed, power, torque, weight).
 public class MSLPManager : MonoBehaviour
 {
     public MSLPManager.Player player;
@@ -1638,6 +1015,7 @@ public class MSLPManager : MonoBehaviour
 `Core/Management/MSLPReferences.cs`
 
 ```csharp
+// Shared references of the game scene: water, weather, surfaces, generic item bundles and the materials used for mount slots.
 public class MSLPReferences : MonoBehaviour
 {
     public MSLPReferences.Vehicle vehicle;
@@ -1781,61 +1159,6 @@ public class MSLPReferences : MonoBehaviour
 }
 ```
 
-## MSLPSessionData
-
-`Core/Management/MSLPSessionData.cs`
-
-```csharp
-public class MSLPSessionData : ScriptableObject
-{
-    public MapDefinition defaultMap;
-    public VehicleDefinition defaultMainVehicle;
-    [Tooltip("Vehicles of the game itself the main menu can offer. It shows the ones with Main Vehicle on, plus those of mods.")]
-    public List<VehicleDefinition> officialVehicles = new List<VehicleDefinition>();
-    public Sprite defaultAvatarSprite;
-    public MapDefinition currentMap;
-    public VehicleDefinition currentMainVehicle;
-    public Sprite currentAvatarSprite;
-    public string currentPlayerName = "Player";
-    public string currentSaveSlot;
-    public float currentReputation;
-    public long currentTimePlayed;
-    public float currentMoney;
-    public string currentDateCreated = "2026-12-18";
-    public Sprite mainVehiclePreview;
-    // The Character Creator character this game plays as (SavedCharacters); empty: the default random person.
-    // Set by the main menu from the save (META.CharacterName). Joining a friend's game, the one played last.
-    [NonSerialized]
-    public string currentCharacterName;
-    // The save's own copy of its character (packed, SavedCharacters.SaveKey): played even after the character
-    // leaves the list. Empty: the list's character by name (saves from before), or nothing when joining.
-    [NonSerialized]
-    public string currentCharacterPacked;
-    // The default person of this save: drawn once when the game is made (each new game its own), kept in the save.
-    // Not valid (old saves, joining a friend): this computer's own default person.
-    [NonSerialized]
-    public HumanLook currentLook;
-    // Runtime only (never written to the asset). Set by the main menu's multiplayer panel.
-    [NonSerialized]
-    public string joinAddress;
-    // What this game can load when the host says which map / main vehicle it uses (filled by the main menu)
-    [NonSerialized]
-    public List<MapDefinition> joinableMaps = new List<MapDefinition>();
-    [NonSerialized]
-    public List<VehicleDefinition> joinableMainVehicles = new List<VehicleDefinition>();
-    // Shown by the multiplayer panel after a failed join or a lost connection
-    [NonSerialized]
-    public string lastNetworkError;
-
-    public string CharacterToPlay { get; }
-    public bool IsJoiningSession { get; }
-
-    public void SetCharacter(string characterName, string packed = null);
-    public void ResetToDefault();
-    public VehicleDefinition GetCurrentMainVehicle();
-}
-```
-
 ## AudioUtilities.PlayAudio
 
 `Core/Management/Play Audio Quickly/Scripts/PlayAudio.cs`
@@ -1843,6 +1166,7 @@ public class MSLPSessionData : ScriptableObject
 ```csharp
 namespace AudioUtilities
 {
+    // Plays a sound from the Inspector: on start, on trigger or when called, with volume, pitch and 3D settings.
     public class PlayAudio : MonoBehaviour
     {
         [SerializeField]
@@ -1956,84 +1280,6 @@ public class SwitchableMesh : MonoBehaviour
 }
 ```
 
-## UniversalRenderPipelineAssetExtensions
-
-`Core/Management/UniversalRenderPipelineAssetExtensions.cs`
-
-```csharp
-public static class UniversalRenderPipelineAssetExtensions
-{
-    public static global::UnityEngine.Rendering.Universal.ScriptableRendererFeature EnableRenderFeature<T>(this global::UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset asset) where T : global::UnityEngine.Rendering.Universal.ScriptableRendererFeature;
-    public static global::UnityEngine.Rendering.Universal.ScriptableRendererFeature DisableRenderFeature<T>(this global::UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset asset) where T : global::UnityEngine.Rendering.Universal.ScriptableRendererFeature;
-}
-```
-
-## UrpQualityTweaker
-
-`Core/Management/UrpQualityTweaker.cs`
-
-```csharp
-public class UrpQualityTweaker : MonoBehaviour
-{
-    [Header("Shadow Distance")]
-    [Range(20f, 200f)]
-    [SerializeField]
-    private float _shadowDistance = 50f;
-    [Header("Shadow Resolutions")]
-    [SerializeField]
-    private UrpQualityTweaker.Resolution _mainLightShadowResolution = UrpQualityTweaker.Resolution._2048;
-    [SerializeField]
-    private UrpQualityTweaker.Resolution _additionalLightsShadowResolution = UrpQualityTweaker.Resolution._1024;
-    [Header("Render Scale")]
-    [Range(0.1f, 2f)]
-    [SerializeField]
-    private float _renderScale = 1f;
-    [Header("MSAA")]
-    [SerializeField]
-    private UrpQualityTweaker.MSAA _msaa = UrpQualityTweaker.MSAA.Disabled;
-
-    public float ShadowDistance { get; set; }
-    public UrpQualityTweaker.Resolution MainLightShadowResolution { get; set; }
-    public UrpQualityTweaker.Resolution AdditionalLightsShadowResolution { get; set; }
-    public float RenderScale { get; set; }
-    public UrpQualityTweaker.MSAA MsaaQuality { get; set; }
-    public bool SupportsSoftShadows { set { } }
-    public global::UnityEngine.Rendering.Universal.SoftShadowQuality SoftShadowQuality { set { } }
-    // Habilita ou desabilita sombras da Main Light (sol/lua) no URP Asset.
-    // Use em conjunto com Light.shadows nas luzes individuais.
-    public bool MainLightShadowsSupported { set { } }
-    // Habilita ou desabilita sombras das Additional Lights no URP Asset.
-    public bool AdditionalLightShadowsSupported { set { } }
-    // Interruptor geral de sombras no URP Asset (m_AnyShadowsSupported).
-    // em runtime as sombras dependem apenas dos flags da Main Light e das Additional Lights.
-    public bool AnyShadowsSupported { set { } }
-    public int ShadowCascadeCount { set { } }
-
-    public void SetCascadeSplits(int cascadeCount, float split2 = 0.25f, Vector2 split3 = default, Vector3 split4 = default);
-    public void DebugListUrpFields();
-    public void DebugShadowState();
-
-    // ── Enums públicos ───────────────────────────────────────────────────────
-    public enum Resolution
-    {
-        _256 = 256,
-        _512 = 512,
-        _1024 = 1024,
-        _2048 = 2048,
-        _4096 = 4096,
-        _8192 = 8192
-    }
-
-    public enum MSAA
-    {
-        Disabled = 1,
-        x2 = 2,
-        x4 = 4,
-        x8 = 8
-    }
-}
-```
-
 ## CallTicks
 
 `Core/Optimizers/CallTicks.cs`
@@ -2089,52 +1335,12 @@ public class DisableByDistance : MonoBehaviour
 }
 ```
 
-## MemoryCleaner
-
-`Core/Optimizers/MemoryCleaner.cs`
-
-```csharp
-// Frees what nothing uses anymore, such as the material copies of recycled pedestrians, which Unity only drops on its
-// own when the scene changes. It can stall for a moment, so it only runs where nobody notices: a black screen or the
-// pause menu that just opened. Never while playing. Everything still referenced by a script or renderer stays.
-public static class MemoryCleaner
-{
-    // Safe to call often: it runs at most once every MIN_SECONDS_BETWEEN_CLEANS, and only during a loaded game
-    public static void RequestClean();
-}
-```
-
-## TerrainSettings
-
-`Core/Optimizers/TerrainSettings.cs`
-
-```csharp
-public class TerrainSettings : MonoBehaviour
-{
-    // Not working yet: saving the details is heavy unless the terrain is split
-    public bool saveDetails;
-
-    // Measured to the terrain's edge, not its center: the player may be standing right next to a far center.
-    // A map with baked far terrain (MSLPFarTerrain) draws its real terrains only near the camera: past that, its baked
-    // block shows in this terrain's place.
-    public void TickDistance(Vector3 viewPosition, float farClip);
-    public void Save();
-    public void Load();
-    public void SetTerrainQuality(float value, int minimumDetailLimit);
-}
-```
-
-## SaveMode, MSLPSave
+## MSLPSave
 
 `Core/Save/MSLPSave.cs`
 
 ```csharp
-public enum SaveMode
-{
-    Offline = 0,
-    OnlineWorld = 1
-}
-
+// The save file: key/value storage for everything the game saves. Use Save/Load with your own mod-prefixed keys.
 public static class MSLPSave
 {
     public static string CurrentSlot;
@@ -2202,12 +1408,14 @@ public static class MSLPSave
 `Core/Save/SaveGameManager.cs`
 
 ```csharp
+// Implement it on a MonoBehaviour in the scene and the game calls Save() when saving and Load() when loading.
 public interface ISaveable
 {
     void Save();
     void Load();
 }
 
+// Loads and saves the game. Use GameLoaded or WaitForGameLoaded() before touching the world.
 public class SaveGameManager : MonoBehaviour
 {
     [Header("Game Data")]
@@ -2251,32 +1459,12 @@ public class SaveGameManager : MonoBehaviour
 }
 ```
 
-## SaveMigrations
-
-`Core/Save/SaveMigrations.cs`
-
-```csharp
-// Keeps old saves working when the save format changes. To change a key: add a step at the end of Steps.
-// Never edit or remove a step that shipped. A step also runs on data without the key: it must not assume it exists.
-public static class SaveMigrations
-{
-    public const string VersionKey = "META.SaveVersion";
-
-    public static int CurrentVersion { get; }
-
-    public static void Stamp(Dictionary<string, object> data);
-    // False = a step failed: the data must not be used, and the file must not be saved over
-    public static bool Run(Dictionary<string, object> data);
-    // For the steps
-    public static void Rename(Dictionary<string, object> data, string oldKey, string newKey);
-}
-```
-
 ## SaveTransform
 
 `Core/Save/SaveTransform.cs`
 
 ```csharp
+// Saves and restores the position and rotation of an object between sessions.
 [DisallowMultipleComponent]
 public class SaveTransform : MonoBehaviour, ISaveable
 {
@@ -2322,19 +1510,6 @@ public class GameSettingsConfig : ScriptableObject
     public string menuVolumeName = "Menu Volume";
 
     public static GameSettingsConfig Instance { get; }
-}
-```
-
-## SetInitialRandomMesh
-
-`Core/Setup/SetInitialRandomMesh.cs`
-
-```csharp
-public class SetInitialRandomMesh : MonoBehaviour
-{
-    public Mesh[] meshs;
-
-    public void Cu();
 }
 ```
 
@@ -2401,6 +1576,7 @@ public enum SurfaceKind
 `Core/Surfaces/SurfaceType.cs`
 
 ```csharp
+// A kind of ground (asphalt, dirt, grass...): footstep sounds, player speed and the vehicle surface to use.
 public class SurfaceType : ScriptableObject
 {
     [Tooltip("Which terrain type this asset defines.")]
@@ -2469,6 +1645,7 @@ public class TerrainSurfaces : MonoBehaviour
 `Core/Transforms/CopyPosRos.cs`
 
 ```csharp
+// Makes an object follow another one's position and rotation, with offsets and smoothing.
 public class CopyPosRos : MonoBehaviour
 {
     [Header("MISC")]
@@ -2511,6 +1688,7 @@ public class CopyPosRos : MonoBehaviour
 `Core/Transforms/LookAt.cs`
 
 ```csharp
+// Turns an object to face a target, on the axes you choose.
 public class LookAt : MonoBehaviour
 {
     public Transform target;
@@ -2525,38 +1703,12 @@ public class LookAt : MonoBehaviour
 }
 ```
 
-## LocalizationFontSettings
-
-`Core/Translation/LocalizationFontSettings.cs`
-
-```csharp
-// [CreateAssetMenu(fileName = "LocalizationFontSettings", menuName = "My Sleeper/Localization Font Settings")]
-public class LocalizationFontSettings : ScriptableObject
-{
-    [Header("Default Font")]
-    public global::TMPro.TMP_FontAsset defaultFont;
-    [Header("CJK Fonts")]
-    public global::TMPro.TMP_FontAsset chineseTraditionalFont;
-    public global::TMPro.TMP_FontAsset chineseSimplifiedFont;
-    public global::TMPro.TMP_FontAsset japaneseFont;
-    public global::TMPro.TMP_FontAsset koreanFont;
-    [Header("Bold Behavior")]
-    [Tooltip("Languages that should have Bold disabled")]
-    public bool disableBoldChineseTraditional = true;
-    public bool disableBoldChineseSimplified = true;
-    public bool disableBoldJapanese = true;
-    public bool disableBoldKorean = true;
-
-    public global::TMPro.TMP_FontAsset GetFont(string languageName);
-    public bool ShouldDisableBold(string languageName);
-}
-```
-
 ## LocalizationManager
 
 `Core/Translation/LocalizationManager.cs`
 
 ```csharp
+// The game's languages and translated texts. CurrentLanguage is the language in use (0 to 26); OnLanguageChanged fires when it changes.
 public class LocalizationManager : MonoBehaviour
 {
     [Tooltip("ScriptableObject with per-language font assignments")]
@@ -2639,6 +1791,7 @@ public struct MoreLanguages
 `Core/Translation/TMPLocalizer.cs`
 
 ```csharp
+// Shows a translated text from the game's CSV files on a TextMeshPro component.
 public class TMPLocalizer : MonoBehaviour
 {
     [Tooltip("CSV file name (without extension) where the string is located")]
@@ -2661,182 +1814,18 @@ public class TMPLocalizer : MonoBehaviour
 }
 ```
 
-## LimboCatcher
-
-`Core/Utils/LimboCatcher.cs`
-
-```csharp
-public class LimboCatcher : MonoBehaviour
-{
-    public Transform playerTeleportPosition;
-}
-```
-
 # My Sleeper modding API: Environment
 
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: Airplane, AirplaneTraffic, AutoExposure, CloudShadows, DayMask, DayHourWindow, DensityModifier, DensityCurves, DustyAir, HeatShimmer, Enviro.Lightning, LimitWallLayer, MapReflectionProbes, MosquitoParticlesController, NightEmissionController, DayNightVolumeData, DayNightVolumeProcessor, KnockableProp, KnockSound, PuddleWaterLevel, RainOcclusion, RainParticles, RainRoofAudio, ScreenRain, SkyRainbow, ScreenReflections, Sharpening, SkyController, SkyReflections, SunFlare, MSLPFarTerrain, MSLPTerrainBlendData, MSLPTerrainLayerOptions, MSLPTerrainLayers, MSLPTerrainQuality, TimeWindowEvents, FloraVegetation, MSLPVegetationQuality, TreeRustle, UnderwaterView, WaterSplash, WaterSurfaceData, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
+Types: DayHourWindow, LimitWallLayer, NightEmissionController, KnockableProp, KnockSound, RainRoofAudio, SkyController, TimeWindowEvents, WaterSplash, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
 
-## Airplane
-
-`Environment/Airplanes/Airplane.cs`
-
-```csharp
-// An airplane prefab: flies straight ahead (its blue axis) at its speed until it has gone its distance, then is
-// removed. Its engine sound plays in a loop, its strobe lights blink, it leans a little now and then. AirplaneTraffic
-// puts it at a spawn point at the hours set there; it can also be dropped in a scene by hand.
-[DisallowMultipleComponent]
-public class Airplane : MonoBehaviour
-{
-    [Header("Flight")]
-    [Tooltip("Meters per second (a small plane about 50, an airliner about 230 seen from the ground: 90 looks right).")]
-    public float speed = 80f;
-    [Tooltip("Meters it flies before it is removed: past the edge of the map.")]
-    public float flightDistance = 6000f;
-    [Tooltip("Meters it climbs (+) or descends (-) per second.")]
-    public float climbRate;
-    [Tooltip("Degrees it leans side to side, slowly, so it doesn't look stuck on a rail.")]
-    public float bankAngle = 3f;
-    [Header("Sound")]
-    [Tooltip("Engine sound, looping. Empty: the first AudioSource on the plane plays its own clip.")]
-    public AudioSource engine;
-    [Tooltip("Seconds the engine takes to fade in when it appears and out before it is removed.")]
-    public float fadeTime = 4f;
-    [Header("Lights")]
-    [Tooltip("Strobes: on for a moment, off for the rest of each blink (lights or whole objects).")]
-    public List<GameObject> strobeLights = new List<GameObject>();
-    [Tooltip("Blinks per second.")]
-    public float blinkRate = 1f;
-    [Tooltip("Part of each blink the strobe stays on.")]
-    [Range(0.02f, 0.9f)]
-    public float blinkOn = 0.12f;
-    [Tooltip("Off: the strobes blink day and night. On: only between these hours (game time).")]
-    public bool onlyAtNight;
-    public Vector2 nightHours = new Vector2(18f, 6f);
-}
-```
-
-## AirplaneTraffic
-
-`Environment/Airplanes/AirplaneTraffic.cs`
-
-```csharp
-// When the airplanes show up. Each route has its airplane prefab (an Airplane: speed, sound and lights are its own),
-// its spawn points (the airplane starts there, at that height, facing the point's blue axis) and its hours. Each game
-// day a route rolls its chance: some days nothing, some days one, some days a few, at random times in its hours.
-// An airliner route with high spawn points, a small plane route with low ones, each with its own hours and chance.
-// Purely visual and local: each player rolls their own sky.
-public class AirplaneTraffic : MonoBehaviour
-{
-    public List<AirplaneTraffic.Route> routes = new List<AirplaneTraffic.Route>();
-    [Tooltip("A flight whose time was skipped by more than this (sleeping, a time jump) doesn't happen late.")]
-    public float lateMinutes = 30f;
-    [Tooltip("Writes each day's schedule in the console.")]
-    public bool logSchedule;
-
-    [Serializable]
-    public class Route
-    {
-        [Tooltip("Only for the inspector.")]
-        public string name = "Airliner";
-        [Tooltip("The airplane (with an Airplane component). Several: one picked at random each time.")]
-        public List<Airplane> prefabs = new List<Airplane>();
-        [Tooltip("Where it starts: position, height and the direction it flies (blue axis). One picked at random.")]
-        public List<Transform> spawnPoints = new List<Transform>();
-        [Header("When")]
-        [Tooltip("Game hours it may appear between (from, to). 22 to 5 crosses midnight.")]
-        public Vector2 hours = new Vector2(7f, 19f);
-        [Tooltip("Chance a day has this route at all.")]
-        [Range(0f, 1f)]
-        public float dailyChance = 0.4f;
-        [Tooltip("On a day it happens: how many flights, at random between the two.")]
-        public Vector2Int flightsPerDay = new Vector2Int(1, 2);
-        [Tooltip("Least game hours between two flights of this route.")]
-        public float minHoursApart = 1.5f;
-        [Header("Variety")]
-        [Tooltip("Degrees the heading may turn from the spawn point's, either way.")]
-        public float headingJitter = 8f;
-        [Tooltip("Meters higher or lower than the spawn point, at random.")]
-        public float heightJitter = 60f;
-        [Tooltip("Meters to the sides of the spawn point, at random.")]
-        public float sideJitter = 200f;
-    }
-}
-```
-
-## AutoExposure
-
-`Environment/AutoExposure.cs`
-
-```csharp
-// The eye adapting to the light, within limits so night stays night. AutoExposureFeature measures the picture and
-// applies the exposure; this keeps the numbers. Post processing option: High and Ultra.
-//  - Used to the light: inside the band the scenes were made for nothing changes (the game's own look). Past it the
-//    eye makes up part of the difference: a long time in the dark shows more, a very bright place is toned down.
-//  - Getting used to it takes time: a few tenths of a second to the light, several seconds to the dark.
-//  - Right after a big change the eye is still set for the old light: walking from the sun into a dark barn shows
-//    almost nothing at first, coming out of it dazzles for a moment.
-// The measure is steadied before use and the exposure eases to its target, so it never jumps from frame to frame.
-public static class AutoExposure
-{
-    // Off until the graphics option turns it on
-    public static bool Enabled { get; set; }
-    public static float MeasuredLog { get; }
-    public static float AdaptedLog { get; }
-    public static float Exposure { get; }
-    public static float Scale { get; }
-
-    // Once a frame, from the renderer feature
-    public static void Tick();
-    public static void Reset();
-    // The small brightness texture, back from the GPU a few frames later
-    public static void OnReadback(global::UnityEngine.Rendering.AsyncGPUReadbackRequest request);
-}
-```
-
-## CloudShadows
-
-`Environment/Clouds/CloudShadows.cs`
-
-```csharp
-// Cloud shadows over the whole map, owned by SkyController.
-// A small tile of shadow is drawn every frame into the sun's light cookie, so every shader lit by URP's main light
-// (My Sleeper/Lit, Lit Ground, Terrain, car paint, water...) gets them without any change.
-// Only on with Shadows set to "All lights" in the options; the sun's own cookie comes back when off.
-public sealed class CloudShadows
-{
-    public bool Active { get; }
-
-    public void Setup(Light sun, Texture noise);
-    public void Dispose();
-    // clouds: the same value DynamicClouds gets as _Clouds. clearSky: 0 when overcast, where the sun is already dimmed.
-    public void Tick(bool enabled, float clouds, float clearSky, float phase, Vector2 windDir);
-}
-```
-
-## DayMask, DayHourWindow, DensityModifier, DensityCurves
+## DayHourWindow
 
 `Environment/DayHourWindow.cs`
 
 ```csharp
-[Flags]
-public enum DayMask
-{
-    None = 0,
-    Sunday = 1,
-    Monday = 2,
-    Tuesday = 4,
-    Wednesday = 8,
-    Thursday = 16,
-    Friday = 32,
-    Saturday = 64,
-    Weekdays = 62,
-    Weekend = 65,
-    Everyday = 127
-}
-
 // start == end covers the whole day.
 // Windows that wrap past midnight (20 -> 6) count the early hours as the previous day,
 // so "Friday 20-6" includes Saturday 02:00.
@@ -2854,121 +1843,15 @@ public struct DayHourWindow
     public bool Contains(int day, int hour);
     public bool HasDay(int day);
 }
-
-// A special time: on these days and hours the normal amount is multiplied (1 = normal). The first one that matches wins.
-[Serializable]
-public class DensityModifier
-{
-    public string name;
-    public DayHourWindow window;
-    [Tooltip("The normal amount at these hours is multiplied by this (1 = normal, 0.5 = half, 2 = twice).")]
-    public float multiply = 1f;
-    [HideInInspector]
-    public float add;
-
-    // The first entry that matches this day and hour, or null
-    public static DensityModifier FirstMatch(List<DensityModifier> modifiers, int day, int hour);
-    // Special times used to also add a share of the busiest hour ("add"). Now they only multiply: an old entry gets the
-    // multiplier that gives the same amount on average over its hours. normalAt: the normal amount (0-1) at an hour.
-    // True when something changed.
-    public static bool MigrateAdds(List<DensityModifier> modifiers, Func<int, float> normalAt);
-}
-
-public static class DensityCurves
-{
-    // Generic day/night shape: quiet early morning, full day, evening peak, night drop
-    public static AnimationCurve Default();
-    // Pairs of (time, value) joined by straight lines
-    public static AnimationCurve Linear(params float[] pairs);
-}
 ```
 
-## DustyAir
-
-`Environment/Dusty Air/DustyAir.cs`
-
-```csharp
-// A box of dusty air, placed by hand like a post processing volume: add it to an object (it brings its own
-// Box Collider) and size the box over the room. The whole room gets a light haze of dust, and the sun coming in
-// through windows, doors and holes shows as beams across it, with the shape of the openings.
-// Beams strongest in the morning and at sunset; at night only the faint haze. Post processing High and up.
-[RequireComponent(typeof(BoxCollider))]
-public class DustyAir : MonoBehaviour
-{
-    [Tooltip("How thick the dust is. 0.1 a dusty room, 0.3 a barn shut for years.")]
-    [Range(0f, 1f)]
-    public float density = 0.15f;
-    [Tooltip("How bright the sun beams are in the dust.")]
-    [Range(0f, 5f)]
-    public float beams = 1f;
-    [Tooltip("Haze in the whole room, from the light of the sky (also where the sun doesn't reach).")]
-    [Range(0f, 1f)]
-    public float ambient = 0.15f;
-    [Tooltip("Color of the dust.")]
-    public Color tint = new Color(1f, 0.93f, 0.82f, 1f);
-    [Tooltip("Share of the beams at midday (morning and sunset are 1).")]
-    [Range(0f, 1f)]
-    public float middayBeams = 0.6f;
-
-    // Graphics options (post processing High and up)
-    public static bool Allowed { get; set; }
-    // Console, for the whole game: 1 = as set on each box
-    public static float GlobalStrength { get; set; }
-}
-```
-
-## HeatShimmer
-
-`Environment/Heat Shimmer/HeatShimmer.cs`
-
-```csharp
-// Heat shimmer over the far ground on hot, dry, clear afternoons, owned by SkyController.
-// Nothing is drawn when it is off (most of the time), so it costs nothing then. Post processing High and up.
-public sealed class HeatShimmer
-{
-    // Graphics options (post processing High and up)
-    public static bool Allowed { get; set; }
-    public float Heat { get; private set; }
-
-    public void Setup(Transform parent);
-    public void Dispose();
-    // heat: 0 to 1, from SkyController (hot day, clear sun, dry ground, middle of the day)
-    public void Tick(float heat);
-}
-```
-
-## Enviro.Lightning
+## Lightning
 
 `Environment/Lightning/Lightning.cs`
 
 ```csharp
 namespace Enviro
 {
-    // One flash of a storm, seen from where the player is. SkyController makes one every so often and plays its
-    // thunder (ThunderDelay, ThunderVolume, ThunderPitch).
-    // Most of what is seen of a storm is the sky lighting up: a few quick flickers in half a second, and the light
-    // the others come down as a bolt: a thin jagged channel, made by splitting each stretch in two and pushing the
-    // middle aside, again and again, with a few branches that only show in the first stroke. Most strike far away,
-    // a few close.
-    // The camera only draws so far: a bolt further than that is drawn smaller and closer, along the same lines of
-    // sight, so it looks the same. The thunder comes as late as sound takes to cover the real distance.
-    public class Lightning : MonoBehaviour
-    {
-        [Tooltip("Directional light that lights the whole scene during the flash.")]
-        public Light myLight;
-        [Tooltip("Not used any more: the sky is lit by the light.")]
-        public Material planeMat;
-        [Tooltip("Most branches a bolt can have.")]
-        public int splits = 5;
-
-        // Real distance from the player (m), whatever size it is drawn at
-        public float Distance { get; private set; }
-        public bool IsCloudFlash { get; private set; }
-        public float ThunderDelay { get; }
-        public float ThunderVolume { get; }
-        // Far away only the low rumble is left
-        public float ThunderPitch { get; }
-    }
 }
 ```
 
@@ -3001,118 +1884,12 @@ public static class LimitWallLayer
 }
 ```
 
-## MapReflectionProbes
-
-`Environment/MapReflectionProbes.cs`
-
-```csharp
-// The reflection probes a map places, for any map: found by themselves when a scene loads, nothing to set up.
-// They render again when the light has really changed (fast at dawn and dusk, rarely at noon or deep in the night,
-// at once when the weather turns), two probes at a time and one face per frame, the nearest to the player first.
-// When the clock jumps (set-time, sleeping) the ones around the player render whole, right away.
-// The cost per frame stays small and steady: no hitch. With the Reflections option off none of them render.
-public sealed class MapReflectionProbes
-{
-    public int Count { get; }
-
-    public void Setup(ReflectionProbe skyProbe);
-    public void Dispose();
-    public void SetEnabled(bool enabled);
-    // Every frame: a couple of probes render, spread over their faces
-    public void Tick(float sunHeight, float clearSky, float hour);
-}
-```
-
-## MosquitoParticlesController
-
-`Environment/Mosquito/MosquitoParticlesController.cs`
-
-```csharp
-// Controls mosquito density (particles) in a game area.
-// Growth is slow, random and dynamic, driven by lights, doors and (optionally) time of day.
-// Each place rolls its own "personality" once per save: some places never attract
-// mosquitos, others are more or less active than average.
-public class MosquitoParticlesController : MonoBehaviour, ISaveable
-{
-    [Header("Debug (Editor Only)")]
-    [SerializeField]
-    private int currentCountDebug;
-    [SerializeField]
-    private bool canAttractDebug;
-    [SerializeField]
-    private float activityDebug;
-    [Header("References")]
-    public HingedInteractable[] needDoorsOpenToIncreaseMosquito;
-    public AudioSource mosquitoAudioSource;
-    public ParticleSystem particleSystemRef;
-    public List<Light> lights = new List<Light>();
-    [Header("Mosquito Settings")]
-    public int maxMosquitoLimit = 200;
-    public bool dynamicMosquitos = true;
-    [Header("Per-Place Personality")]
-    [Tooltip("Chance (0-1) that this place NEVER attracts mosquitos. Rolled once per save and persisted.")]
-    [Range(0f, 1f)]
-    public float neverAttractChance = 0.15f;
-    [Tooltip("Minimum activity multiplier a place can roll. Lower = calm place.")]
-    public float activityMin = 0.4f;
-    [Tooltip("Maximum activity multiplier a place can roll. Higher = infested place.")]
-    public float activityMax = 1.5f;
-    [Header("Time Of Day (Optional)")]
-    [Tooltip("Activity multiplier per hour (0-24). Only used when HourOfDayProvider is assigned. Default curve: active at night, almost dead at midday.")]
-    public AnimationCurve activityByHour = new AnimationCurve(new Keyframe(0f, 1f, 0f, 0f), new Keyframe(5f, 0.9f, 0f, 0f), new Keyframe(9f, 0.15f, 0f, 0f), new Keyframe(15f, 0.15f, 0f, 0f), new Keyframe(18f, 0.8f, 0f, 0f), new Keyframe(20f, 1f, 0f, 0f), new Keyframe(24f, 1f, 0f, 0f));
-    // Assign once at startup to enable time-of-day behavior, e.g.:
-    // Must return the current hour in the 0-24 range.
-    public static Func<float> HourOfDayProvider;
-    [Header("Growth Timing")]
-    [Tooltip("Minimum seconds between ticks.")]
-    public float minTickInterval = 3f;
-    [Tooltip("Maximum seconds between ticks.")]
-    public float maxTickInterval = 8f;
-    [Header("Growth")]
-    [Tooltip("Minimum mosquitos added per tick when conditions are met.")]
-    public int growthMin = 1;
-    [Tooltip("Maximum mosquitos added per tick when conditions are met.")]
-    public int growthMax = 4;
-    [Header("Decay")]
-    [Tooltip("Minimum percentage removed per tick when lights are off.")]
-    [Range(0f, 1f)]
-    public float decayPercentMin = 0.03f;
-    [Tooltip("Maximum percentage removed per tick when lights are off.")]
-    [Range(0f, 1f)]
-    public float decayPercentMax = 0.08f;
-    [Header("Audio")]
-    [Tooltip("Minimum mosquito count for the loop sound to play.")]
-    public int audioThreshold = 5;
-    [Tooltip("Maximum volume of the mosquito loop.")]
-    public float maxAudioVolume = 1f;
-    [Header("Save")]
-    [ReadOnly]
-    public string saveID = "4DD8";
-
-    public void Tick();
-    public int GetCurrentMosquitoCount();
-    public void SetMosquitoCount(int value);
-    // Adds mosquitos scaled by place activity and time of day.
-    // Growth slows near the limit (quadratic curve) and fractional growth
-    // accumulates across ticks so low multipliers still make progress.
-    public void IncreaseMosquitoCount();
-    public void DecreaseMosquitoRandom();
-    // Removes a percentage of mosquitos. Also used by the racket.
-    // Alive particles are trimmed immediately so kills are visible on the spot.
-    public void DecreaseMosquitoPercentage(float percentage);
-    // Distance from a point to the particle AREA (renderer bounds), not the
-    // transform. Falls back to the transform when nothing is alive.
-    public float GetDistanceTo(Vector3 point);
-    public void Save();
-    public void Load();
-}
-```
-
 ## NightEmissionController
 
 `Environment/NightEmissionController.cs`
 
 ```csharp
+// Turns materials' emission (lit windows, signs) on at night and off by day, with a small random delay.
 public class NightEmissionController : MonoBehaviour
 {
     [Header("Materials")]
@@ -3121,64 +1898,6 @@ public class NightEmissionController : MonoBehaviour
     [Header("Stagger Delay (in-game minutes)")]
     [Tooltip("Each material gets a random delay within this range after night starts.")]
     public Vector2 delayRangeMinutes = new Vector2(0f, 10f);
-}
-```
-
-## DayNightVolumeData
-
-`Environment/Post Processing/DayNightVolumeData.cs`
-
-```csharp
-// [CreateAssetMenu(fileName = "NewDayNightVolumeData", menuName = "MySleeper/Day Night Volume Data")]
-public class DayNightVolumeData : ScriptableObject
-{
-    [Tooltip("Keyframes defining the visual look at specific hours.\nOrder does not matter — they are sorted by hour at runtime.\nAt least 2 keyframes are required.")]
-    public List<DayNightVolumeData.VolumeKeyframe> keyframes = new List<DayNightVolumeData.VolumeKeyframe>();
-    [Tooltip("Controls the speed shape of ALL blends in this asset.\nX axis: normalized position in blend window (0–1).\nY axis: blend factor (0 = previous keyframe, 1 = next keyframe).\n\nPresets you can type in:\n  Linear     → straight diagonal line\n  EaseInOut  → S-curve, slow at edges\n  EaseIn     → slow start, fast end\n  EaseOut    → fast start, slow end")]
-    public AnimationCurve blendCurve = new AnimationCurve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(1f, 1f, 0f, 0f));
-    [Tooltip("One neutral look for the whole day: no grading of its own. From the keyframes it only keeps the tonemapper, the exposure, a part of the temperature, the color filter and the vignette. Off = the keyframes as they are.")]
-    public bool neutralLook;
-
-    public List<DayNightVolumeData.VolumeKeyframe> GetSorted();
-    // Given a current hour (0–24 float), returns which two keyframes to blend
-    // and the raw t value (0 = hold, >0 = inside blend window).
-    public void Evaluate(float currentHour24, out DayNightVolumeData.VolumeKeyframe from, out DayNightVolumeData.VolumeKeyframe to, out float t);
-
-    [Serializable]
-    public class VolumeKeyframe
-    {
-        [Tooltip("Hour of day this keyframe represents (0–23).")]
-        public int hour = 12;
-        [Tooltip("VolumeProfile asset for this time of day.\nMust contain the same component types across all keyframes.\nSupported: ColorAdjustments, LiftGammaGain, ShadowsMidtonesHighlights,\nSplitToning, WhiteBalance, Vignette, Tonemapping, LightScatteringPostProcess.")]
-        public global::UnityEngine.Rendering.VolumeProfile profile;
-        [Tooltip("How many hours before this keyframe the blend begins.\nExample: blendDuration = 1.5 on the 17h keyframe → blend starts at 15:30.\nIf the gap to the previous keyframe is smaller than blendDuration,\nthe blend is clamped to the available gap.")]
-        public float blendDuration = 1f;
-        [Tooltip("If enabled, this keyframe uses its own blend curve instead of the global one.\nUseful when one transition (e.g. sunset) needs different easing than the rest.")]
-        public bool overrideBlendCurve;
-        [Tooltip("Blend curve used for THIS keyframe's transition (only when overrideBlendCurve is enabled).\nX axis: normalized position in blend window (0–1).\nY axis: blend factor (0 = previous keyframe, 1 = this keyframe).")]
-        public AnimationCurve blendCurveOverride = new AnimationCurve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(1f, 1f, 0f, 0f));
-    }
-}
-```
-
-## DayNightVolumeProcessor
-
-`Environment/Post Processing/DayNightVolumeProcessor.cs`
-
-```csharp
-public class DayNightVolumeProcessor
-{
-    public string DebugFrom { get; private set; }
-    public string DebugTo { get; private set; }
-    public float DebugT { get; private set; }
-    public bool IsInitialized { get; private set; }
-
-    public void Initialize(DayNightVolumeData data, global::UnityEngine.Rendering.Volume targetVolume);
-    public void Dispose();
-    public void SetMood(float temperature, float saturation, float contrast);
-    public void SetVignette(float intensity);
-    // lightScattering: 0 to 1, a closed sky lets no sun rays through
-    public void Tick(float currentHour24, float lightScattering = 1f);
 }
 ```
 
@@ -3273,101 +1992,6 @@ public class KnockSound : ScriptableObject
 }
 ```
 
-## PuddleWaterLevel
-
-`Environment/PuddleWaterLevel.cs`
-
-```csharp
-// Slowly raises a puddle's water mesh while it rains and lets it drain after the rain stops.
-// Put this component on the water mesh GameObject and capture its local empty/full positions in the Inspector.
-[DisallowMultipleComponent]
-public sealed class PuddleWaterLevel : MonoBehaviour
-{
-    [Header("Water surface positions (local)")]
-    [Tooltip("The water mesh position when this puddle is empty, relative to its parent.")]
-    [SerializeField]
-    private Vector3 emptyLocalPosition;
-    [Tooltip("The water mesh position when this puddle is full, relative to its parent.")]
-    [SerializeField]
-    private Vector3 fullLocalPosition = new Vector3(0f, 0.15f, 0f);
-    [Header("Fill and drain")]
-    [Tooltip("Seconds of continuous full rain needed to fill the puddle. Lighter rain fills it more slowly.")]
-    [SerializeField]
-    [Min(1f)]
-    private float fillDurationSeconds = 180f;
-    [Tooltip("Seconds without rain needed to drain the puddle. Set this higher than the fill duration for slower drainage.")]
-    [SerializeField]
-    [Min(1f)]
-    private float drainDurationSeconds = 900f;
-    [Tooltip("Water level when the scene starts. 0 = empty, 1 = full.")]
-    [SerializeField]
-    [Range(0f, 1f)]
-    private float startingFill;
-
-    // World height of the water as saved in the scene: where its saved water shape (WaterSurfaceData) was baked
-    public float AuthoredWorldY { get; }
-}
-```
-
-## RainOcclusion
-
-`Environment/Rain/RainOcclusion.cs`
-
-```csharp
-// Keeps the rain out of buildings and cars, owned by SkyController.
-// A small map of the highest solid surface around the camera (roofs, car tops, the ground), filled by raycasts a few
-// hundred per frame. My Sleeper/Rain hides every drop below it, so no drop shows under a roof, inside a house or in
-// the car, whatever the particle collision missed (its Medium quality is approximate, moving cars are Ultra only).
-// The map wraps around the world (a cell's place in it is its world cell modulo the size), so walking or driving
-// never invalidates it: only the cells coming into range need a new raycast.
-public sealed class RainOcclusion
-{
-    public void Setup();
-    public void Dispose();
-    // Called every frame by SkyController; does nothing while it isn't raining
-    public void Tick(float rain01);
-}
-```
-
-## RainParticles
-
-`Environment/Rain/RainParticles.cs`
-
-```csharp
-// The rain drops around whoever is looking on this machine. Everything is set here at runtime, so the Vefects prefab
-// stays untouched. The prefab root (parent of the drops) is moved by this class to the local camera: on foot, seated in
-// a car, in no clip, and for every player online (the scene's follower only ever followed one of them).
-public sealed class RainParticles
-{
-    // perf-rain false: the drops stop, to measure what they cost (the weather, sounds and wet ground go on)
-    public static bool DropsEnabled;
-
-    public void Setup(ParticleSystem system, RainParticles.Settings settings, float maxRate);
-    public void Dispose();
-    public void Apply(float rain01);
-
-    [Serializable]
-    public class Settings
-    {
-        [Tooltip("Radius of the rain around the player, in meters.")]
-        [Min(1f)]
-        public float radius = 25f;
-        [Tooltip("How high above the player the drops are born, in meters.")]
-        [Min(1f)]
-        public float height = 25f;
-        [Tooltip("1 = the amount follows the intensity. Above 1 = a drizzle is sparser.")]
-        [Min(0.1f)]
-        public float intensityCurve = 1.3f;
-        [Tooltip("Width of a drop streak, in meters (each drop varies 30% around it).")]
-        [Min(0.001f)]
-        public float dropWidth = 0.012f;
-        [Tooltip("Streak length per m/s of fall: what a camera shutter smears. 0.01 = 25 cm at the drops' 25 m/s.")]
-        [Min(0f)]
-        public float streakStretch = 0.01f;
-    }
-}
-```
-
 ## RainRoofAudio
 
 `Environment/Rain/RainRoofAudio.cs`
@@ -3397,84 +2021,12 @@ public class RainRoofAudio : MonoBehaviour
 }
 ```
 
-## ScreenRain
-
-`Environment/Rain/ScreenRainFeature.cs`
-
-```csharp
-// Rain drops on the screen, when the view is out in the rain: on foot, in third person, on a bike, or in a car with a
-// broken window. Under a roof or in a closed car there are none. Only with Particles on Ultra.
-// The drops gather over a few seconds of rain and dry off after it; at speed they are blown up and away.
-// Mods: ScreenRain.Enabled = false and they never show.
-public static class ScreenRain
-{
-    // Mods: false turns the drops off for good
-    public static bool Enabled;
-
-    // 0 dry, 1 as wet as heavy rain makes it
-    public static float Amount { get; }
-    // -1 running down fast, 0 still, 1 blown up the screen (the drops' own clock is DropTime)
-    public static float Flow { get; }
-    public static float DropTime { get; }
-
-    // Once a frame, from the renderer feature
-    public static void Tick(Camera camera);
-}
-```
-
-## SkyRainbow
-
-`Environment/Rainbow/SkyRainbow.cs`
-
-```csharp
-// A rainbow at the end of a rain, opposite the sun, owned by SkyController.
-// It shows up while the last of the rain is still falling (darker sky) and stays a while after it stops.
-// Nothing is drawn while it is off, and it is never saved: a loaded game doesn't resume one.
-public sealed class SkyRainbow
-{
-    public float Intensity01 { get; private set; }
-
-    public void Setup(Transform parent);
-    public void Dispose();
-    // Called every frame by SkyController
-    public void Tick(SkyController sky);
-}
-```
-
-## ScreenReflections
-
-`Environment/ScreenReflections.cs`
-
-```csharp
-// Screen space reflections (graphics option): what is already on screen seen in the water, whatever its shape.
-// Only the shaders that read _MSLP_SSR pay for it, and only on their own pixels.
-public static class ScreenReflections
-{
-    public static bool Enabled { get; private set; }
-
-    public static void SetEnabled(bool enabled);
-}
-```
-
-## Sharpening
-
-`Environment/SharpeningFeature.cs`
-
-```csharp
-// How much the picture is sharpened, set by the anti-aliasing option: 0 is off and the pass isn't queued
-public static class Sharpening
-{
-    // From the anti-aliasing option
-    public static float Strength { get; set; }
-    public static float ActiveStrength { get; }
-}
-```
-
 ## SkyController
 
 `Environment/SkyController.cs`
 
 ```csharp
+// Time, calendar and weather of the map: hour, minutes, day, weeks, isNight, currentRain01, and HourChanged every game hour.
 public class SkyController : MonoBehaviour, ISaveable
 {
     public float minutesPerRealSecond = 0.5f;
@@ -3676,196 +2228,6 @@ public class SkyController : MonoBehaviour, ISaveable
 }
 ```
 
-## SkyReflections
-
-`Environment/SkyReflections.cs`
-
-```csharp
-// What glossy surfaces see of the sky, for any map. The probe draws only the sky and the clouds,
-// and only when they have changed: it never renders the scenery. In its place a dark ground fills everything below
-// the horizon: with the bright sky all around, roads and windows reflected a white haze from every side.
-public sealed class SkyReflections
-{
-    public bool Enabled { get; private set; }
-    public int MapProbeCount { get; }
-
-    public void Setup(Transform parent);
-    public void Dispose();
-    // Graphics options: 0 = off, then 64, 128 and 256 pixels per face
-    public void SetQuality(int level);
-    public void SetEnabled(bool enabled);
-    public void Tick(float hour, float clearSky);
-    // Every frame: the map's own probes, one face at a time
-    public void TickMapProbes(float sunHeight, float clearSky, float hour);
-}
-```
-
-## SunFlare
-
-`Environment/Sun Flare/SunFlare.cs`
-
-```csharp
-// The sun's lens flare, owned by SkyController; replaces Unity's LensFlareComponentSRP.
-// Soft glow, a thin horizontal streak, a split-color halo and a few ghosts across the screen.
-// Hidden by anything in front of the sun (read from the depth, so roofs, trees and hills fade it),
-// gone at night and under a closed or rainy sky. Graphics option: the post processing level (Medium and up).
-public sealed class SunFlare
-{
-    // Graphics options (post processing Medium and up)
-    public static bool Allowed { get; set; }
-
-    public void Setup(Transform parent);
-    public void Dispose();
-    // intensity: 0 at night or under a closed sky, from SkyController
-    public void Tick(Light sun, float intensity);
-}
-```
-
-## MSLPFarTerrain
-
-`Environment/Terrain/MSLPFarTerrain.cs`
-
-```csharp
-// A map's far ground: the baked blocks under this object (My Sleeper/Terrain/Bake Far Terrain), shown where the real
-// a small mask (one pixel per tile) lets My Sleeper/Terrain Far cut those tiles out, so the two never overlap.
-// Lives in the map's scene, made by the bake: nothing of it is in the core.
-[DisallowMultipleComponent]
-[AddComponentMenu("My Sleeper/Far Terrain")]
-public class MSLPFarTerrain : MonoBehaviour
-{
-    [Tooltip("Meters from the camera to a terrain's edge within which the real terrain draws at the longest render distance. Past it, the baked block.")]
-    public float nearDistance = 900f;
-    [Tooltip("The same at the shortest render distance: the real terrain's reach follows the render distance between the two.")]
-    public float minNearDistance = 300f;
-    [Tooltip("The real terrain's reach as a share of the render distance (far clip), kept between the two distances above.")]
-    [Range(0.05f, 1f)]
-    public float nearShare = 0.2f;
-    [Header("Set by the bake")]
-    public Vector2 gridOrigin;
-    public float tileSize = 600f;
-    public int tilesX;
-    public int tilesZ;
-    [Tooltip("The map's terrains by tile, row by row (x + z * tilesX). Empty where there is none.")]
-    public Terrain[] tiles = new Terrain[0];
-
-    public static MSLPFarTerrain Instance { get; private set; }
-
-    public bool Covers(Terrain terrain);
-    // How far the real terrains draw for this render distance: less render distance, fewer real terrains
-    public float NearDistance(float farClip);
-    // TerrainSettings: this terrain is drawn (its block is cut out there) or not (its block shows)
-    public void SetDrawn(Terrain terrain, bool drawn);
-}
-```
-
-## MSLPTerrainBlendData
-
-`Environment/Terrain/MSLPTerrainBlendData.cs`
-
-```csharp
-// What the Terrain Blend option of My Sleeper/Lit needs to draw the terrain on a mesh: the ground height and layer
-// painting of every terrain tile near a mesh that uses it, the map's layers (one list, at most 16; each tile keeps its
-// 4 strongest) and the terrain material's options. Baked by My Sleeper/Terrain/Bake Terrain Blend into the map's folder
-// and set on its MapContent. Everything goes to the shader as globals: the meshes keep their own material and stay in
-// the GPU Resident Drawer.
-public class MSLPTerrainBlendData : ScriptableObject
-{
-    // The shader's arrays are this long (MSLPTerrainBlend.hlsl)
-    public const int MaxTiles = 512;
-    public const int MaxLayers = 16;
-    [Tooltip("Ground height of each baked tile, 0-1 over its height range (tileHeights)")]
-    public Texture2DArray heights;
-    [Tooltip("Each baked tile's own control map, its 4 kept layers in RGBA (tileLayers says which)")]
-    public Texture2DArray painting;
-    [Tooltip("The tile grid over the map: slice + 1 of the tile in each cell, 0 where nothing was baked")]
-    public Texture2D index;
-    // xy: the grid's corner in the world (x, z), z: 1 / tile size, w: cells across (the index is square, with an empty
-    // border so anything outside reads as no tile)
-    public Vector4 grid;
-    // x: height samples across a tile, y: painting pixels across a tile, z: layers in the list
-    public Vector4 resolution;
-    // The terrain material's options. look x: height transition. far: distance blend start, range, tiling, cover.
-    public Vector4 look;
-    public Vector4 far;
-    // Per slice. xy: the tile's corner (x, z), zw: 1 / its size (x, z)
-    public Vector4[] tiles = new Vector4[0];
-    // Per slice. x: the tile's lowest height, y: its height range
-    public Vector4[] tileHeights = new Vector4[0];
-    // Per slice, per painting channel: map layer + 16 x the tile's own layer index, -1 for an empty channel
-    public Vector4[] tileLayers = new Vector4[0];
-    [Tooltip("The map's layers")]
-    public TerrainLayer[] layers = new TerrainLayer[0];
-
-    // Called when a map loads (MSLPManager), and by the baker and MapContent in the Editor. Null: blending off.
-    public static void Apply(MSLPTerrainBlendData data);
-}
-```
-
-## MSLPTerrainLayerOptions
-
-`Environment/Terrain/MSLPTerrainLayerOptions.cs`
-
-```csharp
-// What My Sleeper/Terrain does differently per terrain layer, for every terrain that uses that layer. One per map, kept
-// in the map's own folder and set on its terrains' MSLPTerrainLayers (never in the core: a map can be removed or come
-// from a mod). My Sleeper/Terrain/Use My Sleeper Terrain Shader makes it.
-public class MSLPTerrainLayerOptions : ScriptableObject
-{
-    public List<MSLPTerrainLayerOptions.Entry> layers = new List<MSLPTerrainLayerOptions.Entry>();
-
-    public bool IsTriplanar(TerrainLayer layer);
-
-    [Serializable]
-    public class Entry
-    {
-        public TerrainLayer layer;
-        [Tooltip("Projected from the sides too, so it doesn't stretch on steep slopes. Costs up to three reads: use it on rock and cliffs only.")]
-        public bool triplanar;
-    }
-}
-```
-
-## MSLPTerrainLayers
-
-`Environment/Terrain/MSLPTerrainLayers.cs`
-
-```csharp
-// Feeds My Sleeper/Terrain its 8 layers (the engine only passes 4 per pass, and with its own conventions) and the
-// per-layer options (triplanar). A property block on the terrain, rebuilt when its layers or painting change. The values
-// follow the ones InTerra used, so the same TerrainLayers look the same: raw smoothness, diffuse remap max - min.
-// Runs in the Editor too, so the terrain looks right while editing. TerrainSettings adds it at runtime if missing.
-[DisallowMultipleComponent]
-[RequireComponent(typeof(Terrain))]
-[AddComponentMenu("My Sleeper/Terrain Layers")]
-public class MSLPTerrainLayers : MonoBehaviour
-{
-    [Tooltip("The map's layer options (in the map's folder). Empty: no layer is triplanar.")]
-    public MSLPTerrainLayerOptions options;
-
-    public void Refresh();
-}
-```
-
-## MSLPTerrainQuality
-
-`Environment/Terrain/MSLPTerrainQuality.cs`
-
-```csharp
-// The parts of My Sleeper/Terrain the graphics options turn on and off, for every terrain at once: global values read
-// by the shader (one material, no swapping, no extra shader variants).
-public static class MSLPTerrainQuality
-{
-    public const int Low = 0;
-    public const int Medium = 1;
-    public const int High = 2;
-    public const int Ultra = 3;
-
-    // Low: layers mixed by their painting only. Medium: + height blending and the far tiling. High: + triplanar on the
-    // layers marked for it. Ultra: + the layers' bumps in the screen effects (SSAO) and the tiling breakup.
-    public static void Apply(int quality);
-}
-```
-
 ## TimeWindowEvents
 
 `Environment/TimeWindowEvents.cs`
@@ -3907,85 +2269,6 @@ public class TimeWindowEvents : MonoBehaviour
 }
 ```
 
-## FloraVegetation
-
-`Environment/Vegetation/FloraVegetation.cs`
-
-```csharp
-// Flora draws the trees and grass painted on the map's terrains (GPU instancing, culling, LOD cross-fade), and the
-// three vegetation options act on it. Painting stays Unity's own (Paint Trees / Paint Details).
-// Every terrain with TerrainSettings is handed to Flora when it starts, so any map works, modded ones included:
-// the map loads additively and Flora's own auto-registration only covers the scene holding its settings.
-//
-//   Vegetation Distance: how far trees reach (Flora's Max Render Distance, read every frame) and how far grass reaches
-//   Vegetation Density:  how much grass (Flora's global detail density), and how many far plants are kept (grass and
-//                        trees thin out with distance at low density)
-//   Vegetation Quality:  shadows of the plants, the smallest plants drawn, LOD cross-fades, and the shader's wind and
-//                        light through leaves (MSLPVegetationQuality)
-public static class FloraVegetation
-{
-    // The terrains handed to Flora (TreeRustle listens to their trees)
-    public static IReadOnlyList<Terrain> Terrains { get; }
-
-    // Called by TerrainSettings.Start
-    public static void Track(Terrain terrain);
-    // The three vegetation options, from GameSettingsApplier (and when a terrain arrives)
-    public static void ApplyOptions();
-}
-```
-
-## MSLPVegetationQuality
-
-`Environment/Vegetation/MSLPVegetationQuality.cs`
-
-```csharp
-// What the plants do on each Vegetation Quality option, for every plant at once: one global value read by
-// MSLPWind.hlsl (My Sleeper/Lit with a Wind kind). No material swapping, no extra shader variants.
-//   Low:    still plants, no light through the leaves (the lightest)
-//   Medium: the whole plant sways with the wind and its gusts
-//   High:   + branches swinging on their own, sunlight through leaves and grass
-//   Ultra:  + leaves shivering and twisting in detail
-public static class MSLPVegetationQuality
-{
-    public const int Low = 0;
-    public const int Medium = 1;
-    public const int High = 2;
-    public const int Ultra = 3;
-
-    // The shader reads quality + 1: an unset global (0) means Ultra, for the scene view and tools
-    public static void Apply(int quality);
-}
-```
-
-## TreeRustle
-
-`Environment/Vegetation/TreeRustle.cs`
-
-```csharp
-// Leaves rustling in the wind on the trees around the player. Flora draws the terrain trees without a GameObject each,
-// so a sound per tree is out of the question: a few voices sit on the nearest trees and move on as the player does,
-// fading out of a tree left behind and into the next one. Louder the harder it blows, muffled from inside a car or a
-// house (CabinAudio). Made at runtime by FloraVegetation; the clips are in MSLPReferences, Weather.
-public sealed class TreeRustle : MonoBehaviour
-{
-}
-```
-
-## UnderwaterView
-
-`Environment/Water/UnderwaterView.cs`
-
-```csharp
-// The camera under the surface: murky water that swallows what is far, a cold tint, a dark edge that closes in as the
-// breath runs out, and muffled sound. Made the first time it is needed, for whichever camera is looking.
-public sealed class UnderwaterView
-{
-    // air: the local player's breath (1 = full, 0 = out)
-    public void Set(Camera camera, bool underwater, WaterVolume water, float air);
-    public void Dispose();
-}
-```
-
 ## WaterSplash
 
 `Environment/Water/WaterSplash.cs`
@@ -3996,29 +2279,6 @@ public static class WaterSplash
 {
     // size: across what hit the water (m): a car makes wider rings than a bottle
     public static void Play(Vector3 position, float strength, float size = 0.5f);
-}
-```
-
-## WaterSurfaceData
-
-`Environment/Water/WaterSurfaceData.cs`
-
-```csharp
-// The shape of a body of water, saved in the Editor (WaterSurfaceBaker, on every scene save): the triangles facing up,
-// in world space. In Play and in builds the mesh can't be read (Unity joins static meshes and keeps no copy), and a
-// winding river's box covers half the map: these triangles say where the water really is, and how high.
-[DisallowMultipleComponent]
-[AddComponentMenu("")]
-public sealed class WaterSurfaceData : MonoBehaviour
-{
-    // x, y, z of each corner, one after the other
-    [HideInInspector]
-    public float[] positions = new float[0];
-    [HideInInspector]
-    public int[] triangles = new int[0];
-
-    public int TriangleCount { get; }
-    public bool IsValid { get; }
 }
 ```
 
@@ -4124,7 +2384,7 @@ public sealed class WeatherSimulation
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, GasStationSceneCheck, HoseRenderer, CapInteract, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MapLegendElement, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, MoneyFeed, MoneyFeedItem, Computer, JanelaLogo, SiteComputer, StoreComputer, WebsiteTheme, IComputerApp, ItemCategory, ItemCategories, StoreMenu, StoreMenuProduct, StoreMenuTab, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, AppStoreApp, BankApp, CalculatorApp, CameraApp, ConfigsApp, ContactsApp, FilesApp, FlyingCapyApp, FlyingCapySettings, GalleryApp, HealthApp, LuckyCatApp, LuckyCatSettings, MapsApp, NotesApp, SnakeApp, TaxiApp, TowingApp, PhoneApp, PhoneAppLibrary, PhoneArt, PhoneButton, PhoneController, PhoneIconSet, PhoneUI, PhotoAlbum, Taxi, TaxiDestination, Towing, TowingDestination, TowingEvents, TowingVehicleEvents, VehiclePreviewCapture
+Types: Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, CapInteract, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, Computer, SiteComputer, StoreComputer, WebsiteTheme, ItemCategory, ItemCategories, StoreMenu, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, PhoneApp, PhoneAppLibrary, PhoneButton, PhoneController, Taxi, TaxiDestination, Towing, TowingDestination
 
 ## Bed
 
@@ -4257,6 +2517,7 @@ public abstract class FluidTank : MonoBehaviour, ISaveable, IFluidContainer
 `Gameplay/Fluids/FluidType.cs`
 
 ```csharp
+// Kinds of fluid a part or a container can hold.
 public enum FluidType
 {
     Gasoline = 0,
@@ -4266,6 +2527,7 @@ public enum FluidType
     BrakeFluid = 4
 }
 
+// Helpers for fluid types: whether one is a fuel, adding liters, showing a level indicator.
 public static class FluidTypes
 {
     public static bool IsFuel(FluidType fluid);
@@ -4397,6 +2659,7 @@ public class GasPumpHandle : MonoBehaviour, IFluidSource
 `Gameplay/Gas Station/GasStation.cs`
 
 ```csharp
+// A gas station: its pumps and its fuel price.
 public class GasStation : MonoBehaviour
 {
     public GasStation.Pumps[] pumps;
@@ -4411,75 +2674,6 @@ public class GasStation : MonoBehaviour
         public Transform hosePumpTarget;
         public Vector3 hosePosition = new Vector3(0.011318f, -0.1339f, -0.0372f);
     }
-}
-```
-
-## GasStationSceneCheck
-
-`Gameplay/Gas Station/GasStationSceneCheck.cs`
-
-```csharp
-// Keeps the gas stations consistent. Nozzle spawners are wired to pumps by their 'slot' reference (not by position:
-// the spawners live in a central SPAWNS folder). Report dumps the real graph; Normalize binds one spawner per pump
-// slot to the right fuel item, unifies the slotType, and gives unique slot saveIDs and spawner IDs.
-public static class GasStationSceneCheck
-{
-}
-```
-
-## HoseRenderer
-
-`Gameplay/Hose/HoseRenderer.cs`
-
-```csharp
-// A hose with no physics, drawn as a tube from Start to End and through the middle points. Each end leaves straight along
-// its blue arrow (Z) for a stiff stretch, so the hose never bends right at the connector. Between the stiff parts it curves,
-// and the length that is left over hangs down and rests on the floor.
-// It is drawn with Graphics.RenderMesh: the GPU Resident Drawer would keep the old bounds of a MeshRenderer whose mesh changes.
-public class HoseRenderer : MonoBehaviour
-{
-    [Header("Path")]
-    [Tooltip("The fixed side. The hose leaves along this object's blue arrow (Z).")]
-    public Transform start;
-    [Tooltip("The other side, usually on the item. The hose leaves along this object's blue arrow (Z).")]
-    public Transform end;
-    [Tooltip("Optional. The hose passes through these, in order.")]
-    public Transform[] middlePoints = new Transform[0];
-    [Tooltip("Total length (m). The more it has over the distance between the ends, the more it hangs.")]
-    [Min(0.1f)]
-    public float length = 6f;
-    [Tooltip("Stiff stretch at Start (m): straight along Start's blue arrow.")]
-    [Min(0f)]
-    public float straightAtStart = 0.2f;
-    [Tooltip("Stiff stretch at End (m): straight along End's blue arrow.")]
-    [Min(0f)]
-    public float straightAtEnd = 0.15f;
-    [Header("Look")]
-    public Material material;
-    [Min(0.001f)]
-    public float radius = 0.012f;
-    [Range(3f, 16f)]
-    public int sides = 8;
-    [Tooltip("How many rings make the tube. More rings give smoother curves.")]
-    [Range(8f, 128f)]
-    public int rings = 48;
-    [Tooltip("How many times the texture repeats per meter.")]
-    public float texturePerMeter = 4f;
-    public global::UnityEngine.Rendering.ShadowCastingMode shadows = global::UnityEngine.Rendering.ShadowCastingMode.On;
-    [Header("World")]
-    [Tooltip("Keeps it above the floor. Only things without a Rigidbody count as floor.")]
-    public bool restOnFloor = true;
-    [Tooltip("Not drawn beyond this distance from the camera (m).")]
-    public float drawDistance = 40f;
-    [Header("Put Away (optional)")]
-    [Tooltip("While something is mounted on this slot, the hose counts as put away.")]
-    public MountSlot storedSlot;
-    [Tooltip("On while put away, like a coiled hose, and the tube is not drawn. Must not be this object or a parent of it. Empty = the tube is always drawn.")]
-    public GameObject onWhenStored;
-    [Tooltip("On while the hose is out, like the base without the coil. Must not be this object or a parent of it.")]
-    public GameObject onWhenTaken;
-
-    public void SetEnd(Transform target);
 }
 ```
 
@@ -4515,6 +2709,7 @@ public class CapInteract : MonoBehaviour, IPlayerInteractable
 `Gameplay/Interactables/HingedInteractable.cs`
 
 ```csharp
+// A door, hood or lid that swings on a hinge when the player pushes or pulls it, with sounds, limits and locking.
 public class HingedInteractable : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding, INetworkDoor
 {
     [Header("Audio")]
@@ -4730,6 +2925,7 @@ public interface IUsableWhileHolding
 `Gameplay/Interactables/LightSwitch.cs`
 
 ```csharp
+// A wall switch that turns a group of lights on and off, and saves its state.
 public class LightSwitch : MonoBehaviour, ISaveable, IInteractable, IUsableWhileHolding
 {
     public ObjectsLightController[] lightController;
@@ -4945,21 +3141,6 @@ public class MapIconType : ScriptableObject
 }
 ```
 
-## MapLegendElement
-
-`Gameplay/Map/MapLegendElement.cs`
-
-```csharp
-public class MapLegendElement : MonoBehaviour
-{
-    public global::UnityEngine.UI.Image icon;
-    public RectTransform background;
-    public global::TMPro.TextMeshProUGUI text;
-
-    public void Setup(Sprite iconSprite, string legendName);
-}
-```
-
 ## MinimapIcon
 
 `Gameplay/Map/MinimapIcon.cs`
@@ -5128,53 +3309,6 @@ public class WorldMapShape : MonoBehaviour
 }
 ```
 
-## MoneyFeed
-
-`Gameplay/Money/MoneyFeed.cs`
-
-```csharp
-public class MoneyFeed : MonoBehaviour
-{
-    [Header("References")]
-    public GameObject moneyItemPrefab;
-    public Transform feedParent;
-    [Header("Timing")]
-    public float visibleTime = 2.5f;
-
-    public static MoneyFeed Instance { get; private set; }
-
-    public void ShowMoney(float amount);
-}
-```
-
-## MoneyFeedItem
-
-`Gameplay/Money/MoneyFeedItem.cs`
-
-```csharp
-public class MoneyFeedItem : MonoBehaviour
-{
-    public global::TMPro.TextMeshProUGUI text;
-    [Header("Durations (s)")]
-    public float openHeightDuration = 0.22f;
-    public float fadeInDuration = 0.18f;
-    public float holdDuration;
-    public float fadeOutDuration = 0.85f;
-    public float closeHeightDuration = 0.7f;
-    [Header("Pop na entrada")]
-    public bool popOnEnter = true;
-    public float enterScaleFrom = 0.96f;
-    public float enterScalePeak = 1.02f;
-    public float enterScaleDuration = 0.14f;
-    [Header("Outras")]
-    public bool useUnscaledTime = true;
-    [Range(0f, 1f)]
-    public float fadeOutDesaturate = 0.8f;
-
-    public void Setup(string message, Color color, float visibleTime, Action<MoneyFeedItem> onFinish);
-}
-```
-
 ## Computer
 
 `Gameplay/Shop/Computer/Computer.cs`
@@ -5202,28 +3336,6 @@ public class Computer : MonoBehaviour, IInteractable
 
     public void Interact();
     public void NotInteract();
-}
-```
-
-## JanelaLogo
-
-`Gameplay/Shop/Computer/JanelaLogo.cs`
-
-```csharp
-// Janela XP, the operating system of the map's computers: its name, colors and logo (a window looking out on a sunny
-// hill). The logo is the theme's picture (UITheme.janelaLogo); without one, a plain window drawn here.
-public static class JanelaLogo
-{
-    // The system's colors: the start button and the mark under open apps
-    public static readonly Color StartColor;
-    public static readonly Color Accent;
-
-    // "Janela XP": Janela white, XP italic yellow
-    public static string Wordmark { get; }
-    public static Sprite Sprite { get; }
-
-    // The logo as an image, size px square
-    public static global::UnityEngine.UI.Image NewImage(Transform parent, float size);
 }
 ```
 
@@ -5387,18 +3499,6 @@ public class WebsiteTheme : ScriptableObject
         Friendly = 3,
         Classic = 4
     }
-}
-```
-
-## IComputerApp
-
-`Gameplay/Shop/IComputerApp.cs`
-
-```csharp
-// What a Computer can show: a Store, the gas job, the body shop, or a mod's own. It opens its page on that computer.
-public interface IComputerApp
-{
-    bool OpenOn(Computer computer);
 }
 ```
 
@@ -5605,73 +3705,6 @@ public class StoreMenu : MonoBehaviour
     public void ShowTab(int index);
     // Buys one. Offline it appears at the store's counter now; online the host makes it
     public bool Buy(StoreOffer offer);
-}
-```
-
-## StoreMenuProduct
-
-`Gameplay/Shop/Menu/StoreMenuProduct.cs`
-
-```csharp
-// One product card of a Store Menu, made by the modder: any layout, with the parts below filled by the menu. Every
-// part is optional: a card can be only a picture and a buy button.
-[DisallowMultipleComponent]
-[AddComponentMenu("My Sleeper/Stores/Store Menu Product")]
-public class StoreMenuProduct : MonoBehaviour
-{
-    [Tooltip("The item's photo (or its own store picture).")]
-    public global::UnityEngine.UI.Image picture;
-    [Tooltip("The item's name in the player's language.")]
-    public global::TMPro.TMP_Text itemName;
-    [Tooltip("Its price in the map's money.")]
-    public global::TMPro.TMP_Text price;
-    [Tooltip("Buys one. Empty: a Button on this object (the whole card buys).")]
-    public global::UnityEngine.UI.Button buyButton;
-    [Header("Colors (optional)")]
-    [Tooltip("The price in this color when the player can pay it…")]
-    public Color affordableColor = new Color(1f, 1f, 1f, 1f);
-    [Tooltip("…and in this one when not.")]
-    public Color tooExpensiveColor = new Color(1f, 0.4f, 0.4f, 1f);
-    [Tooltip("Off: the buy button stays clickable without the money (the menu then says it is not enough).")]
-    public bool disableWhenTooExpensive = true;
-
-    public StoreOffer Offer { get; private set; }
-
-    public void Setup(StoreMenu menu, StoreOffer offer);
-    // The player's money changed
-    public void Refresh(double money);
-}
-```
-
-## StoreMenuTab
-
-`Gameplay/Shop/Menu/StoreMenuTab.cs`
-
-```csharp
-// One tab of a Store Menu, made by the modder: a button with a text. The menu copies it for each category and fills
-// the text. Optional: an object shown only on the open tab (an underline) and colors for the background.
-[DisallowMultipleComponent]
-[AddComponentMenu("My Sleeper/Stores/Store Menu Tab")]
-public class StoreMenuTab : MonoBehaviour
-{
-    [Tooltip("Gets the category's name (ENGINE, RIMS…).")]
-    public global::TMPro.TMP_Text label;
-    [Tooltip("Opens the tab. Empty: a Button on this object.")]
-    public global::UnityEngine.UI.Button button;
-    [Tooltip("Optional: shown only while this tab is open (an underline, a glow).")]
-    public GameObject selectedMark;
-    [Header("Colors (optional)")]
-    [Tooltip("Tinted with the colors below. Empty: colors are left alone.")]
-    public global::UnityEngine.UI.Graphic background;
-    public Color normalColor = new Color(1f, 1f, 1f, 0.08f);
-    public Color selectedColor = new Color(0.9f, 0.2f, 0.2f, 1f);
-    public Color normalTextColor = new Color(1f, 1f, 1f, 0.7f);
-    public Color selectedTextColor = new Color(1f, 1f, 1f, 1f);
-
-    public int Index { get; }
-
-    public void Setup(StoreMenu menu, int index, string text);
-    public void SetSelected(bool selected);
 }
 ```
 
@@ -5923,388 +3956,6 @@ public class StoresDoorController : MonoBehaviour
 }
 ```
 
-## AppStoreApp
-
-`Gameplay/Smartphone/Apps/AppStoreApp.cs`
-
-```csharp
-// The Store: where the player gets the apps the phone doesn't come with (PhoneApp.inStore). A paid app is bought
-// first, from the wallet; then it is downloaded, which takes a few seconds by its size, and shows on the home screen.
-// The download goes on with the phone put away. Removing an app keeps it bought: downloading it again is free.
-public class AppStoreApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-    public override bool OnBack();
-}
-```
-
-## BankApp
-
-`Gameplay/Smartphone/Apps/BankApp.cs`
-
-```csharp
-// The player's account: name, picture, balance on a card and the last movements of money (in green, out in red).
-// Online it also sends money to another player: pick who, pick how much, send.
-public class BankApp : PhoneApp
-{
-    public override void OnOpen();
-    // From choosing the amount back to the players, from the players back to the account
-    public override bool OnBack();
-
-    private enum Page
-    {
-        Account = 0,
-        Players = 1,
-        Amount = 2
-    }
-}
-```
-
-## CalculatorApp
-
-`Gameplay/Smartphone/Apps/CalculatorApp.cs`
-
-```csharp
-// A calculator: the four operations, percent and sign. An operation is done when the next one or equals is pressed
-// (2 + 3 × 4 = 20). The result shows in a card on top; rounded square keys, the operations in bold and a wide equals
-// in the accent at the bottom right.
-public class CalculatorApp : PhoneApp
-{
-    public override void OnOpen();
-
-    private enum Kind
-    {
-        Number = 0,
-        Function = 1,
-        Operation = 2,
-        Equals = 3
-    }
-}
-```
-
-## CameraApp
-
-`Gameplay/Smartphone/Apps/CameraApp.cs`
-
-```csharp
-// Takes photos of what the player sees. The phone lies down, its screen shows what the camera sees, and the photo is
-// rendered by that same camera at a higher resolution than the screen (it goes to Steam), saved in the album (PhotoAlbum).
-// The flash is a light that stays on while it is switched on, so the viewfinder already shows how the photo will look.
-// Selfie: the camera turns to the player at arm's length; only that camera sees the player's own body.
-// After the player's camera moves, so the viewfinder never lags a frame behind
-public class CameraApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-}
-```
-
-## ConfigsApp
-
-`Gameplay/Smartphone/Apps/ConfigsApp.cs`
-
-```csharp
-// The phone's settings: light or dark theme (the game settings, every save) and its wallpaper, one of the default ones or
-// a photo, kept in the save like the photos: each save has its own. The phone's own wallpaper follows the theme.
-public class ConfigsApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-    // When the phone starts: the one picked last time
-    public void ApplySavedWallpaper();
-}
-```
-
-## ContactsApp
-
-`Gameplay/Smartphone/Apps/ContactsApp.cs`
-
-```csharp
-// People the player can call: the services of the map (taxi, tow truck), each one its own app opened from here.
-public class ContactsApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
-## FilesApp
-
-`Gameplay/Smartphone/Apps/FilesApp.cs`
-
-```csharp
-// What the game keeps on the computer: the size of this save (its photos apart), of all saves and of this save's
-// photos. The photos can be cleared or their folder opened.
-public class FilesApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
-## FlyingCapyApp
-
-`Gameplay/Smartphone/Apps/FlyingCapyApp.cs`
-
-```csharp
-// Capivara Voadora: a capybara with a toy propeller on its head flies between bamboo stalks. Up or confirm makes it
-// rise, it falls the rest of the time; each stalk passed is a point, a little faster and tighter as the points go up.
-// Hitting a stalk or the ground ends the run. The best score stays in the game settings. Pictures, sounds and the
-// feel are in Flying Capy Settings. Free in the Store.
-public class FlyingCapyApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-    // Playing: up flies, the other arrows are taken so nothing else moves
-    public override bool OnNavigate(PhoneButton.Direction direction);
-    public override bool OnConfirm();
-
-    private enum State
-    {
-        Ready = 0,
-        Playing = 1,
-        Paused = 2,
-        Falling = 3,
-        Over = 4
-    }
-}
-```
-
-## FlyingCapySettings
-
-`Gameplay/Smartphone/Apps/FlyingCapySettings.cs`
-
-```csharp
-// What can be swapped in Capivara Voadora without code: pictures (empty = drawn by the game), sounds (empty =
-// silent) and how it plays. The app reads the one at Resources/FlyingCapySettings.
-public class FlyingCapySettings : ScriptableObject
-{
-    [Header("Pictures")]
-    [Tooltip("The capybara, facing the player, without the propeller.")]
-    public Sprite capybara;
-    [Tooltip("One bar of the propeller seen from the side (it is squashed in code to spin).")]
-    public Sprite propellerBlade;
-    [Tooltip("Repeats along each obstacle: a square piece.")]
-    public Sprite obstacle;
-    [Tooltip("The open end of each obstacle.")]
-    public Sprite obstacleEnd;
-    public Sprite sky;
-    [Tooltip("Repeats along the ground: a square piece.")]
-    public Sprite ground;
-    public Sprite cloud;
-    public Sprite appIcon;
-    [Header("Sounds")]
-    public AudioClip flap;
-    public AudioClip point;
-    public AudioClip hit;
-    public AudioClip fall;
-    [Tooltip("Plays once over the game over card when the record is beaten.")]
-    public AudioClip record;
-    [Range(0f, 1f)]
-    public float volume = 0.8f;
-    [Header("Feel (screen units, the phone screen is about 216 x 396)")]
-    public float gravity = 1100f;
-    public float flapSpeed = 300f;
-    public float maxFallSpeed = 520f;
-    [Tooltip("Obstacle speed at the start and the most it gets.")]
-    public Vector2 speed = new Vector2(75f, 110f);
-    [Tooltip("Opening between the top and bottom obstacle at the start and the least it gets.")]
-    public Vector2 gap = new Vector2(124f, 98f);
-    [Tooltip("Points to reach the hardest speed and opening.")]
-    public int pointsToHardest = 40;
-    public float obstacleSpacing = 136f;
-
-    public static FlyingCapySettings Instance { get; }
-}
-```
-
-## GalleryApp
-
-`Gameplay/Smartphone/Apps/GalleryApp.cs`
-
-```csharp
-// The photos taken with the Camera app, newest first: one at a time, sent to Steam to share or deleted.
-// Only the photo on screen is in memory.
-public class GalleryApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-}
-```
-
-## HealthApp
-
-`Gameplay/Smartphone/Apps/HealthApp.cs`
-
-```csharp
-// How the player is: energy, hunger and thirst (the ones this map has) and the steps walked.
-public class HealthApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
-## LuckyCatApp
-
-`Gameplay/Smartphone/Apps/LuckyCatApp.cs`
-
-```csharp
-// Gatinho da Sorte: a slot machine. The player picks the bet (left and right), spins, and wins when the three reels
-// stop on the same symbol: happy cat, bag of money or blue fish. Lights chase around the machine, the reels blur and
-// bounce, coins rain on a win and three cats light up the whole screen. The pictures, sounds, bets and prizes are in
-// Lucky Cat Settings; the money is the player's own (the bet leaves the wallet, the prize goes back to it).
-public class LuckyCatApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-    // Left and right change the bet; up and down still reach Back
-    public override bool OnNavigate(PhoneButton.Direction direction);
-}
-```
-
-## LuckyCatSettings
-
-`Gameplay/Smartphone/Apps/LuckyCatSettings.cs`
-
-```csharp
-// Everything of Gatinho da Sorte that can be swapped without code: the pictures (empty = drawn by the game), the
-// sounds (empty = silent), the bets and what each symbol pays. The app reads the one at Resources/LuckyCatSettings.
-public class LuckyCatSettings : ScriptableObject
-{
-    [Header("Symbols (square, transparent around)")]
-    public Sprite happyCat;
-    public Sprite moneyBag;
-    public Sprite blueFish;
-    [Header("Pictures")]
-    [Tooltip("The app's icon on the home screen and in the Store.")]
-    public Sprite appIcon;
-    [Tooltip("Behind everything, standing (about 217 x 396).")]
-    public Sprite background;
-    [Tooltip("The coins that rain on a win.")]
-    public Sprite coin;
-    [Tooltip("Optional: replaces the title text \"GATINHO DA SORTE\" (wide, transparent around).")]
-    public Sprite logo;
-    [Header("Sounds")]
-    [Tooltip("Plays in a loop while the reels turn.")]
-    public AudioClip spinLoop;
-    [Tooltip("Each reel stopping.")]
-    public AudioClip reelStop;
-    [Tooltip("The last reel taking longer, two equal already showing.")]
-    public AudioClip suspense;
-    public AudioClip win;
-    [Tooltip("Three cats.")]
-    public AudioClip jackpot;
-    public AudioClip lose;
-    [Tooltip("Changing the bet.")]
-    public AudioClip betChange;
-    [Tooltip("Pressing spin without enough money.")]
-    public AudioClip noMoney;
-    [Tooltip("Plays once a coin while the prize counts up.")]
-    public AudioClip coinTick;
-    [Range(0f, 1f)]
-    public float volume = 0.8f;
-    [Header("Bets (in the map's money)")]
-    public int[] bets = new int[] { 1, 2, 5, 10, 20, 50, 100, 200, 500 };
-    [Tooltip("Index in Bets chosen the first time.")]
-    public int defaultBet = 3;
-    [Header("Prizes: bet times this, three equal on the line")]
-    public float catPays = 12f;
-    public float moneyPays = 8f;
-    public float fishPays = 3f;
-    [Tooltip("How often each symbol comes on a reel (cat, money, fish). Equal = each one a third of the time.")]
-    public Vector3 weights = new Vector3(1f, 1f, 1f);
-
-    // The asset in Resources, or a default made in memory when there is none
-    public static LuckyCatSettings Instance { get; }
-}
-```
-
-## MapsApp
-
-`Gameplay/Smartphone/Apps/MapsApp.cs`
-
-```csharp
-// The GPS: the map around the player, drawn by the World Map's phone camera while the phone is in hand, and how far
-// the destination marked on the big map is.
-public class MapsApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
-## NotesApp
-
-`Gameplay/Smartphone/Apps/NotesApp.cs`
-
-```csharp
-// Notes: a list of notes kept in the save, each one opened on its own page and written with the keyboard. While
-// writing, every game key waits (nothing else reacts to the letters): Enter or Esc finishes (B / A on a pad),
-// Shift + Enter breaks the line.
-public class NotesApp : PhoneApp
-{
-    // Esc while writing (or the frame it finished) only finishes: the pause menu stays shut
-    public static bool BlocksEscape { get; }
-
-    public override void OnOpen();
-    public override void OnClose();
-    public override bool OnBack();
-    // While writing the phone's own keys are off; these only come from a pad
-    public override bool OnNavigate(PhoneButton.Direction direction);
-    public override bool OnConfirm();
-}
-```
-
-## SnakeApp
-
-`Gameplay/Smartphone/Apps/SnakeApp.cs`
-
-```csharp
-// The snake game: eat the apples to grow, without hitting the walls or yourself; a little faster with each bite. While
-// playing the arrows steer (the app takes them from the phone) and confirm pauses. The best score stays in the game
-// settings. A green snake with scales and eyes on a checkered board; its pictures are in the Phone Icon Set.
-public class SnakeApp : PhoneApp
-{
-    public override void OnOpen();
-    // Put away or left: the game waits
-    public override void OnClose();
-    public override bool OnNavigate(PhoneButton.Direction direction);
-    public override bool OnConfirm();
-
-    private enum State
-    {
-        Ready = 0,
-        Playing = 1,
-        Paused = 2,
-        Over = 3
-    }
-}
-```
-
-## TaxiApp
-
-`Gameplay/Smartphone/Apps/TaxiApp.cs`
-
-```csharp
-// Calls a taxi to one of the map's destinations (TaxiDestination). Opened from Contacts. The price is the one of now,
-// from where the player is; it shows red when the money is not enough.
-public class TaxiApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
-## TowingApp
-
-`Gameplay/Smartphone/Apps/TowingApp.cs`
-
-```csharp
-// Calls the tow truck for one of the player's vehicles. Opened from Contacts. The price shows red when the money is
-// not enough.
-public class TowingApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
 ## PhoneApp
 
 `Gameplay/Smartphone/PhoneApp.cs`
@@ -6381,54 +4032,6 @@ public static class PhoneAppLibrary
     public static void Install(string app);
     // Stays owned: downloading it again is free
     public static void Uninstall(string app);
-}
-```
-
-## PhoneArt
-
-`Gameplay/Smartphone/PhoneArt.cs`
-
-```csharp
-// Pictures the phone draws in code, so the new apps work without image files: app icons, the slot machine's symbols,
-// coins, lights and rays. Each one is drawn once and kept. Any of them can be replaced by a sprite (Phone Icon Set,
-// Lucky Cat Settings).
-public static class PhoneArt
-{
-    public static Sprite StoreIcon { get; }
-    public static Sprite NotesIcon { get; }
-    public static Sprite LuckyCatIcon { get; }
-    // The happy cat: orange, eyes closed in a smile
-    public static Sprite Cat { get; }
-    // A bag of money: a tied sack, green, with a gold coin on it
-    public static Sprite Money { get; }
-    // A blue fish, swimming left, a shine on its back
-    public static Sprite Fish { get; }
-    public static Sprite Coin { get; }
-    // A small round light of the marquee: white center, soft edge (tinted when used)
-    public static Sprite Bulb { get; }
-    // A soft white circle fading out: glows behind things
-    public static Sprite Glow { get; }
-    // Light rays from the center, for the jackpot: turned in code
-    public static Sprite Rays { get; }
-    public static Sprite Sparkle { get; }
-    // The slot machine's background: deep purple to magenta, lighter in the middle
-    public static Sprite SlotBackground { get; }
-    // Dark at the top and bottom of a reel window, clear in the middle: the reel looks round
-    public static Sprite ReelShade { get; }
-    // A round toy capybara seen from the front: friendly eyes, the dark snout, a light belly. The propeller is added
-    // apart (Blade), so it can spin
-    public static Sprite Capybara { get; }
-    // One bar of the propeller: a black rod with see-through white blades. Squashed sideways in code it spins
-    public static Sprite Blade { get; }
-    // A piece of bamboo, light in the middle, with a node on top: drawn tiled along a stalk
-    public static Sprite Bamboo { get; }
-    // The thick ring at the open end of a stalk
-    public static Sprite BambooNode { get; }
-    public static Sprite Cloud { get; }
-    public static Sprite Sky { get; }
-    // Grass with darker stripes, drawn tiled and moved along: the ground passing by
-    public static Sprite Grass { get; }
-    public static Sprite CapyIcon { get; }
 }
 ```
 
@@ -6555,218 +4158,12 @@ public class PhoneController : MonoBehaviour
 }
 ```
 
-## PhoneIconSet
-
-`Gameplay/Smartphone/PhoneIconSet.cs`
-
-```csharp
-// Every picture of the phone in one place: drop a sprite in a slot to replace it. An empty slot uses the default
-// (the PNG in Resources/PhoneIcons for apps, the one drawn by the game for the rest). The phone reads the one at
-// Resources/PhoneIconSet.
-public class PhoneIconSet : ScriptableObject
-{
-    [Header("Apps")]
-    public List<PhoneIconSet.AppIcon> apps = new List<PhoneIconSet.AppIcon>();
-    [Header("Symbols (white on transparent, they are tinted)")]
-    [Tooltip("The back arrow of the title bar, pointing left.")]
-    public Sprite back;
-    [Tooltip("The arrow at the right of a list row, pointing right.")]
-    public Sprite rowArrow;
-    public Sprite search;
-    public Sprite flash;
-    public Sprite flipCamera;
-    [Header("Snake game (cells of 12 x 12, drawn larger is fine)")]
-    [Tooltip("The head, facing up: it turns with the snake.")]
-    public Sprite snakeHead;
-    [Tooltip("A piece of the body, along the snake from bottom to top.")]
-    public Sprite snakeBody;
-    public Sprite snakeApple;
-    [Header("Phone")]
-    [Tooltip("The body around the screen, 241 x 416 with the screen's opening in the middle (217 x 396).")]
-    public Sprite frame;
-    [Tooltip("The phone's own wallpaper in each theme, standing (about 217 x 396).")]
-    public Sprite wallpaperLight;
-    public Sprite wallpaperDark;
-
-    public static PhoneIconSet Instance { get; }
-
-    public Sprite IconOf(string appName);
-
-    [Serializable]
-    public struct AppIcon
-    {
-        [Tooltip("The app's name in the project: Maps, Contacts, Health, Bank, Camera, Gallery, Files, Configs, Taxi, Towing, Calculator, Phone, or the name of a mod's app.")]
-        public string app;
-        [Tooltip("Square, with its rounded corners already in the picture (transparent outside).")]
-        public Sprite icon;
-    }
-}
-```
-
-## PhoneUI
-
-`Gameplay/Smartphone/PhoneUI.cs`
-
-```csharp
-// Builds the pieces of an app screen from code, in the look of the phone: apps of the game and of mods can lay out a
-// screen without a prefab. Positions are in the units of the phone screen (216 x 396 standing, 396 x 216 lying down),
-// from its center.
-// The look of a modern phone, discreet and neutral (graphite accent, near white in the dark): rounded cards and buttons, a light and a dark theme
-// (Configs > Dark Mode). Changing the
-// theme recolors what is already on screen: every color of a palette is a role, and each role takes its new color.
-public static class PhoneUI
-{
-    public static readonly PhoneUI.Palette LightPalette;
-    public static readonly PhoneUI.Palette DarkPalette;
-    // The colors of the current theme. Read them when laying out: they change with the theme
-    public static Color Background;
-    public static Color Card;
-    public static Color ButtonColor;
-    public static Color Track;
-    public static Color Dock;
-    public static Color Accent;
-    // Text and symbols on the accent
-    public static Color OnAccent;
-    public static Color TextColor;
-    public static Color Dim;
-    public static readonly Color Red;
-    public static readonly Color Orange;
-    public static readonly Color Green;
-    // White that stays white in both themes (text over red, orange or a photo)
-    public static readonly Color White;
-    public const float ButtonSize = 46f;
-    public const float SelectedButtonSize = 50f;
-    public const float ButtonRadius = 13f;
-    public const float RowRadius = 10f;
-    public const float RowHeight = 44f;
-
-    // After the theme changed and the screen was recolored
-    public static event Action ThemeChanged;
-
-    // Dim as a rich text color: <color=#{PhoneUI.DimHex}>
-    public static string DimHex { get; }
-    public static bool DarkMode { get; private set; }
-    public static PhoneUI.Palette Current { get; private set; }
-    // A round sprite with soft edges, made once: notification badges, map markers, switch knobs
-    public static Sprite Circle { get; }
-    // Black fading down to clear: under the status bar on a wallpaper
-    public static Sprite TopShade { get; }
-    public static Sprite Solid { get; }
-    public static Sprite Rounded { get; }
-    public static Sprite Ring { get; }
-    // The back arrow of the title bar
-    public static Sprite Chevron { get; }
-    public static Sprite RowArrow { get; }
-    public static Sprite Magnifier { get; }
-    // Symbols with no drawing of their own: null leaves the button its text
-    public static Sprite FlashIcon { get; }
-    public static Sprite FlipCameraIcon { get; }
-    // The phone's own wallpaper, in the colors of the theme
-    public static Sprite Wallpaper { get; }
-
-    // The theme picked last time, kept in the game settings
-    public static void LoadTheme();
-    public static void SetDarkMode(bool dark, bool save = true);
-    // One of the 27 translations (language order of LocalizationManager) for the current language; English when that
-    // one is missing
-    public static string Text(string[] translations);
-    // The icon of an app by its name: its slot in the PhoneIconSet, else Resources/PhoneIcons/<name>.png
-    public static Sprite Icon(string appName);
-    // An app without a picture: a gray rounded square with its first letter
-    public static void PlaceholderIcon(global::UnityEngine.UI.Image image, string title);
-    // Covers the whole parent
-    public static global::UnityEngine.UI.Image Panel(Transform parent, Color color);
-    // A rounded block: a group of things, the dock
-    public static global::UnityEngine.UI.Image Block(Transform parent, Vector2 position, Vector2 size, float radius, Color color);
-    public static global::TMPro.TMP_Text Label(Transform parent, string text, Vector2 position, Vector2 size, float fontSize, global::TMPro.TextAlignmentOptions alignment = global::TMPro.TextAlignmentOptions.Center);
-    public static global::UnityEngine.UI.RawImage Picture(Transform parent, Vector2 position, Vector2 size);
-    // A rounded square button reached with the arrows, pressed with confirm. Its label is the text inside; a blue ring
-    // shows it is the selected one
-    public static PhoneButton Button(Transform parent, string label, Vector2 position, global::UnityEngine.Events.UnityAction onPressed, float fontSize = 10f);
-    public static global::TMPro.TMP_Text ButtonLabel(PhoneButton button);
-    // A round button with a symbol instead of text (arrows, flash...). The symbol is tinted blue; ButtonIcon gets it
-    public static PhoneButton IconButton(Transform parent, Vector2 position, Sprite icon, global::UnityEngine.Events.UnityAction onPressed, float size = 34f, string fallback = "");
-    public static global::UnityEngine.UI.Image ButtonIcon(PhoneButton button);
-    // A pill button of any size (Send, Call...): keeps its shape, the ring shows it is selected
-    public static PhoneButton WideButton(Transform parent, string label, Vector2 position, Vector2 size, global::UnityEngine.Events.UnityAction onPressed, float fontSize = 11f);
-    // A search field over a list, for the look of a phone: it does nothing
-    public static RectTransform SearchBar(Transform parent, Vector2 position, float width);
-    // A round dark button with the back arrow, for apps that cover the title bar (lying down, like the camera)
-    public static PhoneButton BackButton(Transform parent, Vector2 position);
-    // The red circle with a white number on an app icon. Hidden at 0
-    public static void SetBadge(Transform icon, int count);
-    // A bar from 0 to 1 with its name above, red when empty and green when full (needs, battery...)
-    public static global::UnityEngine.UI.Image Bar(Transform parent, string title, Vector2 position, float width);
-    public static void SetBar(global::UnityEngine.UI.Image fill, float value);
-    // An on and off switch at the right of a row (Settings)
-    public static RectTransform RowSwitch(PhoneButton row);
-    public static void SetSwitch(RectTransform toggle, bool on);
-    // An area that shows part of a long list. Rows go in the returned content, from its top down
-    public static RectTransform List(Transform parent, Vector2 position, Vector2 size);
-    // A wide rounded button of a list: a title on the left, a value on the right. The list follows it when it is
-    // selected
-    public static PhoneButton Row(RectTransform content, int index, string title, string value, global::UnityEngine.Events.UnityAction onPressed);
-    public static global::TMPro.TMP_Text RowValue(PhoneButton row);
-    // A small picture at the left of a row (a contact, an app); the title moves past it
-    public static global::UnityEngine.UI.Image RowIcon(PhoneButton row, Sprite sprite);
-    public static void ClearList(RectTransform content);
-    public static void Round(global::UnityEngine.UI.Image image, float radius, bool ring = false);
-    // A soft dark shadow under a text that sits on a picture (names on the home screen, the status bar)
-    public static void TextShadow(global::TMPro.TMP_Text text, bool on);
-
-    public struct Palette
-    {
-        public Color background;
-        public Color card;
-        public Color button;
-        public Color track;
-        public Color dock;
-        public Color accent;
-        public Color onAccent;
-        public Color text;
-        public Color dim;
-    }
-}
-```
-
-## PhotoAlbum
-
-`Gameplay/Smartphone/PhotoAlbum.cs`
-
-```csharp
-// The photos of the phone: JPG files in a Photos folder inside the save being played, so each save has its own and
-// Steam Cloud carries them with it. Next to the save file, not in it: the save itself stays as light as before, and a
-// Workshop upload of the save only takes its own files.
-// Everything here only touches that folder: mod apps may call it, and a path from outside is refused.
-public static class PhotoAlbum
-{
-    // A photo was deleted, with the path it had: the wallpaper stops using it
-    public static event Action<string> Deleted;
-
-    public static string Folder { get; }
-
-    // Newest first
-    public static List<string> List();
-    // Returns where it was saved, or null if it could not be
-    public static string Save(Texture2D photo);
-    // A new texture the caller destroys, or null
-    public static Texture2D Load(string path);
-    public static bool Delete(string path);
-    public static int DeleteAll();
-    public static long TotalBytes();
-    // Into the player's Steam screenshots, where they can share or upload it. False without Steam
-    public static bool SendToSteam(string path);
-    // Size of a folder and everything in it, 0 if it does not exist
-    public static long FolderBytes(string folder);
-    public static string FormatBytes(long bytes);
-}
-```
-
 ## Taxi
 
 `Gameplay/Taxi/Taxi.cs`
 
 ```csharp
+// The taxi service: price per meter, minimum price and the places it drives to.
 public class Taxi : MonoBehaviour
 {
     // The prices are the map's (Map Definition > Gameplay > Taxi). These fields are not used anymore
@@ -6790,6 +4187,7 @@ public class Taxi : MonoBehaviour
 `Gameplay/Taxi/TaxiDestination.cs`
 
 ```csharp
+// A place the taxi can take the player.
 public class TaxiDestination : MonoBehaviour
 {
     public TaxiDestination.DestinationTranslation title;
@@ -6830,6 +4228,7 @@ public class TaxiDestination : MonoBehaviour
 `Gameplay/Towing/Towing.cs`
 
 ```csharp
+// The towing service: towing the player's car to a destination, with its prices.
 public class Towing : MonoBehaviour
 {
     [Header("Vehicles")]
@@ -6885,6 +4284,7 @@ public class Towing : MonoBehaviour
 `Gameplay/Towing/TowingDestination.cs`
 
 ```csharp
+// A place where a towed car can be dropped.
 public class TowingDestination : MonoBehaviour
 {
     public TowingDestination.DestinationType destinationType;
@@ -6898,67 +4298,25 @@ public class TowingDestination : MonoBehaviour
 }
 ```
 
-## TowingEvents
-
-`Gameplay/Towing/TowingEvents.cs`
-
-```csharp
-public class TowingEvents : TowingVehicleEvents
-{
-}
-```
-
-## TowingVehicleEvents
-
-`Gameplay/Towing/TowingVehicleEvents.cs`
-
-```csharp
-public class TowingVehicleEvents : MonoBehaviour
-{
-    public global::UnityEngine.Events.UnityEvent onTowingCalled;
-
-    public virtual void OnTowingCalled();
-}
-```
-
-## VehiclePreviewCapture
-
-`Gameplay/Vehicle Picture/VehiclePreviewCapture.cs`
-
-```csharp
-public class VehiclePreviewCapture : MonoBehaviour
-{
-    public Transform clonePosition;
-    public Camera captureCamera;
-    public Light additionalDirectionalLight;
-    public int captureWidth = 512;
-    public int captureHeight = 512;
-
-    public static VehiclePreviewCapture Instance { get; private set; }
-
-    // Never throws: a failed picture (no main vehicle, disk error) used to stop half way, leaving the sun and the
-    // moon off and the capture busy for the rest of the session
-    public IEnumerator CaptureRoutine();
-}
-```
-
 # My Sleeper modding API: Items
 
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemIcons, ItemPaintMaterials, ItemsManager, ItemSway, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, CompatibleSlotsPreview, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, TrashBinResetItems, Wrench
+Types: ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemsManager, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, Wrench
 
 ## ItemSpawnEvent, InitialSpawnItem
 
 `Items/Core/Item/InitialSpawnItem.cs`
 
 ```csharp
+// Event raised with the item that a spawner just created.
 [Serializable]
 public class ItemSpawnEvent : global::UnityEngine.Events.UnityEvent<ItemBehaviour>
 {
 }
 
+// Spawns an item once, the first time a save is played (starter parts, tools), and keeps track of it.
 public class InitialSpawnItem : MonoBehaviour
 {
     public ItemData itemData;
@@ -6967,7 +4325,7 @@ public class InitialSpawnItem : MonoBehaviour
     public MountSlot slot;
     public ItemSpawnEvent OnSpawn;
     [SerializeField]
-    private string spawnerID = "75b287b442a5";
+    private string spawnerID = "ec9171eb4552";
 
     public string SpawnerID { get; }
     public ItemBehaviour SpawnedItem { get; private set; }
@@ -6985,6 +4343,7 @@ public class InitialSpawnItem : MonoBehaviour
 `Items/Core/Item/ItemBehaviour.cs`
 
 ```csharp
+// Every item in the world: holding, inventory, physics, renderers and its link to its ItemData, part and condition.
 public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
 {
     [HideInInspector]
@@ -7135,6 +4494,7 @@ public class ItemBundle : ScriptableObject
 `Items/Core/Item/ItemCrate.cs`
 
 ```csharp
+// A box that holds items and spawns them when opened.
 public class ItemCrate : MonoBehaviour, IPlayerInteractable
 {
     public ItemCrate.Containers[] containers;
@@ -7165,6 +4525,7 @@ public class ItemCrate : MonoBehaviour, IPlayerInteractable
 `Items/Core/Item/ItemData.cs`
 
 ```csharp
+// Where items appear: not spawned, near the player, or at fixed positions.
 public enum ItemSpawnType
 {
     DoNotSpawn = 0,  // Will not spawn automatically (requires custom script or shop purchase)
@@ -7180,6 +4541,7 @@ public enum ItemWaterBehaviour
     Sinks = 2
 }
 
+// A position and a rotation where an item can appear.
 [Serializable]
 public struct ItemSpawnLocation
 {
@@ -7279,59 +4641,12 @@ public class ItemData : ScriptableObject
 }
 ```
 
-## ItemIcons
-
-`Items/Core/Item/ItemIcons.cs`
-
-```csharp
-// Item pictures, with a see-through background.
-// - Get(ItemBehaviour): that very item as it looks now (the spray's color, a painted part, a package's pose): many
-//   items only get their look in play, from their scripts. Taken when first asked for, kept until Forget.
-// - Get(ItemData): the picture baked into the ItemData (My Sleeper > Items > Bake Item Icons), else one taken of the
-//   prefab, for anything that has no item in the world to photograph.
-// The photo is of a copy made only of the meshes, so none of the item's scripts run, far from everything else.
-public static class ItemIcons
-{
-    public const int DefaultSize = 256;
-
-    // Null when the item has no prefab or nothing drawn in it
-    public static Sprite Get(ItemData data);
-    public static Sprite Get(ItemBehaviour item);
-    // Its look may have changed (painted, or it just went into the inventory), or it left: the photo goes
-    public static void Forget(ItemBehaviour item);
-    // The item's own turn and zoom in its picture (ItemData.iconRotation / iconZoom)
-    public static Quaternion PoseOf(ItemData data);
-    public static float ZoomOf(ItemData data);
-    // A square picture with a see-through background. scene: where to build it (the Editor bakes in a preview scene,
-    // with only these lights); default = the active scene.
-    public static Texture2D Render(GameObject source, int size, Vector3 origin, global::UnityEngine.SceneManagement.Scene scene);
-    public static Texture2D Render(GameObject source, int size, Vector3 origin, global::UnityEngine.SceneManagement.Scene scene, Quaternion pose, float zoom, ItemData data = null);
-    // What a box (ItemCrate) holds instead of the box, when it holds one kind of thing (a set of rims, a pair of left
-    // and right headlights): that item's picture. A box of different things (a turbo kit) shows the box.
-    public static Sprite GetContents(ItemData box);
-}
-```
-
-## ItemPaintMaterials
-
-`Items/Core/Item/ItemPaintMaterials.cs`
-
-```csharp
-// The painted versions of item materials. One material per original material and color, shared by every item with
-// that color, so painting does not cost one material per item. Colors are rounded to 64 levels per channel: a can
-// slowly changing an item's color goes through a few dozen materials, instead of a new one every frame.
-public static class ItemPaintMaterials
-{
-    public static int KeyOf(Color color);
-    public static Material Get(Material source, int key);
-}
-```
-
 ## ItemsManager
 
 `Items/Core/Item/ItemsManager.cs`
 
 ```csharp
+// Keeps every item of the game: finds item types by unique name, spawns and removes items, and gives each one a unique number for saves and co-op.
 public class ItemsManager : MonoBehaviour
 {
     public List<ItemBundle> itemBundles = new List<ItemBundle>();
@@ -7373,10 +4688,13 @@ public class ItemsManager : MonoBehaviour
     public void RegisterScrew(PartBolt screw);
     public void UnregisterScrew(PartBolt screw);
     public void UnregisterSlot(MountSlot slot);
+    // The item with that unique number, or null.
     public ItemBehaviour FindItemByUID(int uid);
+    // Creates an item in the world and returns it. Leave uid at -1 for a new item.
     public ItemBehaviour SpawnItem(ItemData data, Vector3 position, Quaternion rotation, int uid = -1, bool applyPhysics = true);
     // By unique name, among the loaded items (the main vehicle's bundles included)
     public ItemData GetItemData(string uniqueName);
+    // Removes an item from the world.
     public void DespawnItem(ItemBehaviour item);
     // A UID for an item made from saved keys (SavedCarTransfer): its keys are written first, then SpawnItem with it
     public int TakeNewUID();
@@ -7395,24 +4713,12 @@ public class ItemsManager : MonoBehaviour
 }
 ```
 
-## ItemSway
-
-`Items/Core/Item/ItemSway.cs`
-
-```csharp
-public class ItemSway : MonoBehaviour
-{
-    public float amount = 0.1f;
-    public float maxAmount = 0.3f;
-    public float smoothAmount = 6f;
-}
-```
-
 ## SellItem
 
 `Items/Core/Item/SellItem.cs`
 
 ```csharp
+// Lets an item be sold, at a fixed price or at the price of its ItemData.
 public class SellItem : MonoBehaviour
 {
     [Header("Base Prices")]
@@ -7472,6 +4778,7 @@ public enum HostCondition
     HostOnSlot = 4  // the host part must sit in a slot with this saveID (e.g. a rim on the tire machine)
 }
 
+// A condition the part a slot belongs to must meet before something can be mounted on it.
 [Serializable]
 public struct HostRequirement
 {
@@ -7556,6 +4863,7 @@ public struct ActionCheck
     public string DescribeBlocker();
 }
 
+// Checks whether a part can be mounted, removed or used, from its blockers and requirements.
 public static class AssemblyRules
 {
     // Main entry point. Blockers run first because they are the common case
@@ -7575,6 +4883,7 @@ public static class AssemblyRules
 `Items/Core/Part/ChildSlots.cs`
 
 ```csharp
+// One mount slot of a part, with the id used to save what is mounted on it.
 [Serializable]
 public class ChildSlotEntry
 {
@@ -7582,6 +4891,7 @@ public class ChildSlotEntry
     public MountSlot slot;
 }
 
+// The mount slots that belong to a part (where other parts go when this one is mounted).
 public class ChildSlots : MonoBehaviour
 {
     public ChildSlots myParentPart;
@@ -7593,28 +4903,12 @@ public class ChildSlots : MonoBehaviour
 }
 ```
 
-## CompatibleSlotsPreview
-
-`Items/Core/Part/CompatibleSlotsPreview.cs`
-
-```csharp
-// While the player holds a part, shows the free slots it fits in
-public class CompatibleSlotsPreview : MonoBehaviour
-{
-    public MountablePart part;
-
-    public string SlotType { get; private set; }
-
-    public void Initialize();
-    public void UpdateSlots(bool state);
-}
-```
-
 ## ForgedEnginePart
 
 `Items/Core/Part/ForgedEnginePart.cs`
 
 ```csharp
+// Marks an engine part as forged (stronger).
 public class ForgedEnginePart : MonoBehaviour
 {
     public bool isForged;
@@ -7626,6 +4920,7 @@ public class ForgedEnginePart : MonoBehaviour
 `Items/Core/Part/HeadGasketPart.cs`
 
 ```csharp
+// Material of a head gasket.
 public enum HeadGasketMaterial
 {
     Fiber = 0,
@@ -7644,6 +4939,7 @@ public class HeadGasketPart : MonoBehaviour
 `Items/Core/Part/ItemCondition.cs`
 
 ```csharp
+// Wear and damage of an item or part: broken, seized, reconditioning and the broken mesh.
 public class ItemCondition : MonoBehaviour
 {
     [Range(0f, 1f)]
@@ -7688,6 +4984,7 @@ public class ItemCondition : MonoBehaviour
 `Items/Core/Part/MountablePart.cs`
 
 ```csharp
+// A part that mounts on a vehicle or on another part: its slots, bolts, blockers, requirements and mount events.
 [RequireComponent(typeof(ItemBehaviour))]
 public class MountablePart : MonoBehaviour
 {
@@ -7785,6 +5082,7 @@ public class MountablePart : MonoBehaviour
 `Items/Core/Part/MountSlot.cs`
 
 ```csharp
+// A place where a part mounts: slot type, the part on it, blockers, requirements and mount events.
 public class MountSlot : MonoBehaviour, IPlayerInteractable
 {
     public VehicleManager vehicleManager;
@@ -7882,6 +5180,7 @@ public class MountSlot : MonoBehaviour, IPlayerInteractable
 `Items/Core/Part/PartBolt.cs`
 
 ```csharp
+// A bolt that holds a part: size, tightening, thread direction and what it blocks while loose.
 public class PartBolt : MonoBehaviour, IPlayerInteractable
 {
     [Header("Rules")]
@@ -8211,6 +5510,7 @@ public class FloorJack : MonoBehaviour, IPlayerInteractable, INetworkPartState
 `Items/Objects/Food/Food.cs`
 
 ```csharp
+// Food and drinks: cooking states, spoiling, and how much energy, hunger and thirst they restore.
 public class Food : MonoBehaviour, ISaveable, IPlayerInteractable
 {
     // 0 = raw, 1 = cooked, 2 = burnt, 3 = spoiled
@@ -8287,6 +5587,7 @@ public class Gallons : FluidTank, IFluidSource
 `Items/Objects/Jack Stand/JackStand.cs`
 
 ```csharp
+// A jack stand that holds a lifted car up.
 public class JackStand : MonoBehaviour
 {
     public Transform upColliderTarget;
@@ -8304,6 +5605,7 @@ public class JackStand : MonoBehaviour
 `Items/Objects/KickItem.cs`
 
 ```csharp
+// Lets the player kick an item away.
 public class KickItem : MonoBehaviour
 {
     [SerializeField]
@@ -8322,6 +5624,7 @@ public class KickItem : MonoBehaviour
 `Items/Objects/Spray/Spray.cs`
 
 ```csharp
+// A spray can that paints or cleans while the player holds it.
 public class Spray : MonoBehaviour, IHeldItemBehavior
 {
     public AudioSource audioSource;
@@ -8340,16 +5643,6 @@ public class Spray : MonoBehaviour, IHeldItemBehavior
     public void DropSpray();
     public void OnItemHeld(MSLPPlayer player, bool isDragging);
     public void OnItemReleased(MSLPPlayer player);
-}
-```
-
-## TrashBinResetItems
-
-`Items/Objects/TrashBinResetItems.cs`
-
-```csharp
-public class TrashBinResetItems : MonoBehaviour
-{
 }
 ```
 
@@ -8420,7 +5713,7 @@ public class Wrench : MonoBehaviour, IHeldItemBehavior
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: FakeLightSource, FakeLightVolume, LightController, LightQuality, ObjectsLightController, RendererFlicker
+Types: FakeLightSource, FakeLightVolume, LightController, ObjectsLightController, RendererFlicker
 
 ## FakeLightSource
 
@@ -8496,62 +5789,12 @@ public class LightController : MonoBehaviour
 }
 ```
 
-## LightQuality
-
-`Lighting/LightQuality.cs`
-
-```csharp
-// Street lights by graphics level. The fake light (My Sleeper/Fake Light) lights every lamp at every distance, so
-// near and far lamps share one look. Real URP lights are only spawned for the few closest lamps that cast shadows,
-// and fade in per lamp over the fake one.
-public static class LightQuality
-{
-    // Distance over which a shadowed lamp's real light fades in near the edge of the shadow radius
-    public const float CROSSFADE = 20f;
-
-    // Meters around the player where shadowed lamps can switch to a real light. 0 = fake lights only.
-    public static float RealLightRadius { get; }
-    // Set by the shadow options: what the street lights would cast. Only the closest few really do.
-    public static LightShadows ShadowType { get; private set; }
-    // Vehicle lights drawn per frame (FakeLightSource), the nearest ones
-    public static int VehicleLightLimit { get; private set; }
-    // Water reflections option: off, the lights still reach the rain but leave no glint on the water
-    public static bool GlintsEnabled { get; set; }
-
-    public static void Apply(int levelIndex);
-    // Distant fake lights follow the world draw-distance option, without extending real lights or their shadows
-    public static void SetDrawDistance(float normalizedDistance);
-    public static void SetShadows(LightShadows type);
-    // Post processing High and Ultra: halo fog on the street lights and mist on the vehicle lights
-    public static void SetFog(bool enabled);
-    // Called by SkyController: 0 in dry weather, ramping up as storm clouds gather and precipitation increases
-    public static void SetHaloFogWeather(float amount);
-    // Debug multiplier over every material's own fog density (halo-fog-max command)
-    public static float SetHaloFogMaximum(float amount);
-    // How much of a shadowed lamp's real light may show at this distance from the camera
-    public static float RealLightWeight(float distance);
-    // The same math as Hash in MSLPFakeLight.shader: one random value per light position
-    public static float Hash(Vector3 center);
-    // The same as the shader: 1 +- variation * 0.6
-    public static float Variation(float random, float amount);
-    // The same math as Flicker in MSLPFakeLight.shader
-    public static float Flicker(float random, float amount, float speed);
-    // Flat, from the camera: the same distance the fake light shader fades by
-    public static float FlatDistanceToViewer(Vector3 position, Vector3 fallback);
-    public static bool IsNear(float distance);
-    public static void SetNear(LightController light, bool near);
-    // Every frame, only for the few lights around the camera
-    public static void UpdateNearLights();
-    public static void Register(LightController light);
-    public static void Unregister(LightController light);
-}
-```
-
 ## ObjectsLightController
 
 `Lighting/ObjectsLightController.cs`
 
 ```csharp
+// Turns lights and their emissive materials on and off, by the clock or by code.
 public class ObjectsLightController : MonoBehaviour
 {
     public GameObject[] lights;
@@ -8622,163 +5865,7 @@ Scripts of the official Brazil map: jobs (farming, ethanol mill, gas delivery, p
 body shop and other places of that map. They only exist while the Brazil map is loaded: on any other map (official or
 from a mod) their singletons and objects are missing, so always null-check them.
 
-Types: MosquitoManager, OnTowingMagrela, AutoPaintingCatalogPanel, BodyShopComputer, GetCurrentCarInTrigger, Grill, Jobs.Ethanol.EthanolMill, Jobs.Ethanol.EthanolMillComputer, Jobs.Farming.CropCareItem, Jobs.Farming.CropData, Jobs.Farming.CropVisuals, Jobs.Farming.Digging, Jobs.Farming.FarmingManager, Jobs.Farming.HarvestedCrop, Jobs.Farming.Plot, GasCylinderDeliveryHornSpeaker, GasCylinderEmpty, GasCylinderNPCInteract, GasCylinderNPCSpawner, GasCylindersDelivery, GasDepotComputer, JobNPCInteract, JobNPCSpawner, PizzaBagFlap, Pizzeria, PizzeriaBell, PizzeriaNPCInteract, PizzeriaNPCSpawner, JunkyardSellTrigger, LawnMowerGrassCutter, MosquitoRacket, BrazilNPCGreetings, BrazilVoiceLines, MSLPRaceRequest, MSLPRaceRequestMessage, MSLPRaceStateMessage, MSLPRaceCarState, MSLPRaceCarsMessage, MSLPNetworkRaces, RaceCheckpoints, RacerProfile, RaceZone, StreetRaceController, StripClub
-
-## MosquitoManager
-
-`Maps/Brazil/Assets/MosquitoManager.cs`
-
-```csharp
-// Singleton registry of all active MosquitoParticlesController.
-// Auto-creates itself if not present in the scene, so controllers and the
-// racket never hit a null Instance.
-public class MosquitoManager : MonoBehaviour
-{
-    public static bool HasInstance { get; }
-    public static MosquitoManager Instance { get; }
-
-    public void RegisterController(MosquitoParticlesController controller);
-    public void UnregisterController(MosquitoParticlesController controller);
-    public IReadOnlyList<MosquitoParticlesController> GetAllControllers();
-    // Returns all controllers whose particle AREA is within radius of origin.
-    // Distance is measured against the particle bounds, not the transform,
-    // so ceiling-mounted controllers with floor-level particles still register hits.
-    public List<MosquitoParticlesController> GetControllersInRadius(Vector3 origin, float radius);
-}
-```
-
-## OnTowingMagrela
-
-`Maps/Brazil/Assets/Vehicles/Player/Magrela/OnTowingMagrela.cs`
-
-```csharp
-public class OnTowingMagrela : TowingVehicleEvents
-{
-    public Rigidbody magrelaTrailer;
-    public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModuleWrapper magrelaTrailerHitchModule;
-    public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerModuleWrapper magrelaTrailerHitch;
-    public Vector3 trailerTowingPosition;
-    public Vector3 trailerTowingRotation;
-
-    public override void OnTowingCalled();
-}
-```
-
-## AutoPaintingCatalogPanel
-
-`Maps/Brazil/Scripts/Auto Paint/AutoPaintingCatalogPanel.cs`
-
-```csharp
-// The body shop. The player ticks the services the car needs, sees the price and the hours add up, and leaves the car:
-// when the hours of work are over, everything ticked is done at once. Only the hours the shop is open count (its
-// computer's hours): left at closing time, the car waits for the next day. Everything the player sees is the body
-// shop's website (BodyShopComputer): this keeps the order, the prices and the work.
-public class AutoPaintingCatalogPanel : MonoBehaviour, ISaveable, IComputerApp
-{
-    [Tooltip("The material of the color preview sphere: the sphere gets a copy with the cars' paint.")]
-    [SerializeField]
-    private Material renderSphereMat;
-    [SerializeField]
-    private GetCurrentCarInTrigger currentVehicle;
-    [Tooltip("Hours a full paint job takes. The other services add their own time.")]
-    [SerializeField]
-    private float timeToFinishWork;
-    [SerializeField]
-    private SwitchableMesh rollerShutter;
-    [Tooltip("The body shop's computer: off while a car is being worked on, and its hours are the shop's.")]
-    public Computer computer;
-    [Header("Prices")]
-    [SerializeField]
-    private int paintPrice = 3000;
-    [SerializeField]
-    private int polishPaintPrice = 800;
-    [SerializeField]
-    private int polishGlassPrice = 300;
-    [SerializeField]
-    private int filmPrice = 700;
-    [SerializeField]
-    private int removeFilmPrice = 200;
-    [Tooltip("Same color as the car: only the parts that need it are painted, for their share of the full price, never less than this.")]
-    [SerializeField]
-    private int minTouchUpPrice = 400;
-    [Tooltip("Body repair: dents and scratches out, the paint kept. Each dent is 1 point of damage, each scratched part 2. Price = base + points x point price + points² x growth: a little damage is cheap, a lot gets dearer fast, up to the max.")]
-    [SerializeField]
-    private int bodyRepairBasePrice = 60;
-    [SerializeField]
-    private int bodyRepairPointPrice = 18;
-    [SerializeField]
-    private float bodyRepairPointGrowth = 0.8f;
-    [SerializeField]
-    private int bodyRepairMaxPrice = 2200;
-    [Tooltip("New glass for each cracked or broken window: the windshield, and any other window.")]
-    [SerializeField]
-    private int windshieldPrice = 450;
-    [SerializeField]
-    private int windowPrice = 220;
-    [Header("Hours")]
-    [SerializeField]
-    private float polishPaintHours = 1.5f;
-    [SerializeField]
-    private float polishGlassHours = 0.5f;
-    [SerializeField]
-    private float filmHours = 1f;
-    [SerializeField]
-    private float dentsBaseHours = 0.5f;
-    [SerializeField]
-    private float hoursPerDent = 0.05f;
-    [SerializeField]
-    private float maxDentsHours = 3f;
-    [SerializeField]
-    private float hoursPerWindow = 0.4f;
-    public bool isWorking;
-    [NonSerialized]
-    public bool SiteOpen;
-    // What BodyShopComputer shows and presses. Service indexes follow ServiceNames.
-    public const int ServiceCount = 6;
-    public const int FilmToneCount = 4;
-    public const int FilmColorCount = 3;
-    public const int FilmService = 5;
-
-    public static AutoPaintingCatalogPanel Instance { get; private set; }
-    public bool HasCar { get; }
-    public Texture PreviewTexture { get; }
-    public Color SiteColor { get; set; }
-    public int FilmTone { get; set; }
-    public int FilmColor { get; set; }
-    public int TotalPrice { get; }
-    public bool CanAccept { get; }
-    public float OrderHours { get; }
-
-    // The body shop's computer shows its quote page
-    public bool OpenOn(Computer computer);
-    // A new order on the site: nothing ticked, the color starts on the car's
-    public void StartSiteOrder();
-    public void EndSiteOrder();
-    public bool CarColorOf(out Color color);
-    public bool ServiceAvailable(int index);
-    public bool ServiceTicked(int index);
-    public void ToggleService(int index);
-    public string ServiceText(int index);
-    public static string FilmToneName(int index);
-    public static string FilmColorName(int index);
-    public static Color FilmColorValue(int index);
-    public void Save();
-    public void Load();
-    public void OnInteract();
-    // Kept the name the accept button calls in the scene
-    public void AcceptService();
-
-    private enum Service
-    {
-        Paint = 0,
-        PolishPaint = 1,
-        Dents = 2,
-        Windows = 3,
-        PolishGlass = 4,
-        Film = 5
-    }
-}
-```
+Types: BodyShopComputer, GetCurrentCarInTrigger, Grill, GasCylinderDeliveryHornSpeaker, GasCylinderEmpty, GasCylinderNPCInteract, GasCylinderNPCSpawner, GasCylindersDelivery, GasDepotComputer, JobNPCInteract, JobNPCSpawner, PizzaBagFlap, Pizzeria, PizzeriaBell, PizzeriaNPCInteract, PizzeriaNPCSpawner, JunkyardSellTrigger, LawnMowerGrassCutter, MosquitoRacket, RaceCheckpoints, RacerProfile, RaceZone, StreetRaceController, StripClub
 
 ## BodyShopComputer
 
@@ -8804,6 +5891,7 @@ public class BodyShopComputer : SiteComputer
 `Maps/Brazil/Scripts/Auto Paint/GetCurrentCarInTrigger.cs`
 
 ```csharp
+// Finds the car parked inside a trigger area (used by the body shop).
 public class GetCurrentCarInTrigger : MonoBehaviour
 {
     public List<VehiclePaint> allVehiclePaints = new List<VehiclePaint>();
@@ -8816,6 +5904,7 @@ public class GetCurrentCarInTrigger : MonoBehaviour
 `Maps/Brazil/Scripts/Grill.cs`
 
 ```csharp
+// A barbecue grill: lighting the coal and cooking food on it.
 public class Grill : MonoBehaviour, IInteractable
 {
     [Header("Config")]
@@ -8853,454 +5942,6 @@ public class Grill : MonoBehaviour, IInteractable
     public void EnableFire();
     public void Interact();
     public void NotInteract();
-}
-```
-
-## Jobs.Ethanol.EthanolMill
-
-`Maps/Brazil/Scripts/Jobs/Ethanol Mill/EthanolMill.cs`
-
-```csharp
-namespace Jobs.Ethanol
-{
-    // The game's only ethanol mill. Counts HarvestedCrop items inside the unloading shed and pays by quality,
-    // daily price and minimum quality. The sale is confirmed on the reception computer (EthanolMillComputer). Nothing to save.
-    public class EthanolMill : MonoBehaviour, IComputerApp
-    {
-        [Header("Unloading Shed")]
-        [Tooltip("BoxCollider that defines the shed volume. Can (and should) be Is Trigger. Everything inside it is counted.")]
-        public BoxCollider unloadArea;
-        [Tooltip("Layers of the harvested items. Leave it on Everything if unsure.")]
-        public LayerMask itemLayers = new LayerMask { value = -1 };
-        [Header("Purchase")]
-        [Tooltip("Crop bought by the mill (Sugar-Cane_Plant). Other crops are ignored.")]
-        public global::Jobs.Farming.CropData acceptedCrop;
-        [Tooltip("Minimum quality (already including freshness loss). Below it the mill rejects the item and it stays in the vehicle.")]
-        [Range(0f, 1f)]
-        public float minQuality = 0.35f;
-        [Header("Price per unit (R$, before the daily price)")]
-        [Tooltip("Value of one unit at the minimum accepted quality.")]
-        [Min(0f)]
-        public float priceAtMinQuality = 15f;
-        [Tooltip("Value of one unit at 100% quality.")]
-        [Min(0f)]
-        public float priceAtMaxQuality = 45f;
-        [Header("Daily Price")]
-        [Tooltip("Min and max multiplier over the unit price. Rolled per game day (always the same for the same day).")]
-        [Range(0.1f, 2f)]
-        public float minDailyPriceMultiplier = 0.8f;
-        [Range(0.1f, 3f)]
-        public float maxDailyPriceMultiplier = 1.2f;
-        [Header("Reception")]
-        [Tooltip("The reception's computer: it shows the mill's website (set its App to this mill) and its hours are the mill's.")]
-        public Computer computer;
-        [Header("Events")]
-        [Tooltip("Called after a sale (amount paid). Useful for sounds, NPCs, machines, etc.")]
-        public global::Jobs.Ethanol.EthanolMill.FloatEvent OnDeliveryCompleted = new global::Jobs.Ethanol.EthanolMill.FloatEvent();
-
-        public static global::Jobs.Ethanol.EthanolMill Instance { get; private set; }
-
-        // The reception computer shows the mill's website
-        public bool OpenOn(Computer reception);
-        public bool IsOpen();
-        public float GetDailyPriceMultiplier();
-        // From priceAtMinQuality (at minQuality) to priceAtMaxQuality (at 100%), without the daily price
-        public float GetBaseUnitPrice(float quality);
-        public float GetUnitPrice(float quality);
-        // Counts everything in the shed right now. Changes nothing.
-        public global::Jobs.Ethanol.EthanolMill.DeliveryQuote ScanDelivery();
-        public bool ConfirmDelivery(out global::Jobs.Ethanol.EthanolMill.DeliveryQuote quote);
-        // Host / single player: recounts and pays that player. Only accepted items are removed; rejected ones stay.
-        public bool ConfirmDelivery(MSLPPlayer seller, out global::Jobs.Ethanol.EthanolMill.DeliveryQuote quote);
-
-        [Serializable]
-        public class FloatEvent : global::UnityEngine.Events.UnityEvent<float>
-        {
-        }
-
-        public class CropLine
-        {
-            public global::Jobs.Farming.CropData crop;
-            public int acceptedCount;
-            public int rejectedCount;
-            public float qualitySum;
-            public float value;
-
-            public float AverageQuality { get; }
-        }
-
-        public class DeliveryQuote
-        {
-            public readonly List<global::Jobs.Farming.HarvestedCrop> acceptedItems = new List<global::Jobs.Farming.HarvestedCrop>();
-            public readonly List<global::Jobs.Ethanol.EthanolMill.CropLine> lines = new List<global::Jobs.Ethanol.EthanolMill.CropLine>();
-            public int rejectedCount;
-            public float total;
-            public float dailyMultiplier = 1f;
-
-            public int AcceptedCount { get; }
-            public bool HasAnything { get; }
-        }
-    }
-}
-```
-
-## Jobs.Ethanol.EthanolMillComputer
-
-`Maps/Brazil/Scripts/Jobs/Ethanol Mill/EthanolMillComputer.cs`
-
-```csharp
-namespace Jobs.Ethanol
-{
-    // The ethanol mill's reception computer: today's price, the cargo in the unloading shed (accepted lines and the
-    // rejected ones), what selling it pays, and the sale. The mill itself is still EthanolMill (host side online): this
-    // only shows it and asks it to sell.
-    public class EthanolMillComputer : SiteComputer
-    {
-        protected override string AddressPath { get; }
-
-        public static bool Open(global::Jobs.Ethanol.EthanolMill mill, WebsiteTheme theme);
-        protected override void OnEnable();
-        protected override void BuildBody(RectTransform page, float top);
-        // Counted again a few times a second: a truck may be arriving or leaving
-        protected override void RefreshBody();
-    }
-}
-```
-
-## Jobs.Farming.CropCareItem
-
-`Maps/Brazil/Scripts/Jobs/Farming/CropCareItem.cs`
-
-```csharp
-namespace Jobs.Farming
-{
-    // Watering can / fertilizer. Online the host uses it up (Plot.Use) and its amounts reach every copy.
-    public class CropCareItem : MonoBehaviour, ISaveable, INetworkPartState
-    {
-        public bool infinite;
-        public bool isMoistureCare;
-        public bool isFertilizerCare;
-        [Range(0f, 1f)]
-        public float currentMoisture = 1f;
-        [Range(0f, 1f)]
-        public float currentFertilizer = 1f;
-        [Header("Cost to fill a COMPLETELY dry plot")]
-        [Tooltip("0.25 = the item gives 4 full waterings.")]
-        public float moistureCostPerUse = 0.25f;
-        [Tooltip("0.125 = the item gives 8 full fertilizations.")]
-        public float fertilizerCostPerUse = 0.125f;
-
-        public bool CanReportNetworkState { get; }
-
-        public void CaptureNetworkState(List<float> values);
-        public void ApplyNetworkState(IReadOnlyList<float> values);
-        public void Load();
-        public void Save();
-        public bool ApplyCare(global::Jobs.Farming.Plot plot);
-    }
-}
-```
-
-## Jobs.Farming.CropData
-
-`Maps/Brazil/Scripts/Jobs/Farming/CropData.cs`
-
-```csharp
-namespace Jobs.Farming
-{
-    public class CropData : ScriptableObject
-    {
-        public string[] plantName = new string[] { "English", "Portuguese", "Spanish", "Italian", "French", "Russian", "Chinese (Traditional)", "Chinese (Simplified)", "Japanese", "Korean" };
-        public GameObject plantPrefab;
-        public ItemData seedItem;
-        [Header("Time (in GAME DAYS)")]
-        [Tooltip("Days to grow with water only (no fertilizer). E.g. 7 = one week.")]
-        [Min(0.1f)]
-        public float daysToGrowWithoutFertilizer = 7f;
-        [Tooltip("Days to grow when fertilized the whole time. Must be less than or equal to the value without fertilizer.")]
-        [Min(0.1f)]
-        public float daysToGrowWithFertilizer = 5f;
-        [Tooltip("Days from ready to harvest until it spoils.")]
-        [Min(0f)]
-        public float daysToSpoil = 2f;
-        [Tooltip("Days from spoiled until the plant disappears (no drops). 0 = never disappears.")]
-        [Min(0f)]
-        public float spoiledRemoveDays = 3f;
-        [Header("Post-harvest (freshness)")]
-        [Tooltip("Game hours after harvest during which quality does NOT drop.")]
-        [Min(0f)]
-        public float freshnessGraceHours = 12f;
-        [Tooltip("Quality (0..1) lost per game DAY after the grace period. 0 = never loses quality.")]
-        [Range(0f, 1f)]
-        public float qualityLossPerDay = 0.3f;
-        [Header("Harvest")]
-        public bool requiresItemToHarvest;
-        public ItemData[] requiredItemToHarvest;
-        public global::Jobs.Farming.CropData.SpawnedItemOnHarvest[] spawnItemOnHarvest;
-
-        // All times below are in farm seconds (secondsPerGameDay = 1 game day)
-        public float GetTotalGrowTime(float secondsPerGameDay);
-        // Speed when fully fertilized (e.g. 7 days / 5 days = 1.4)
-        public float GetFertilizerSpeedMultiplier();
-        public float GetSpoilTime(float secondsPerGameDay);
-        public float GetSpoiledRemoveTime(float secondsPerGameDay);
-        public float GetQualityAfterHarvest(float harvestQuality, double hoursSinceHarvest);
-        // Falls back to English when the translation is empty or still the placeholder (e.g. "Portuguese")
-        public string GetLocalizedName(int languageIndex);
-        public bool ProducesItem(ItemData itemData);
-
-        [Serializable]
-        public class SpawnedItemOnHarvest
-        {
-            public ItemData item;
-            public int minAmount;
-            public int maxAmount;
-        }
-    }
-}
-```
-
-## Jobs.Farming.CropVisuals
-
-`Maps/Brazil/Scripts/Jobs/Farming/CropVisuals.cs`
-
-```csharp
-namespace Jobs.Farming
-{
-    public class CropVisuals : MonoBehaviour
-    {
-        public GameObject[] stageObjects;
-        public float[] growthThresholds;
-        [Tooltip("The last stageObjects entry is the SPOILED visual. When enabled it never shows while growing, even if a threshold exists for it.")]
-        public bool lastStageIsSpoiled = true;
-
-        public int CurrentStage { get; }
-
-        public void UpdateVisualByProgress(float growthProgress, bool isSpoiled);
-    }
-}
-```
-
-## Jobs.Farming.Digging
-
-`Maps/Brazil/Scripts/Jobs/Farming/Digging.cs`
-
-```csharp
-namespace Jobs.Farming
-{
-    public class Digging : MonoBehaviour, IInteractable
-    {
-        public LayerMask plantObstacleLayer;
-        public float minDistanceBetweenPlants = 0.3f;
-        public ItemData shovel;
-
-        public void Interact();
-        // Host: a client dug here with its shovel
-        public static bool ServerDig(MSLPPlayer player, Vector3 position, Vector3 rotation);
-        public void NotInteract();
-    }
-}
-```
-
-## Jobs.Farming.FarmingManager
-
-`Maps/Brazil/Scripts/Jobs/Farming/FarmingManager.cs`
-
-```csharp
-namespace Jobs.Farming
-{
-    public class FarmingManager : MonoBehaviour, ISaveable
-    {
-        public global::Jobs.Farming.FarmingManager.GrowthSettings growth = new global::Jobs.Farming.FarmingManager.GrowthSettings();
-        [Tooltip("Localization CSV (StreamingAssets/Localization, without extension) of the aimed plot's card.")]
-        public string localizationCsv = "Brazil Map";
-        [Tooltip("String ID shown as the card's title when the aimed plot has no plant.")]
-        public string emptyPlotStringId = "farm_empty_plot";
-        public GameObject plotPrefab;
-        public List<global::Jobs.Farming.CropData> availableCrops = new List<global::Jobs.Farming.CropData>();
-        public List<global::Jobs.Farming.FarmingManager.PlotData> plots = new List<global::Jobs.Farming.FarmingManager.PlotData>();
-        [SerializeField]
-        [HideInInspector]
-        private int settingsVersion = 4;
-
-        public static global::Jobs.Farming.FarmingManager Instance { get; private set; }
-
-        public void ApplyRecommendedValues();
-        // Absolute game time in hours. Doesn't use SkyController.totalGameTime because it miscounts during FastForwardTime.
-        public static bool TryGetGameHoursNow(out double hours);
-        public void AdvanceTime(float farmSeconds);
-        // Host / single player
-        public void Digging(Vector3 position, Vector3 rotation);
-        public global::Jobs.Farming.Plot FindPlot(int networkId);
-        // Host: every plot for the clients
-        public void CaptureNetworkPlots(List<MSLPFarmPlotState> states);
-        // Client: one part of the host's farm. The last part removes the plots the host no longer has.
-        public void ApplyNetworkPlots(MSLPFarmPlotState[] states, bool first, bool last);
-        public void Save();
-        public void Load();
-        public static string GetCropID(global::Jobs.Farming.CropData crop);
-        public global::Jobs.Farming.CropData FindCropByID(string id);
-        // Used when a harvested item doesn't know its source crop
-        public global::Jobs.Farming.CropData FindCropProducing(ItemData item);
-        // The aimed plot's card next to the crosshair, while it is aimed at (asked every frame; it hides by itself)
-        public void ShowCropInfoPanel(bool state, global::Jobs.Farming.Plot crop = null);
-
-        [Serializable]
-        public class PlotData
-        {
-            public Vector3 position;
-            public Vector3 rotation;
-            [Range(0f, 1f)]
-            public float moisture;
-            [Range(0f, 1f)]
-            public float fertilizer;
-            public bool hasPlant;
-            public bool isSpoiled;
-            public global::Jobs.Farming.CropData cropData;
-            [Range(0f, 1f)]
-            public float cropQuality;
-            [Range(0f, 1f)]
-            public float growthProgress;
-            public float stageTimer;
-            public float qualityTime;
-            [Tooltip("Average fertilizer score during growth (0..1).")]
-            [Range(0f, 1f)]
-            public float nutritionQuality;
-            [Tooltip("Quality lost to drought so far. Final quality = nutrition - drought.")]
-            public float dryPenalty;
-            [Tooltip("Consecutive time (farm seconds) below the dry threshold. Resets when watered.")]
-            public float dryTime;
-            // Names this plot online (the host numbers them; not saved)
-            [HideInInspector]
-            public int networkId;
-            public global::Jobs.Farming.Plot plotInstance;
-        }
-
-        [Serializable]
-        public class GrowthSettings
-        {
-            public bool useSkyControllerTime = true;
-            public float secondsPerGameDay = 720f;
-            public float timeMultiplier = 1f;
-            public float maxStepSeconds = 30f;
-            public float maxClockJumpMinutes = 180f;
-            [Tooltip("Real seconds between simulations. Time is accumulated, so precision is the same; it only reduces per-frame cost.")]
-            [Range(0f, 2f)]
-            public float simulationInterval = 0.5f;
-            [Header("Water")]
-            [Tooltip("Days a full watering (100%) lasts until the soil reaches the dry threshold. Night is already accounted for.")]
-            [Min(0.1f)]
-            public float waterLastsDays = 2f;
-            [Tooltip("Water loss multiplier at night (18:30 - 06:00). 0.35 = soil dries 65% slower at night.")]
-            [Range(0f, 1f)]
-            public float nightMoistureLossMultiplier = 0.35f;
-            [Tooltip("Below this the plant is thirsty: grows slower and slowly loses quality. Above it, water has no effect.")]
-            [Range(0f, 1f)]
-            public float dryMoistureThreshold = 0.2f;
-            [Tooltip("Growth speed with completely dry soil (0 = no growth without water).")]
-            [Range(0f, 1f)]
-            public float minGrowthSpeedWhenDry;
-            [Tooltip("CONSECUTIVE days below the dry threshold until the plant dies and disappears (no drops). 0 = never dies from drought.")]
-            [Min(0f)]
-            public float daysWithoutWaterToDie = 2f;
-            [Tooltip("Quality lost per day with COMPLETELY dry soil. Zero at the dry threshold, increasing as it dries.")]
-            [Range(0f, 1f)]
-            public float dryQualityLossPerDay = 0.1f;
-            [Tooltip("Game hours of HEAVY rain to fill the soil from 0% to 100%. Light rain fills proportionally slower. 0 = rain does not water.")]
-            [Min(0f)]
-            public float rainHoursToFill = 12f;
-            [Header("Fertilizer")]
-            [Tooltip("Days a full fertilization (100%) keeps its full effect (until it drops to the 'fertilized' level).")]
-            [Min(0.1f)]
-            public float fertilizerLastsDays = 7f;
-            [Tooltip("Above this level the plant counts as fertilized: max speed and quality (a little fertilizer is enough).")]
-            [Range(0.01f, 1f)]
-            public float fertilizerForFullQuality = 0.15f;
-            [Tooltip("Nutrition score with no fertilizer (max possible quality without fertilizing).")]
-            [Range(0f, 1f)]
-            public float qualityWithoutFertilizer = 0.6f;
-
-            // Daytime water loss per day, derived from waterLastsDays
-            public float MoistureLossPerDay { get; }
-            public float FertilizerLossPerDay { get; }
-            // Water added per day with heavy rain (100%)
-            public float RainMoisturePerDay { get; }
-
-            // 0..1: how much of the fertilizer effect is active (1 = fertilized)
-            public float FertilizerEffect(float fertilizer);
-        }
-    }
-}
-```
-
-## Jobs.Farming.HarvestedCrop
-
-`Maps/Brazil/Scripts/Jobs/Farming/HarvestedCrop.cs`
-
-```csharp
-namespace Jobs.Farming
-{
-    // Harvested product (e.g. sugar cane). Keeps harvest quality, source crop and harvest time for freshness.
-    // Online the host's quality and harvest time reach every copy (MSLPNetworkPartStates): the mill checks them.
-    public class HarvestedCrop : MonoBehaviour, ISaveable, INetworkPartState
-    {
-        [Tooltip("Quality (0..1) at harvest time. Use CurrentQuality for the value with freshness loss.")]
-        [Range(0f, 1f)]
-        public float quality;
-        [Tooltip("OPTIONAL. Source crop. If empty, it is resolved from the save or from the item (CropData.spawnItemOnHarvest).")]
-        [SerializeField]
-        private global::Jobs.Farming.CropData crop;
-
-        public ItemBehaviour Item { get; }
-        public global::Jobs.Farming.CropData Crop { get; }
-        public float CurrentQuality { get; }
-        public double HoursSinceHarvest { get; }
-        public bool CanReportNetworkState { get; }
-
-        // Called by Plot on harvest
-        public void SetHarvest(global::Jobs.Farming.CropData sourceCrop, float harvestQuality, double harvestHour);
-        public void CaptureNetworkState(List<float> values);
-        // The crop itself is found from the item (FindCropProducing) on every machine
-        public void ApplyNetworkState(IReadOnlyList<float> values);
-        public void Load();
-        public void Save();
-    }
-}
-```
-
-## Jobs.Farming.Plot
-
-`Maps/Brazil/Scripts/Jobs/Farming/Plot.cs`
-
-```csharp
-namespace Jobs.Farming
-{
-    public class Plot : MonoBehaviour, IInteractable
-    {
-        public global::Jobs.Farming.FarmingManager.PlotData plotData;
-        public Transform harvestedItemSpawnPosition;
-
-        public bool IsRipe { get; }
-
-        public void Initialize(global::Jobs.Farming.FarmingManager.PlotData data);
-        // Host / single player: the seed in that player's hand is used up
-        public void PlantSeed(global::Jobs.Farming.CropData dataToPlant, MSLPPlayer player);
-        // 1 = "water only" pace. Below the dry threshold it slows down to minGrowthSpeedWhenDry; fertilized = CropData "with fertilizer" pace.
-        public float GetGrowthSpeed(global::Jobs.Farming.FarmingManager.GrowthSettings s);
-        public void Tick(float dt, global::Jobs.Farming.FarmingManager.GrowthSettings s, float moistureLossMultiplier = 1f, float rain01 = 0f);
-        // Dies and disappears immediately at any stage, no drops. The spoiled visual is only for unharvested ripe plants.
-        public void Die();
-        // Host / single player. heldItem: what the harvesting player holds (some crops need a tool).
-        public void Harvest(ItemBehaviour heldItem);
-        // Removes the plant (no drops). The plot stays, keeping its water/fertilizer.
-        public void ClearPlant();
-        // Client: this plot as the host has it
-        public void ApplyNetworkState(MSLPFarmPlotState state, global::Jobs.Farming.CropData crop);
-        public void Interact();
-        // Host / single player: that player uses what it holds on this plot. True if something happened.
-        public bool Use(MSLPPlayer player);
-        public void NotInteract();
-    }
 }
 ```
 
@@ -9805,6 +6446,7 @@ public class JunkyardSellTrigger : MonoBehaviour
 `Maps/Brazil/Scripts/LawnMowerGrassCutter.cs`
 
 ```csharp
+// Cuts the terrain's grass where the lawn mower drives.
 public class LawnMowerGrassCutter : MonoBehaviour
 {
     public VehicleManager vehicleManager;
@@ -9855,109 +6497,6 @@ public class MosquitoRacket : MonoBehaviour
     public int minZapCount = 1;
     [Tooltip("Maximum zaps per swing.")]
     public int maxZapCount = 5;
-}
-```
-
-## BrazilNPCGreetings
-
-`Maps/Brazil/Scripts/NPCs/BrazilNPCGreetings.cs`
-
-```csharp
-// Brazil map: pedestrians may greet the player (good morning/afternoon/night from the voice bank)
-// when they walk past facing each other.
-// Lives once in the map scene and listens to the core NPC proximity events (no change to the NPC prefab).
-public class BrazilNPCGreetings : MonoBehaviour
-{
-    [Tooltip("Max angle between each one's forward and the other (degrees).")]
-    public float greetAngle = 60f;
-    [Range(0f, 1f)]
-    [Tooltip("Chance to greet when the player passes by facing the NPC (once per NPC spawn).")]
-    public float greetChance = 0.1f;
-    [Tooltip("Interval between facing checks for the NPCs near the player (s).")]
-    public float checkInterval = 0.25f;
-}
-```
-
-## BrazilVoiceLines
-
-`Maps/Brazil/Scripts/NPCs/BrazilVoiceLines.cs`
-
-```csharp
-// Voice line ids used by the Brazil map. The clips live in the "Brazil NPC Voices" bank (MapContent.npcVoiceBanks).
-public static class BrazilVoiceLines
-{
-    // Time-of-day variants (good morning / afternoon / night) are hour windows of the same id in the bank
-    public const string Greeting = "greeting";
-    public const string PizzaReceived = "pizza_received";
-    public const string GasReceived = "gas_received";
-    public const string Fart = "fart";
-}
-```
-
-## MSLPRaceRequest, MSLPRaceRequestMessage, MSLPRaceStateMessage, MSLPRaceCarState, MSLPRaceCarsMessage, MSLPNetworkRaces
-
-`Maps/Brazil/Scripts/Races/MSLPNetworkRaces.cs`
-
-```csharp
-public enum MSLPRaceRequest : byte
-{
-    Prepare = 0,
-    Finish = 1
-}
-
-// Client -> host: this player bets against an opponent / crossed the finish line
-public struct MSLPRaceRequestMessage
-{
-    public MSLPRaceRequest request;
-    public int opponent;
-    public byte path;
-}
-
-// Host -> clients: the race right now (sent when it changes and when a client joins)
-public struct MSLPRaceStateMessage
-{
-    public byte phase;
-    public int opponent;
-    // Who bet, and who is racing (filled at "GO")
-    public uint owner;
-    public uint[] racers;
-    public byte path;
-    public float bet;
-    // Opponents that already raced tonight
-    public int[] unavailable;
-}
-
-public struct MSLPRaceCarState
-{
-    public int key;
-    public bool active;
-    public Vector3 position;
-    public Quaternion rotation;
-    public Vector3 velocity;
-    public global::NPC.Vehicle.NPCVehicleNetState state;
-}
-
-public struct MSLPRaceCarsMessage
-{
-    public MSLPRaceCarState[] cars;
-}
-
-// Street races online. The host runs the opponents (AI and physics), the bets and the results; any player can
-// bet and others join by lining up beside the opponent. Clients see copies of the opponent cars and send their
-// bet / finish to the host.
-public static class MSLPNetworkRaces
-{
-    // The net id the host uses for this machine's player
-    public static uint LocalPlayerNetId { get; }
-
-    public static void RegisterServerHandlers();
-    public static void RegisterClientHandlers();
-    public static void RequestPrepare(int opponentKey, int path);
-    public static void RequestFinish();
-    // Called every frame by the network manager while hosting
-    public static void ServerUpdate();
-    public static void ServerSendState(MSLPRaceStateMessage state);
-    public static uint NetIdOf(MSLPPlayer player);
 }
 ```
 
@@ -10216,6 +6755,7 @@ public class StreetRaceController : MonoBehaviour, ISaveable
 `Maps/Brazil/Scripts/StripClub.cs`
 
 ```csharp
+// The strip club show: interaction, music and the money it costs.
 public class StripClub : MonoBehaviour, IInteractable
 {
     [Header("Visuals")]
@@ -10389,6 +6929,7 @@ public class MapDefinition : ScriptableObject
 `Maps/Core/MapRules.cs`
 
 ```csharp
+// Whether the map's clock runs or stays at a fixed hour.
 public enum MapTimeMode
 {
     // Normal day and night cycle
@@ -10399,6 +6940,7 @@ public enum MapTimeMode
     Fixed = 1
 }
 
+// The map's clock: speed, start day and hour, or a fixed hour.
 [Serializable]
 public class MapTimeRules
 {
@@ -10423,6 +6965,7 @@ public class MapTimeRules
     public float Speed { get; }
 }
 
+// Ready-made weather for a map, or Custom.
 public enum MapWeatherPreset
 {
     // Rain now and then, nothing special
@@ -10466,6 +7009,7 @@ public class WeatherProfile
     public static WeatherProfile For(MapWeatherPreset preset);
 }
 
+// The map's weather: a preset or a custom profile.
 [Serializable]
 public class MapWeatherRules
 {
@@ -10490,6 +7034,7 @@ public class MapSkyRules
     public float fogDistance = 1f;
 }
 
+// The money the map uses.
 public enum MapCurrency
 {
     Real = 0,
@@ -10500,6 +7045,7 @@ public enum MapCurrency
     Custom = 5
 }
 
+// The map's economy: currency, starting money and the taxi and tow truck prices.
 [Serializable]
 public class MapEconomyRules
 {
@@ -10571,6 +7117,7 @@ public class MapPlayerRules
     public float hospitalHours = 6f;
 }
 
+// Everything a map sets for its game: clock, weather, sky, economy and player. Also formats money in the map's currency.
 public static class MapRules
 {
     // Rules of the loaded map (the normal game when there is none, like in the main menu)
@@ -10634,7 +7181,7 @@ public static class OfficialMaps
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: GameApiVersion, Mod, ModApiIgnoreAttribute, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModPrefabInfo, ModShaderRemapper, ModUI
+Types: GameApiVersion, Mod, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModPrefabInfo, ModUI
 
 ## GameApiVersion
 
@@ -10656,6 +7203,7 @@ public static class GameApiVersion
 `Mods/Mod.cs`
 
 ```csharp
+// One loaded mod: its info, bundle, assembly, behaviours and the objects it spawned.
 [Serializable]
 public class Mod
 {
@@ -10710,19 +7258,6 @@ public class Mod
 }
 ```
 
-## ModApiIgnoreAttribute
-
-`Mods/ModApiIgnoreAttribute.cs`
-
-```csharp
-// Keeps a type or member out of the Mod Creator API (My Sleeper/Mod SDK). Use it for game-only code that
-// mods should never call, even when it lives in a folder that is exported.
-[AttributeUsage(AttributeTargets.All, Inherited = false)]
-public sealed class ModApiIgnoreAttribute : Attribute
-{
-}
-```
-
 ## ModBehaviour
 
 `Mods/ModBehaviour.cs`
@@ -10762,6 +7297,7 @@ public abstract class ModBehaviour
 `Mods/ModInfo.cs`
 
 ```csharp
+// The mod's manifest (modinfo.json): name, author, description, version and the game API version it was made for.
 [Serializable]
 public class ModInfo
 {
@@ -10794,6 +7330,7 @@ public class ModInfo
 `Mods/ModLoader.cs`
 
 ```csharp
+// Finds, checks and loads the mods, with events when a mod loads, is blocked or fails.
 public class ModLoader : MonoBehaviour
 {
     [Header("Context")]
@@ -10894,6 +7431,7 @@ public class ModMonoBehaviour : MonoBehaviour
 `Mods/ModPrefabInfo.cs`
 
 ```csharp
+// Put it on a prefab of your mod: with Instantiate On Start, the game spawns it when the mod loads.
 public class ModPrefabInfo : MonoBehaviour
 {
     public bool instantiateOnStart;
@@ -10902,45 +7440,6 @@ public class ModPrefabInfo : MonoBehaviour
     // (bundle materials on load, scene materials when the map scene loads), so this component is only
     // needed as the instantiateOnStart marker. Calling it is harmless: each material is processed once.
     public void RemapShaders();
-}
-```
-
-## ModShaderRemapper
-
-`Mods/ModShaderRemapper.cs`
-
-```csharp
-// Makes mod materials render with the GAME's compiled copy of their shader.
-//
-// Why: a shader that travels inside a mod AssetBundle was compiled with the MOD project's settings, so
-// the variants (keywords) the game's URP needs can be missing and the object renders invisible/pink.
-// The game's own shader with the same name has every variant it needs.
-//
-// Rules:
-//  - Each material keeps ITS OWN shader (matched by name). Nothing is forced to URP/Lit.
-//  - If the game ships a shader with that name, the material is switched to the game's copy.
-//  - If the game does NOT ship it (e.g. your own custom shader), the material keeps the shader from the bundle.
-//  - Works on SHARED materials (never renderer.materials), each one processed once: no per-object copies,
-//    and every object using the material (scene, prefab, spawned later) is fixed at the same time.
-public static class ModShaderRemapper
-{
-    // false (recommended): a shader the game does not ship is left alone.
-    // true: such materials are forced to "Universal Render Pipeline/Lit" (the old behaviour).
-    public static bool fallbackToURPLit;
-    // true: ModLoader remaps every .mat inside a mod bundle when the mod loads (in-game only).
-    // Fixes every prefab/object that uses those materials, however the game spawns them,
-    // but it loads all the mod's materials (and their textures) up front.
-    public static bool remapAllBundleMaterials;
-
-    // Returns true if the material was switched to the game's shader.
-    public static bool RemapMaterial(Material mat);
-    public static void RemapRenderer(Renderer renderer);
-    // For a prefab or an object already in the scene.
-    public static void RemapHierarchy(GameObject root);
-    // Every material of every renderer of a loaded scene (covers materials that are not in any bundle's asset list).
-    public static void RemapScene(global::UnityEngine.SceneManagement.Scene scene);
-    // Every .mat that is an explicit asset of the bundle.
-    public static void RemapBundle(AssetBundle bundle);
 }
 ```
 
@@ -10971,54 +7470,7 @@ public static class ModUI
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: IHumanImpactTarget, HumanImpactSensor, HumanRagdoll, HumanRagdollPart, NPCHumanAI, NPCHumanAudioController, NetworkPedestrian, NPCHumanManager, NPCHumanSpline, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPCVoiceBank, NPCVoices, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.ObstacleSteering, NPC.Vehicle.Overtake, NPC.Vehicle.PathTracker, NPC.Vehicle.VehicleAI, NPCBodyMaterials, NPC.Vehicle.NPCForcedInduction, NPC.Vehicle.ParkedPhysics, NPC.Vehicle.NPCVehicleNetState, NPC.Vehicle.VehiclePhysics, NPC.Vehicle.NetworkParkedCar, NPC.Vehicle.MSLPParkedCarsMessage, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.SplinePath, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.NetworkTrafficCar, NPC.Vehicle.TrafficSpawner, NPC.Vehicle.IgnoredObstacle, NPC.Vehicle.PlayerAheadStop, Subtitles, VoiceSubtitles
-
-## IHumanImpactTarget, HumanImpactSensor
-
-`NPCs/Humans/HumanImpactSensor.cs`
-
-```csharp
-// Who a HumanImpactSensor tells about a hit
-public interface IHumanImpactTarget
-{
-    // How this person is walking or running
-    Vector3 BodyVelocity { get; }
-    // Two people closing faster than this (m/s) both fall
-    float BumpSpeed { get; }
-    // Moving with it, so it can't be a hit
-    bool IsStandingOn(Rigidbody body);
-    // hit = how hard, speed = how fast it came (m/s)
-    void TakeHit(float hit, float speed, Vector3 contact, Vector3 velocity);
-    // Ran into someone: falls with this speed
-    void TakeBump(Vector3 contact, Vector3 push);
-}
-
-// Feels what hits a person, from the feet to the head. Anything with physics counts the same way: a car, a box, a
-// tyre, another body flying in. A walking capsule can't do this: an NPC's floats over the curbs, so low things pass
-// under it. The strength of a hit comes from the mass and speed of what came in; the target decides what it does.
-// Created by its owner (no prefab setup). A car standing still or a person walking into something does nothing.
-// Online, the machine that simulates what came in feels it: the copies of people have sensors too, and copies of cars
-// are ignored. That is where the hit is exact, with no delay: the person falls there at once and the owner is told.
-// People running into each other: each sensor only knocks down its own person, so both fall.
-[DisallowMultipleComponent]
-public class HumanImpactSensor : MonoBehaviour
-{
-    // kg. A body gets only its share of a hit: a 5 kg box can't pass on what a car does.
-    public const float BODY_MASS = 70f;
-    // Height of the middle of the body (m)
-    public const float CENTER_HEIGHT = 0.95f;
-    // Not "Ignore Raycast": the players' cars exclude that layer on their Rigidbody and would never touch the sensor.
-    // No interaction or camera mask has this one, so it doesn't get in the way of aiming either.
-    public const string LAYER = "Humans NPC";
-
-    public static HumanImpactSensor Create(Transform owner, IHumanImpactTarget target);
-    public void SetActive(bool active);
-    // How a shove moves someone who stays on their feet
-    public static Vector3 ShoveFor(float hit, Vector3 velocity);
-    // How a hit throws a body
-    public static Vector3 PushFor(float hit, Vector3 velocity, bool flies, float maxSpeed);
-}
-```
+Types: HumanRagdoll, NPCHumanAI, NPCHumanManager, NPCHumanSpline, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.ObstacleSteering, NPC.Vehicle.Overtake, NPC.Vehicle.PathTracker, NPC.Vehicle.VehicleAI, NPC.Vehicle.NPCForcedInduction, NPC.Vehicle.ParkedPhysics, NPC.Vehicle.VehiclePhysics, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.SplinePath, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.TrafficSpawner, NPC.Vehicle.IgnoredObstacle, NPC.Vehicle.PlayerAheadStop
 
 ## HumanRagdoll
 
@@ -11082,23 +7534,6 @@ public class HumanRagdoll : MonoBehaviour
     // at scale squared, and no settling meanwhile (slow is not still). Only here: the world and the other machines' copies
     // of the body keep their time.
     public void SetTimeScale(float scale);
-}
-```
-
-## HumanRagdollPart
-
-`NPCs/Humans/HumanRagdollPart.cs`
-
-```csharp
-// On each bone of a ragdoll: the physics tell the bone what it touches, this passes it on to the HumanRagdoll.
-// Added by HumanRagdoll when it builds the body.
-[DisallowMultipleComponent]
-public class HumanRagdollPart : MonoBehaviour
-{
-    public HumanRagdoll Ragdoll { get; }
-
-    // drags: this part scrapes along the ground when the body slides (the torso, not the limbs)
-    public void Setup(HumanRagdoll ragdoll, bool drags);
 }
 ```
 
@@ -11377,49 +7812,12 @@ public class NPCHumanAI : MonoBehaviour, IHumanImpactTarget
 }
 ```
 
-## NPCHumanAudioController
-
-`NPCs/Humans/NPCHumanAudioController.cs`
-
-```csharp
-// Core voice output of a human NPC. What it says comes from the map/mod voice banks (see NPCVoices).
-public class NPCHumanAudioController : MonoBehaviour
-{
-    public NPCHumanAI ai;
-    public AudioSource voiceSource;
-    [Tooltip("Lets map scripts play ambient lines (greetings, comments) on this NPC. Scripted lines always play.")]
-    public bool allowAmbientVoice = true;
-
-    public bool IsSpeaking { get; }
-
-    // Says a line by id (e.g. "greeting"). Ambient lines respect allowAmbientVoice and never talk over another line.
-    // False when the NPC can't speak now or no bank/resolver has that line.
-    public bool Speak(string lineId, bool ambient = false);
-    // Plays a clip directly (no bank). Still reported through NPCVoices.LineSpoken.
-    public void PlayVoiceAudio(AudioClip clip);
-}
-```
-
-## NetworkPedestrian, NPCHumanManager
+## NPCHumanManager
 
 `NPCs/Humans/NPCHumanManager.cs`
 
 ```csharp
-// One pedestrian as the host sends it to clients (~60 bytes: MSLPMirrorPlayer packs several per message)
-public struct NetworkPedestrian
-{
-    public int id;
-    public byte mode;
-    public byte behavior;
-    public byte body;
-    public bool umbrella;
-    // Where the body is: a person on the ground lies away from its root
-    public Vector3 position;
-    public Quaternion rotation;
-    public Vector3 velocity;
-    public HumanLook look;
-}
-
+// Spawns and recycles the pedestrians around the player.
 public class NPCHumanManager : MonoBehaviour
 {
     public NPCHumanManager.AnimationClips animationClips;
@@ -11659,83 +8057,6 @@ public class PedestrianRules : ScriptableObject
 }
 ```
 
-## NPCVoiceBank
-
-`NPCs/Humans/Voice/NPCVoiceBank.cs`
-
-```csharp
-// Voice lines of a map (or mod), looked up by id: "greeting", "pizza_received"...
-// The same id can appear several times with different hour windows (good morning / afternoon / night).
-// Assigned in the MapContent of the map scene, or registered from code with NPCVoices.Register.
-public class NPCVoiceBank : ScriptableObject
-{
-    public List<NPCVoiceBank.VoiceLine> lines = new List<NPCVoiceBank.VoiceLine>();
-    [Tooltip("Subtitles of these lines: a CSV with the clip name, then one column per language in the game's order (EN, PT, ES...). Empty = no subtitles.")]
-    public TextAsset subtitles;
-
-    public bool TryGetClip(string lineId, NPCHumanAI.Gender gender, int hour, out AudioClip clip, out float volume);
-    // The subtitle of a clip in this language. Empty cells use English
-    public bool TryGetSubtitle(string clipName, int language, out string text);
-
-    [Serializable]
-    public class VoiceLine
-    {
-        [Tooltip("Id requested by scripts, e.g. \"greeting\". Not case sensitive.")]
-        public string id;
-        [Tooltip("Game hour window. Start == End = any time. Wraps past midnight (18 -> 6).")]
-        [Range(0f, 24f)]
-        public int startHour;
-        [Range(0f, 24f)]
-        public int endHour;
-        [Range(0f, 1f)]
-        public float volume = 1f;
-        public List<AudioClip> maleClips = new List<AudioClip>();
-        public List<AudioClip> femaleClips = new List<AudioClip>();
-        [Tooltip("Used when the list of the NPC's gender is empty (sounds that aren't a voice, etc).")]
-        public List<AudioClip> sharedClips = new List<AudioClip>();
-        // Avoids repeating the same clip twice in a row
-        [NonSerialized]
-        public int lastIndex = -1;
-
-        public bool Matches(string lineId, int hour);
-        public List<AudioClip> ClipsFor(NPCHumanAI.Gender gender);
-    }
-}
-```
-
-## NPCVoices
-
-`NPCs/Humans/Voice/NPCVoices.cs`
-
-```csharp
-// Core registry of NPC voices. The core never knows what is said: maps and mods provide lines
-// (NPCVoiceBank assets or code resolvers) and scripts ask NPCs to speak by id.
-public static class NPCVoices
-{
-    // Fired for every line an NPC says (bank, resolver or direct clip). lineId is null for direct clips.
-    // Use it for subtitles, reactions, mods...
-    public static event Action<NPCHumanAI, string, AudioClip> LineSpoken;
-
-    // Called by MSLPManager when the map loads
-    public static void SetMapBanks(IEnumerable<NPCVoiceBank> banks);
-    // Extra banks (mods, scene objects). Checked before the map banks, so they can override lines.
-    public static void Register(NPCVoiceBank bank);
-    public static void Unregister(NPCVoiceBank bank);
-    // Resolvers run before any bank: the last registered wins
-    public static void RegisterResolver(NPCVoices.LineResolver resolver);
-    public static void UnregisterResolver(NPCVoices.LineResolver resolver);
-    public static bool HasLine(string lineId, NPCHumanAI.Gender gender);
-    public static bool TryGetClip(NPCHumanAI npc, string lineId, out AudioClip clip, out float volume);
-    // For bodies that aren't an NPC (players): banks only, the resolvers answer about an NPC
-    public static bool TryGetClip(NPCHumanAI.Gender gender, string lineId, out AudioClip clip, out float volume);
-    // Subtitle of a clip from the banks of the map and mods, same order as the clips
-    public static bool TryGetSubtitle(string clipName, int language, out string text);
-
-    // Code alternative to a bank: return a clip for this NPC/line, or null to pass
-    public delegate AudioClip LineResolver(NPCHumanAI npc, string lineId);
-}
-```
-
 ## NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle
 
 `NPCs/Vehicles/AI/DriverStyle.cs`
@@ -11743,6 +8064,7 @@ public static class NPCVoices
 ```csharp
 namespace NPC.Vehicle
 {
+    // How a driver handles a stop sign.
     public enum StopSignBehavior
     {
         FullStop = 0,
@@ -11840,6 +8162,7 @@ namespace NPC.Vehicle
 ```csharp
 namespace NPC.Vehicle
 {
+    // Steers an AI car around obstacles and other cars ahead.
     [AddComponentMenu("NPC/Vehicle/ObstacleSteering")]
     public class ObstacleSteering : MonoBehaviour
     {
@@ -12304,23 +8627,6 @@ namespace NPC.Vehicle
 }
 ```
 
-## NPCBodyMaterials
-
-`NPCs/Vehicles/Physics/NPCBodyMaterials.cs`
-
-```csharp
-// The paint of traffic and parked cars: the same Car Paint shader as the player's car, with a fixed look chosen when
-// the car appears. Colors and wear go in steps, so cars that look alike share one material instead of one copy each.
-public static class NPCBodyMaterials
-{
-    // Null when the template is missing: the caller keeps the old way
-    // body and root: where the bottom and the roof of this model are, so rust and dirt climb from the ground
-    public static Material Get(Material source, Color color, float rust, Renderer body, Transform root);
-    // The wear tier of a new car, as the number that goes through the network and into Get
-    public static float RandomWear();
-}
-```
-
 ## NPC.Vehicle.NPCForcedInduction
 
 `NPCs/Vehicles/Physics/NPCForcedInduction.cs`
@@ -12416,23 +8722,13 @@ namespace NPC.Vehicle
 }
 ```
 
-## NPC.Vehicle.NPCVehicleNetState, NPC.Vehicle.VehiclePhysics
+## NPC.Vehicle.VehiclePhysics
 
 `NPCs/Vehicles/Physics/VehiclePhysics.cs`
 
 ```csharp
 namespace NPC.Vehicle
 {
-    // What the host sends of an NPC car besides its transform, so a client's copy sounds and looks the same
-    public struct NPCVehicleNetState
-    {
-        public ushort rpm;
-        public sbyte steer;  // wheel angle in degrees
-        public byte throttle;  // 0..255
-        public byte brake;  // 0..255
-        public byte flags;
-        public byte horn;  // goes up each honk
-    }
 
     // NPC vehicle physics: wheels, engine, gearbox, brakes, audio. Receives inputs from VehicleAI.
     [AddComponentMenu("NPC/Vehicle/VehiclePhysics")]
@@ -12776,33 +9072,15 @@ namespace NPC.Vehicle
 }
 ```
 
-## NPC.Vehicle.NetworkParkedCar, NPC.Vehicle.MSLPParkedCarsMessage, NPC.Vehicle.ParkedSpawner
+## NPC.Vehicle.ParkedSpawner
 
 `NPCs/Vehicles/Traffic/ParkedSpawner.cs`
 
 ```csharp
 namespace NPC.Vehicle
 {
-    // One parked car as the host sends it
-    public struct NetworkParkedCar
-    {
-        public int slot;
-        public int prefab;
-        public Vector3 position;
-        public Quaternion rotation;
-        public Color color;
-        public float rust;
-    }
 
-    // Host -> clients. full = every car of this spawner (slots not listed are empty).
-    public struct MSLPParkedCarsMessage
-    {
-        public int spawnerKey;
-        public bool full;
-        public global::NPC.Vehicle.NetworkParkedCar[] cars;
-        public int[] removedSlots;
-    }
-
+    // Spawns parked cars around the player and removes them when far.
     [AddComponentMenu("NPC/Vehicle/ParkedSpawner")]
     public class ParkedSpawner : MonoBehaviour
     {
@@ -13239,6 +9517,7 @@ namespace NPC.Vehicle
         }
     }
 
+    // How often a traffic or parked car appears.
     public enum VehicleRarity
     {
         Common = 0,
@@ -13259,28 +9538,15 @@ namespace NPC.Vehicle
 }
 ```
 
-## NPC.Vehicle.NetworkTrafficCar, NPC.Vehicle.TrafficSpawner
+## NPC.Vehicle.TrafficSpawner
 
 `NPCs/Vehicles/Traffic/TrafficSpawner.cs`
 
 ```csharp
 namespace NPC.Vehicle
 {
-    // One traffic car as the host sends it to clients
-    public struct NetworkTrafficCar
-    {
-        public int id;
-        // VehiclePhysics.NetworkNameHash of the prefab name (4 bytes instead of the name in every packet)
-        public int prefab;
-        public Vector3 position;
-        public Quaternion rotation;
-        public Vector3 velocity;
-        public Color color;
-        public float rust;
-        // Engine, steering, lights, horn: the copy sounds and looks like the host's car
-        public global::NPC.Vehicle.NPCVehicleNetState state;
-    }
 
+    // Spawns and recycles the traffic cars around the player.
     [AddComponentMenu("NPC/Vehicle/TrafficSpawner")]
     public class TrafficSpawner : MonoBehaviour
     {
@@ -13407,45 +9673,12 @@ namespace NPC.Vehicle
 }
 ```
 
-## Subtitles
-
-`NPCs/Voice/Subtitles.cs`
-
-```csharp
-// The line at the bottom of the screen with what someone is saying: the speaker's name in color, then the text, on a
-// dark box that fits it. One at a time: a new line replaces the one showing. Off in Options (Accessibility).
-public static class Subtitles
-{
-    public static bool Enabled { get; }
-
-    // Shows the line for duration seconds (unscaled), replacing the one showing
-    public static void Show(string speaker, string text, float duration, global::UnityEngine.Object source = null);
-    // Takes the line down now, if it is still the one this source showed (null: whatever is showing)
-    public static void Hide(global::UnityEngine.Object source = null);
-}
-```
-
-## VoiceSubtitles
-
-`NPCs/Voice/VoiceSubtitles.cs`
-
-```csharp
-// Subtitles for every line an NPC says (NPCVoices.LineSpoken), found by the clip's name in the subtitles CSV of the
-// voice banks of the map (NPCVoiceBank.subtitles). A clip with no row plays without a subtitle. Shown only to a
-// player close enough to hear it. Nothing to place in a scene.
-public static class VoiceSubtitles
-{
-    // The text of a clip in the player's language
-    public static string TextOf(string clipName);
-}
-```
-
 # My Sleeper modding API: Player
 
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController, PlayerLock, PlayerControlLocks, PlayerDaze, PlayerFatigue, PlayerFootsteps, IHeldItemBehavior, PlayerHands, PlayerIdentity, PlayerInputFrame, PlayerInputReader, PlayerInteractor, PlayerLook, PlayerManager, PlayerNeeds, SeatKind, PlayerSeat, PlayerSpawnPoint, PlayerStats, PlayerWallet, ScrewMagnet
+Types: HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController, PlayerLock, PlayerControlLocks, PlayerDaze, PlayerFatigue, IHeldItemBehavior, PlayerHands, PlayerIdentity, PlayerInteractor, PlayerLook, PlayerManager, PlayerNeeds, SeatKind, PlayerSeat, PlayerSpawnPoint, PlayerStats, PlayerWallet, ScrewMagnet
 
 ## HospitalSpawnPoint
 
@@ -13903,6 +10136,7 @@ public class PlayerController : MonoBehaviour
 `Player/Scripts/PlayerControlLocks.cs`
 
 ```csharp
+// What a lock stops the player from doing.
 [Flags]
 public enum PlayerLock
 {
@@ -14036,34 +10270,6 @@ public class PlayerFatigue : MonoBehaviour
 }
 ```
 
-## PlayerFootsteps
-
-`Player/Scripts/PlayerFootsteps.cs`
-
-```csharp
-// Step sounds (by surface) and the steps counter. Steps come from the distance actually walked,
-// so driving, taxis, towing or teleports never add steps.
-[DisallowMultipleComponent]
-public class PlayerFootsteps : MonoBehaviour
-{
-    public AudioSource footstepsSource;
-    [Tooltip("Used when the ground surface has no footstep clips (or there is no SurfaceDatabase).")]
-    public AudioClip[] defaultClips;
-    [Header("Volume")]
-    [Range(0f, 1f)]
-    public float walkVolume = 0.55f;
-    [Range(0f, 1f)]
-    public float runVolume = 0.9f;
-    [Range(0f, 1f)]
-    public float crouchVolume = 0.25f;
-    [Range(0f, 1f)]
-    public float landingVolume = 1f;
-
-    // After teleports/seats: forget the distance in progress
-    public void ResetDistance();
-}
-```
-
 ## IHeldItemBehavior, PlayerHands
 
 `Player/Scripts/PlayerHands.cs`
@@ -14130,86 +10336,6 @@ public static class PlayerIdentity
     // A profile ID (the one that names the profile folder and that co-op clients send) as a player identity
     public static string FromProfileID(string profileID);
     public static string Of(string platform, string userID);
-}
-```
-
-## PlayerInputFrame, PlayerInputReader
-
-`Player/Scripts/PlayerInputReader.cs`
-
-```csharp
-// Everything the player asked for this frame. Pure data, so the network layer can send it
-// or feed a remote player with it later.
-[Serializable]
-public struct PlayerInputFrame
-{
-    public Vector2 move;  // x = strafe, y = forward, each -1..1
-    public bool run;
-    public bool zoom;
-    public bool jumpPressed;
-    public bool crouchPressed;
-    // Player actions are carried with the same frame so item/vehicle actions can use
-    // the input belonging to their actor instead of reading the local device globally.
-    public bool interactPressed;
-    public bool interactReleased;
-    public float interactAxis;  // held (crates open by holding it)
-    public float primaryAxis;
-    public bool primaryPressed;
-    public bool primaryReleased;
-    public float secondaryAxis;
-    public bool secondaryPressed;
-    public bool secondaryReleased;
-    public float sendToInventoryAxis;
-    // Open / Close actions: worked on aimed things as the clicks (OpenCloseAsClicks)
-    public float openAxis;
-    public bool openPressed;
-    public bool openReleased;
-    public float closeAxis;
-    public bool closePressed;
-    public bool closeReleased;
-    public float useItemAxis;
-    public float tightenScrewsAxis;
-    public float loosenScrewsAxis;
-    public float mouseScroll;
-    public Vector2 mouseDelta;
-    public float eatAxis;
-    public bool eatPressed;
-    public float wheelieAxis;
-    public float brakeAxis;
-    public bool handbrakePressed;
-    public bool headlightsPressed;
-    public bool highBeamsPressed;
-    public bool thirdPersonPressed;
-    // The driver's engine button (rebindable; □ / X on a pad, I on the keyboard): a tap puts the key in / out, held it cranks (VehicleIgnition), no aiming needed
-    public float engineAxis;
-    public bool enginePressed;
-    public bool engineReleased;
-
-    public static PlayerInputFrame None { get; }
-    public bool HasMove { get; }
-}
-
-// Reads the local devices (MSLPInputs) into a PlayerInputFrame. Only runs on the local player.
-[DisallowMultipleComponent]
-public class PlayerInputReader : MonoBehaviour
-{
-    // Continuous state of this frame (move/run/zoom). Edge presses are consumed through ConsumeJump/ConsumeCrouch.
-    public PlayerInputFrame Current { get; }
-    // Close works what is aimed at (this frame or the last): a button it shares with the inventory leaves that alone
-    public static bool CloseClaimed { get; }
-
-    public static PlayerInputFrame CurrentFor(MSLPPlayer player);
-    public bool ConsumeJump();
-    public bool ConsumeCrouch();
-    // Used by the network layer to drive a remote player (or by tests/cutscenes)
-    public void Inject(PlayerInputFrame frame);
-    public void StopNetworkInput();
-    public static void ClaimClose();
-    // Open as the click (switches, the handbrake lever, the ignition key)
-    public static PlayerInputFrame OpenAsClick(MSLPPlayer player, PlayerInputFrame input);
-    // Open (unlatches, pushes) and Close (pulls, latches) as the two clicks
-    public static PlayerInputFrame OpenCloseAsClicks(MSLPPlayer player, PlayerInputFrame input);
-    public static Vector2 ShapeStick(Vector2 raw);
 }
 ```
 
@@ -14449,6 +10575,7 @@ public class PlayerNeeds : MonoBehaviour, ISaveable
 `Player/Scripts/PlayerSeat.cs`
 
 ```csharp
+// Kinds of seat the player can sit on.
 public enum SeatKind
 {
     Vehicle = 0,
@@ -14583,6 +10710,7 @@ public class PlayerWallet : MonoBehaviour, ISaveable
 `Player/Scripts/ScrewMagnet.cs`
 
 ```csharp
+// Helps the player's aim snap to nearby bolts while working on a car.
 public class ScrewMagnet : MonoBehaviour
 {
     [Header("Intensity")]
@@ -14663,196 +10791,55 @@ third-party package that My Sleeper changed a lot, so it does not match NWH's pu
 the NWH components stay on the vehicle prefab but are set through `VehicleSetup` (see `api/vehicles-scripts.md`):
 prefer the game's vehicle scripts and only read NWH values from code when they have no equivalent there.
 
-Types: NWH.Common.AssetInfo.AssetInfo, NWH.Common.Cameras.CameraChanger, NWH.Common.Cameras.CameraInsideVehicle, NWH.Common.Cameras.CameraMouseDrag, NWH.Common.Cameras.VehicleCamera, NWH.Common.CoM.IMassAffector, NWH.Common.CoM.MassAffector, NWH.Common.CoM.VariableCenterOfMass, NWH.Common.FloatingOrigin.FloatingOrigin, NWH.Common.Input.InputManagerSceneInputProvider, NWH.Common.Input.InputProvider, NWH.Common.Input.InputSystemSceneInputProvider, NWH.Common.Input.InputUtils, NWH.Common.Input.MobileInputButton, NWH.Common.Input.MobileSceneInputProvider, NWH.Common.Input.SceneInputProviderBase, NWH.Common.SceneManagement.VehicleChanger, NWH.Common.Utility.AnimationCurveExtensions, NWH.Common.Utility.ArrayExtensions, NWH.Common.Utility.GameObjectExtensions, NWH.Common.Utility.GeomUtility, NWH.Common.MathUtility, NWH.Common.Utility.PIDController, NWH.Common.Utility.QuaternionExtensions, NWH.Common.Utility.UnitConverter, NWH.Common.Vehicles.FollowVehicleState, NWH.Common.Vehicles.FrictionPreset, NWH.Common.Vehicles.ShowInSettings, NWH.Common.Vehicles.ShowInTelemetry, NWH.Common.Vehicles.Vehicle, NWH.Common.Vehicles.VehicleReflectionProbe, NWH.Common.Vehicles.WheelColliderUAPI, NWH.Common.Vehicles.WheelUAPI, NWH.VehiclePhysics2.Input.ForceFeedbackSettings, NWH.VehiclePhysics2.Input.SteeringWheelInputProvider, NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizard, NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset, NWH.VehiclePhysics2.Tests.VehicleSetupWizardTest, NWH.VehiclePhysics2.Brakes, NWH.VehiclePhysics2.Damage.DamageHandler, NWH.VehiclePhysics2.Effects.Effect, NWH.VehiclePhysics2.Effects.EffectManager, NWH.VehiclePhysics2.Effects.ExhaustFlash, NWH.VehiclePhysics2.Effects.ExhaustSmoke, NWH.VehiclePhysics2.Effects.LightsMananger, NWH.VehiclePhysics2.Effects.LightSource, NWH.VehiclePhysics2.Effects.VehicleLight, NWH.VehiclePhysics2.Effects.SkidmarkDestroy, NWH.VehiclePhysics2.Effects.SkidmarkGenerator, NWH.VehiclePhysics2.Effects.SkidmarkManager, NWH.VehiclePhysics2.Effects.SkidmarkRect, NWH.VehiclePhysics2.Effects.SurfaceParticleManager, NWH.VehiclePhysics2.Effects.SurfaceParticleSystem, NWH.VehiclePhysics2.GroundDetection.GroundDetection, NWH.VehiclePhysics2.GroundDetection.GroundDetectionPreset, NWH.VehiclePhysics2.GroundDetection.SurfaceMap, NWH.VehiclePhysics2.GroundDetection.SurfacePreset, NWH.VehiclePhysics2.VehicleGUI.SteeringWheel, NWH.VehiclePhysics2.Input.InputManagerVehicleInputProvider, NWH.VehiclePhysics2.Input.InputSystemVehicleInputProvider, NWH.VehiclePhysics2.Input.MobileVehicleInputProvider, NWH.VehiclePhysics2.Input.VehicleInputHandler, NWH.VehiclePhysics2.Input.VehicleInputProviderBase, NWH.VehiclePhysics2.Input.VehicleInputStates, NWH.VehiclePhysics2.ManagerVehicleComponent, NWH.VehiclePhysics2.Modules.ModuleManager, NWH.VehiclePhysics2.Modules.ModuleWrapper, NWH.VehiclePhysics2.Modules.ABS.ABSModule, NWH.VehiclePhysics2.Modules.ABS.ABSModuleWrapper, NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModule, NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModuleWrapper, NWH.VehiclePhysics2.Modules.Aerodynamics.DownforcePoint, NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModule, NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModuleWrapper, NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModule, NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModuleWrapper, NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModule, NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModuleWrapper, NWH.VehiclePhysics2.Modules.ESC.ESCModule, NWH.VehiclePhysics2.Modules.ESC.ESCModuleWrapper, NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModule, NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModuleWrapper, NWH.VehiclePhysics2.Modules.Fuel.FuelModule, NWH.VehiclePhysics2.Modules.Fuel.FuelModuleWrapper, NWH.VehiclePhysics2.Modules.Metrics.MetricsModule, NWH.VehiclePhysics2.Modules.Metrics.MetricsModuleWrapper, NWH.VehiclePhysics2.Modules.ModuleTemplate.ModuleTemplate, NWH.VehiclePhysics2.Modules.ModuleTemplate.ModuleTemplateWrapper, NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModule, NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModuleWrapper, NWH.VehiclePhysics2.Modules.NOSModule, NWH.VehiclePhysics2.Modules.NOS.NOSModuleWrapper, NWH.VehiclePhysics2.Modules.NOS.NOSSoundComponent, NWH.VehiclePhysics2.Modules.Rigging.Bone, NWH.VehiclePhysics2.Modules.Rigging.RiggingModule, NWH.VehiclePhysics2.Modules.Rigging.RiggingModuleWrapper, NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModule, NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModuleWrapper, NWH.VehiclePhysics2.Modules.TCS.TCSModule, NWH.VehiclePhysics2.Modules.TCS.TCSModuleWrapper, NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModuleWrapper, NWH.VehiclePhysics2.Modules.Trailer.TrailerModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerModuleWrapper, NWH.VehiclePhysics2.Powertrain.ClutchComponent, NWH.VehiclePhysics2.Powertrain.DifferentialComponent, NWH.VehiclePhysics2.Powertrain.EngineComponent, NWH.VehiclePhysics2.Powertrain.Powertrain, NWH.VehiclePhysics2.Powertrain.PowertrainComponent, NWH.VehiclePhysics2.Powertrain.TransmissionComponent, NWH.VehiclePhysics2.Powertrain.TransmissionGearingProfile, NWH.VehiclePhysics2.Powertrain.WheelComponent, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroup, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroupSelector, NWH.VehiclePhysics2.Sound.SoundComponents.BlinkerComponent, NWH.VehiclePhysics2.Sound.SoundComponents.AirBrakeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.CrashComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineFanComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineRunningComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineStartStopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ExhaustPopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.GearChangeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.HornComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ReverseBeepComponent, NWH.VehiclePhysics2.Sound.SoundComponents.SoundComponent, NWH.VehiclePhysics2.Sound.SoundManager, NWH.VehiclePhysics2.Sound.SoundComponents.SuspensionBumpComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TransmissionWhineComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboFlutterComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboWhistleComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelSkidComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelTireNoiseComponent, NWH.VehiclePhysics2.LOD, NWH.VehiclePhysics2.StateDefinition, NWH.VehiclePhysics2.StateSettings, NWH.VehiclePhysics2.Steering, NWH.VehiclePhysics2.VehicleComponent, NWH.VehiclePhysics2.VehicleController, NWH.WheelController3D.CamberController, NWH.WheelController3D.Damper, NWH.WheelController3D.Friction, NWH.WheelController3D.GroundDetectionBase, NWH.WheelController3D.Spring, NWH.WheelController3D.StandardGroundDetection, NWH.WheelController3D.TyreWear, NWH.WheelController3D.Wheel, NWH.WheelController3D.WheelController, NWH.WheelController3D.WheelControllerManager, NWH.WheelController3D.WheelControllerUtility, NWH.WheelController3D.WheelHit
+Types: NWH.Common.CoM.IMassAffector, NWH.Common.CoM.MassAffector, NWH.Common.CoM.VariableCenterOfMass, NWH.Common.Input.InputProvider, NWH.Common.Utility.PIDController, NWH.Common.Utility.UnitConverter, NWH.Common.Vehicles.FrictionPreset, NWH.Common.Vehicles.Vehicle, NWH.Common.Vehicles.WheelColliderUAPI, NWH.Common.Vehicles.WheelUAPI, NWH.VehiclePhysics2.Input.ForceFeedbackSettings, NWH.VehiclePhysics2.Input.SteeringWheelInputProvider, NWH.VehiclePhysics2.Brakes, NWH.VehiclePhysics2.Damage.DamageHandler, NWH.VehiclePhysics2.Effects.Effect, NWH.VehiclePhysics2.Effects.EffectManager, NWH.VehiclePhysics2.Effects.ExhaustFlash, NWH.VehiclePhysics2.Effects.ExhaustSmoke, NWH.VehiclePhysics2.Effects.LightsMananger, NWH.VehiclePhysics2.Effects.LightSource, NWH.VehiclePhysics2.Effects.VehicleLight, NWH.VehiclePhysics2.Effects.SkidmarkGenerator, NWH.VehiclePhysics2.Effects.SkidmarkManager, NWH.VehiclePhysics2.Effects.SurfaceParticleManager, NWH.VehiclePhysics2.Effects.SurfaceParticleSystem, NWH.VehiclePhysics2.GroundDetection.GroundDetection, NWH.VehiclePhysics2.GroundDetection.GroundDetectionPreset, NWH.VehiclePhysics2.GroundDetection.SurfaceMap, NWH.VehiclePhysics2.GroundDetection.SurfacePreset, NWH.VehiclePhysics2.VehicleGUI.SteeringWheel, NWH.VehiclePhysics2.Input.VehicleInputHandler, NWH.VehiclePhysics2.Input.VehicleInputProviderBase, NWH.VehiclePhysics2.Input.VehicleInputStates, NWH.VehiclePhysics2.ManagerVehicleComponent, NWH.VehiclePhysics2.Modules.ABS.ABSModule, NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModule, NWH.VehiclePhysics2.Modules.Aerodynamics.DownforcePoint, NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModule, NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModule, NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModule, NWH.VehiclePhysics2.Modules.ESC.ESCModule, NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModule, NWH.VehiclePhysics2.Modules.Fuel.FuelModule, NWH.VehiclePhysics2.Modules.Metrics.MetricsModule, NWH.VehiclePhysics2.Modules.ModuleTemplate.ModuleTemplateWrapper, NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModule, NWH.VehiclePhysics2.Modules.NOSModule, NWH.VehiclePhysics2.Modules.NOS.NOSSoundComponent, NWH.VehiclePhysics2.Modules.Rigging.Bone, NWH.VehiclePhysics2.Modules.Rigging.RiggingModule, NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModule, NWH.VehiclePhysics2.Modules.TCS.TCSModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerModule, NWH.VehiclePhysics2.Powertrain.ClutchComponent, NWH.VehiclePhysics2.Powertrain.DifferentialComponent, NWH.VehiclePhysics2.Powertrain.EngineComponent, NWH.VehiclePhysics2.Powertrain.Powertrain, NWH.VehiclePhysics2.Powertrain.PowertrainComponent, NWH.VehiclePhysics2.Powertrain.TransmissionComponent, NWH.VehiclePhysics2.Powertrain.TransmissionGearingProfile, NWH.VehiclePhysics2.Powertrain.WheelComponent, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroup, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroupSelector, NWH.VehiclePhysics2.Sound.SoundComponents.BlinkerComponent, NWH.VehiclePhysics2.Sound.SoundComponents.AirBrakeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.CrashComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineFanComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineRunningComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineStartStopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ExhaustPopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.GearChangeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.HornComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ReverseBeepComponent, NWH.VehiclePhysics2.Sound.SoundComponents.SoundComponent, NWH.VehiclePhysics2.Sound.SoundManager, NWH.VehiclePhysics2.Sound.SoundComponents.SuspensionBumpComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TransmissionWhineComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboFlutterComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboWhistleComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelSkidComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelTireNoiseComponent, NWH.VehiclePhysics2.StateDefinition, NWH.VehiclePhysics2.StateSettings, NWH.VehiclePhysics2.Steering, NWH.VehiclePhysics2.VehicleComponent, NWH.VehiclePhysics2.VehicleController, NWH.WheelController3D.CamberController, NWH.WheelController3D.Damper, NWH.WheelController3D.Friction, NWH.WheelController3D.GroundDetectionBase, NWH.WheelController3D.Spring, NWH.WheelController3D.StandardGroundDetection, NWH.WheelController3D.TyreWear, NWH.WheelController3D.Wheel, NWH.WheelController3D.WheelController, NWH.WheelController3D.WheelControllerManager, NWH.WheelController3D.WheelHit
 
-## NWH.Common.AssetInfo.AssetInfo
+## AssetInfo
 
 `Vehicles/NWH/Common/Scripts/AssetInfo/AssetInfo.cs`
 
 ```csharp
 namespace NWH.Common.AssetInfo
 {
-    // [CreateAssetMenu(fileName = "AssetInfo", menuName = "NWH/AssetInfo", order = 0)]
-    public class AssetInfo : ScriptableObject
-    {
-        public string assetName = "Asset";
-        public string version = "1.0";
-        public string upgradeNotesURL;
-        public string changelogURL;
-        public string quickStartURL;
-        public string documentationURL;
-        public string discordURL = "https://discord.gg/59CQGEJ";
-        public string forumURL;
-        public string emailURL = "mailto:arescec@gmail.com";
-        public string assetURL = "https://assetstore.unity.com/packages/tools/physics/nwh-vehicle-physics-2-166252";
-    }
 }
 ```
 
-## NWH.Common.Cameras.CameraChanger
+## CameraChanger
 
 `Vehicles/NWH/Common/Scripts/Camera/CameraChanger.cs`
 
 ```csharp
 namespace NWH.Common.Cameras
 {
-    //     Switches between the camera objects that are children to this object and contain camera tag,
-    //     in order they appear in the hierarchy or in order they are added to the vehicle cameras list.
-    public class CameraChanger : MonoBehaviour
-    {
-        //     If true vehicleCameras list will be filled through cameraTag.
-        [Tooltip("    If true vehicleCameras list will be filled through cameraTag.")]
-        public bool autoFindCameras = true;
-        //     Index of the camera from vehicle cameras list that will be active first.
-        [Tooltip("    Index of the camera from vehicle cameras list that will be active first.")]
-        public int currentCameraIndex;
-        //     List of cameras that the changer will cycle through. Leave empty if you want cameras to be automatically detected.
-        //     To be detected cameras need to have camera tag and be children of the object this script is attached to.
-        [global::UnityEngine.Serialization.FormerlySerializedAs("vehicleCameras")]
-        [Tooltip("List of cameras that the changer will cycle through. Leave empty if you want cameras to be automatically detected. To be detected cameras need to have camera tag and be children of the object this script is attached to.")]
-        public List<GameObject> cameras = new List<GameObject>();
-
-        //     Activates next camera in order the camera scripts are attached to the camera object.
-        public void NextCamera();
-        public void PreviousCamera();
-    }
 }
 ```
 
-## NWH.Common.Cameras.CameraInsideVehicle
+## CameraInsideVehicle
 
 `Vehicles/NWH/Common/Scripts/Camera/CameraInsideVehicle.cs`
 
 ```csharp
 namespace NWH.Common.Cameras
 {
-    //     Empty component that should be attached to the cameras that are inside the vehicle if interior sound change is to
-    //     be used.
-    public class CameraInsideVehicle : MonoBehaviour
-    {
-        //     Is the camera inside vehicle?
-        [Tooltip("    Is the camera inside vehicle?")]
-        public bool isInsideVehicle = true;
-    }
 }
 ```
 
-## NWH.Common.Cameras.CameraMouseDrag
+## CameraMouseDrag
 
 `Vehicles/NWH/Common/Scripts/Camera/CameraMouseDrag.cs`
 
 ```csharp
 namespace NWH.Common.Cameras
 {
-    //     Camera that can be dragged with the mouse.
-    public class CameraMouseDrag : global::NWH.Common.Cameras.VehicleCamera
-    {
-        // Camera POV type. First person camera will invert controls.
-        // Zoom is not available in 1st person.
-        [Tooltip("Camera POV type. First person camera will invert controls.\r\nZoom is not available in 1st person.")]
-        public global::NWH.Common.Cameras.CameraMouseDrag.POVType povType = global::NWH.Common.Cameras.CameraMouseDrag.POVType.ThirdPerson;
-        //     Can the camera be rotated by the user?
-        [Tooltip("    Can the camera be rotated by the user?")]
-        public bool allowRotation = true;
-        //     Can the camera be panned by the user?
-        [Tooltip("    Can the camera be panned by the user?")]
-        public bool allowPanning = true;
-        //     Distance from target at which camera will be positioned. Might vary depending on smoothing.
-        [Range(0f, 100f)]
-        [Tooltip("    Distance from target at which camera will be positioned. Might vary depending on smoothing.")]
-        public float distance = 5f;
-        //     If true the camera will rotate with the vehicle along the X and Y axis.
-        [global::UnityEngine.Serialization.FormerlySerializedAs("followTargetsRotation")]
-        [Tooltip("    If true the camera will rotate with the vehicle along the X and Y axis.")]
-        public bool followTargetPitchAndYaw = true;
-        //     If true the camera will rotate with the vehicle along the Z axis.
-        [Tooltip("    If true the camera will rotate with the vehicle along the Z axis.")]
-        public bool followTargetRoll;
-        //     Maximum distance that will be reached when zooming out.
-        [Range(0f, 100f)]
-        [Tooltip("    Maximum distance that will be reached when zooming out.")]
-        public float maxDistance = 13f;
-        //     Minimum distance that will be reached when zooming in.
-        [Range(0f, 100f)]
-        [Tooltip("    Minimum distance that will be reached when zooming in.")]
-        public float minDistance = 3f;
-        //     Sensitivity of the middle mouse button / wheel.
-        [Range(0f, 15f)]
-        [Tooltip("    Sensitivity of the middle mouse button / wheel.")]
-        public float zoomSensitivity = 1f;
-        //     Smoothing of the camera rotation.
-        [Range(0f, 1f)]
-        [Tooltip("    Smoothing of the camera rotation.")]
-        public float rotationSmoothing = 0.02f;
-        //     Maximum vertical angle the camera can achieve.
-        [Range(-90f, 90f)]
-        [Tooltip("    Maximum vertical angle the camera can achieve.")]
-        public float verticalMaxAngle = 80f;
-        //     Minimum vertical angle the camera can achieve.
-        [Range(-90f, 90f)]
-        [Tooltip("    Minimum vertical angle the camera can achieve.")]
-        public float verticalMinAngle = -40f;
-        //     Sensitivity of rotation input.
-        [Tooltip("    Sensitivity of rotation input.")]
-        public Vector2 rotationSensitivity = new Vector2(3f, 3f);
-        //     Sensitivity of panning input.
-        [Tooltip("    Sensitivity of panning input.")]
-        public Vector2 panningSensitivity = new Vector2(0.06f, 0.06f);
-        //     Initial rotation around the X axis (up/down)
-        [Tooltip("    Initial rotation around the X axis (up/down)")]
-        public float initXRotation;
-        //     Initial rotation around the Y axis (left/right)
-        [Tooltip("    Initial rotation around the Y axis (left/right)")]
-        public float initYRotation;
-        //     Look position offset from the target center.
-        [Tooltip("    Look position offset from the target center.")]
-        public Vector3 targetPositionOffset;
-        // Should camera movement on acceleration be used?
-        [Tooltip("Should camera movement on acceleration be used?")]
-        public bool useShake = true;
-        //     Maximum head movement from the initial position.
-        [Range(0f, 1f)]
-        [Tooltip("    Maximum head movement from the initial position.")]
-        public float shakeMaxOffset = 0.2f;
-        //     How much will the head move around for the given g-force.
-        [Range(0f, 1f)]
-        [Tooltip("    How much will the head move around for the given g-force.")]
-        public float shakeIntensity = 0.125f;
-        //     Smoothing of the head movement.
-        [Range(0f, 1f)]
-        [Tooltip("    Smoothing of the head movement.")]
-        public float shakeSmoothing = 0.3f;
-        //     Movement intensity per axis. Set to 0 to disable movement on that axis or negative to reverse it.
-        [Tooltip("    Movement intensity per axis. Set to 0 to disable movement on that axis or negative to reverse it.")]
-        public Vector3 shakeAxisIntensity = new Vector3(1f, 0.5f, 1f);
-
-        public void OnDrawGizmosSelected();
-        public float ClampAngle(float angle, float min, float max);
-
-        public enum POVType
-        {
-            FirstPerson = 0,
-            ThirdPerson = 1
-        }
-    }
 }
 ```
 
-## NWH.Common.Cameras.VehicleCamera
+## VehicleCamera
 
 `Vehicles/NWH/Common/Scripts/Camera/VehicleCamera.cs`
 
 ```csharp
 namespace NWH.Common.Cameras
 {
-    public class VehicleCamera : MonoBehaviour
-    {
-        //     Transform that this script is targeting. Can be left empty if head movement is not being used.
-        [Tooltip("Transform that this script is targeting. Can be left empty if head movement is not being used.")]
-        public Transform target;
-
-        public virtual void Awake();
-    }
 }
 ```
 
@@ -14884,6 +10871,7 @@ namespace NWH.Common.CoM
 ```csharp
 namespace NWH.Common.CoM
 {
+    // Adds its mass to the vehicle's center of mass calculation.
     public class MassAffector : MonoBehaviour, global::NWH.Common.CoM.IMassAffector
     {
         public float mass = 100f;
@@ -14968,47 +10956,23 @@ namespace NWH.Common.CoM
 }
 ```
 
-## NWH.Common.FloatingOrigin.FloatingOrigin
+## FloatingOrigin
 
 `Vehicles/NWH/Common/Scripts/FloatingOrigin/FloatingOrigin.cs`
 
 ```csharp
 namespace NWH.Common.FloatingOrigin
 {
-    //     Moves scene objects back to origin when the Camera.main is further than distanceThreshold from world origin
-    //     [0,0,0].
-    //     Works only on current scene.
-    public class FloatingOrigin : MonoBehaviour
-    {
-        public static global::NWH.Common.FloatingOrigin.FloatingOrigin Instance;
-        public float distanceThreshold = 500f;
-        public global::UnityEngine.Events.UnityEvent onBeforeJump = new global::UnityEngine.Events.UnityEvent();
-        public global::UnityEngine.Events.UnityEvent onAfterJump = new global::UnityEngine.Events.UnityEvent();
-
-        public Vector3 TotalOffset { get; }
-    }
 }
 ```
 
-## NWH.Common.Input.InputManagerSceneInputProvider
+## InputManagerSceneInputProvider
 
 `Vehicles/NWH/Common/Scripts/Input/InputManager/InputManagerSceneInputProvider.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    public class InputManagerSceneInputProvider : global::NWH.Common.Input.SceneInputProviderBase
-    {
-        public override bool ChangeCamera();
-        public override Vector2 CameraRotation();
-        public override Vector2 CameraPanning();
-        public override bool CameraRotationModifier();
-        public override bool CameraPanningModifier();
-        public override float CameraZoom();
-        public override bool ChangeVehicle();
-        public override Vector2 CharacterMovement();
-        public override bool ToggleGUI();
-    }
 }
 ```
 
@@ -15050,332 +11014,113 @@ namespace NWH.Common.Input
 }
 ```
 
-## NWH.Common.Input.InputSystemSceneInputProvider
+## InputSystemSceneInputProvider
 
 `Vehicles/NWH/Common/Scripts/Input/InputSystem/InputSystemSceneInputProvider.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    public class InputSystemSceneInputProvider : global::NWH.Common.Input.SceneInputProviderBase
-    {
-        public override void Awake();
-        public override bool ChangeCamera();
-        public override Vector2 CameraRotation();
-        public override Vector2 CameraPanning();
-        public override bool CameraRotationModifier();
-        public override bool CameraPanningModifier();
-        public override float CameraZoom();
-        public override bool ChangeVehicle();
-        public override Vector2 CharacterMovement();
-        public override bool ToggleGUI();
-    }
 }
 ```
 
-## NWH.Common.Input.InputUtils
+## InputUtils
 
 `Vehicles/NWH/Common/Scripts/Input/InputUtils.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    public class InputUtils
-    {
-        //     Tries to get the button value through input manager, if not falls back to hardcoded default value.
-        public static bool TryGetButton(string buttonName, KeyCode altKey, bool showWarning = true);
-        //     Tries to get the button value through input manager, if not falls back to hardcoded default value.
-        public static bool TryGetButtonDown(string buttonName, KeyCode altKey, bool showWarning = true);
-        //     Tries to get the axis value through input manager, if not returns 0.
-        public static float TryGetAxis(string axisName, bool showWarning = true);
-        //     Tries to get the axis value through input manager, if not returns 0.
-        public static float TryGetAxisRaw(string axisName, bool showWarning = true);
-    }
 }
 ```
 
-## NWH.Common.Input.MobileInputButton
+## MobileInputButton
 
 `Vehicles/NWH/Common/Scripts/Input/MobileInput/MobileInputButton.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    //     Adds clicked and pressed flags to the standard Unity UI Button.
-    public class MobileInputButton : global::UnityEngine.UI.Button
-    {
-        public bool hasBeenClicked;
-        public bool isPressed;
-
-        public override void OnPointerDown(global::UnityEngine.EventSystems.PointerEventData eventData);
-    }
 }
 ```
 
-## NWH.Common.Input.MobileSceneInputProvider
+## MobileSceneInputProvider
 
 `Vehicles/NWH/Common/Scripts/Input/MobileInput/MobileSceneInputProvider.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    //     Class for handling mobile user input via touch screen and sensors.
-    public class MobileSceneInputProvider : global::NWH.Common.Input.SceneInputProviderBase
-    {
-        public global::NWH.Common.Input.MobileInputButton changeCameraButton;
-        public global::NWH.Common.Input.MobileInputButton changeVehicleButton;
-
-        public override bool ChangeCamera();
-        public override bool ChangeVehicle();
-        public override Vector2 CharacterMovement();
-        public override bool ToggleGUI();
-        public override Vector2 CameraRotation();
-        public override Vector2 CameraPanning();
-        public override bool CameraRotationModifier();
-        public override bool CameraPanningModifier();
-        public override float CameraZoom();
-    }
 }
 ```
 
-## NWH.Common.Input.SceneInputProviderBase
+## SceneInputProviderBase
 
 `Vehicles/NWH/Common/Scripts/Input/SceneInputProviderBase.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    //     InputProvider for scene and camera related behavior.
-    public abstract class SceneInputProviderBase : global::NWH.Common.Input.InputProvider
-    {
-        //     If true a button press will be required to unlock camera rotation.
-        [Tooltip("    If true a button press will be required to unlock camera rotation.")]
-        public bool requireCameraRotationModifier;
-        //     If true a button press will be required to unlock camera panning.
-        [Tooltip("    If true a button press will be required to unlock camera panning.")]
-        public bool requireCameraPanningModifier;
-
-        protected SceneInputProviderBase();
-
-        // Common camera bindings
-        public virtual bool ChangeCamera();
-        public virtual Vector2 CameraRotation();
-        public virtual Vector2 CameraPanning();
-        public virtual bool CameraRotationModifier();
-        public virtual bool CameraPanningModifier();
-        public virtual float CameraZoom();
-        // Common scene bindings
-        public virtual bool ChangeVehicle();
-        public virtual Vector2 CharacterMovement();
-        public virtual bool ToggleGUI();
-    }
 }
 ```
 
-## NWH.Common.SceneManagement.VehicleChanger
+## VehicleChanger
 
 `Vehicles/NWH/Common/Scripts/Scene/VehicleChanger.cs`
 
 ```csharp
 namespace NWH.Common.SceneManagement
 {
-    public class VehicleChanger : MonoBehaviour
-    {
-        //     Index of the current vehicle in vehicles list.
-        [Tooltip("    Index of the current vehicle in vehicles list.")]
-        public int activeVehicleIndex;
-        //     Should the vehicles that the player is currently not using be put to sleep to improve performance?
-        [Tooltip("    Should the vehicles that the player is currently not using be put to sleep to improve performance?")]
-        public bool putOtherVehiclesToSleep = true;
-        //     List of all of the vehicles that can be selected and driven in the scene.
-        [Tooltip("List of all of the vehicles that can be selected and driven in the scene. If set to 0 script will try to auto-find all the vehicles in the scene with a tag define by VehiclesTag parameter.")]
-        public List<global::NWH.Common.Vehicles.Vehicle> vehicles = new List<global::NWH.Common.Vehicles.Vehicle>();
-        //     Is vehicle changing character based? When true changing vehicles will require getting close to them
-        //     to be able to enter, opposed to pressing a button to switch between vehicles.
-        [Tooltip("Is vehicle changing character based? When true changing vehicles will require getting close to them\r\nto be able to enter, opposed to pressing a button to switch between vehicles.")]
-        public bool characterBased;
-        //     Game object representing a character. Can also be another vehicle.
-        [Tooltip("    Game object representing a character. Can also be another vehicle.")]
-        public GameObject characterObject;
-        //     Maximum distance at which the character will be able to enter the vehicle.
-        [Range(0.2f, 3f)]
-        [Tooltip("    Maximum distance at which the character will be able to enter the vehicle.")]
-        public float enterDistance = 2f;
-        //     Tag of the object representing the point from which the enter distance will be measured. Useful if you want to
-        //     enable you character to enter only when near the door.
-        [Tooltip("Tag of the object representing the point from which the enter distance will be measured. Useful if you want to enable you character to enter only when near the door.")]
-        public string enterExitTag = "EnterExitPoint";
-        //     Maximum speed at which the character will be able to enter / exit the vehicle.
-        [Tooltip("    Maximum speed at which the character will be able to enter / exit the vehicle.")]
-        public float maxEnterExitVehicleSpeed = 2f;
-        // When the location is Near, the player can enter the vehicle.
-        [Tooltip("When the location is Near, the player can enter the vehicle.")]
-        public global::NWH.Common.SceneManagement.VehicleChanger.CharacterLocation location;
-        // Should the player start inside the vehicle?
-        [Tooltip("Should the player start inside the vehicle?")]
-        public bool startInVehicle;
-        public global::UnityEngine.Events.UnityEvent onVehicleChanged = new global::UnityEngine.Events.UnityEvent();
-        public global::UnityEngine.Events.UnityEvent onDeactivateAll = new global::UnityEngine.Events.UnityEvent();
-
-        public static global::NWH.Common.SceneManagement.VehicleChanger Instance { get; private set; }
-        public static global::NWH.Common.Vehicles.Vehicle ActiveVehicle { get; }
-
-        public void EnterVehicle(global::NWH.Common.Vehicles.Vehicle v);
-        public void ExitVehicle(global::NWH.Common.Vehicles.Vehicle v);
-        public void RegisterVehicle(global::NWH.Common.Vehicles.Vehicle v);
-        public void DeregisterVehicle(global::NWH.Common.Vehicles.Vehicle v);
-        //     Changes vehicle to requested vehicle.
-        // <param name="index">Index of a vehicle in Vehicles list.</param>
-        public void ChangeVehicle(int index);
-        //     Changes vehicle to a vehicle with the requested name if there is such a vehicle.
-        public void ChangeVehicle(global::NWH.Common.Vehicles.Vehicle ac);
-        //     Changes vehicle to a next vehicle on the Vehicles list.
-        public void NextVehicle();
-        public void PreviousVehicle();
-        public void DeactivateAllExceptActive();
-        public void DeactivateAllIncludingActive();
-
-        public enum CharacterLocation
-        {
-            OutOfRange = 0,
-            Near = 1,
-            Inside = 2
-        }
-    }
 }
 ```
 
-## NWH.Common.Utility.AnimationCurveExtensions
+## AnimationCurveExtensions
 
 `Vehicles/NWH/Common/Scripts/Utility/AnimationCurveExtensions.cs`
 
 ```csharp
 namespace NWH.Common.Utility
 {
-    public static class AnimationCurveExtensions
-    {
-        //     Smooths out scripting-generated AnimationCurve.
-        //     Runs only in editor.
-        public static AnimationCurve MakeSmooth(this AnimationCurve inCurve);
-        //     Generates array from an AnimationCurve.
-        public static float[] GenerateCurveArray(this AnimationCurve self, int resolution = 256);
-    }
 }
 ```
 
-## NWH.Common.Utility.ArrayExtensions
+## ArrayExtensions
 
 `Vehicles/NWH/Common/Scripts/Utility/ArrayExtensions.cs`
 
 ```csharp
 namespace NWH.Common.Utility
 {
-    public static class ArrayExtensions
-    {
-        public static void Fill<T>(this T[] destinationArray, params T[] value);
-    }
 }
 ```
 
-## NWH.Common.Utility.GameObjectExtensions
+## GameObjectExtensions
 
 `Vehicles/NWH/Common/Scripts/Utility/GameObjectExtensions.cs`
 
 ```csharp
 namespace NWH.Common.Utility
 {
-    public static class GameObjectExtensions
-    {
-        public static Bounds FindBoundsIncludeChildren(this GameObject gameObject);
-        // Equal to GetComponentInParent but with option to include inactive in search.
-        // <param name="transform"></param>
-        // <param name="includeInactive"></param>
-        // <typeparam name="T"></typeparam>
-        // <returns></returns>
-        public static T GetComponentInParent<T>(this Transform transform, bool includeInactive = true) where T : Component;
-        // Searches for a component in children and parents (and self).
-        // <param name="transform"></param>
-        // <param name="includeInactive"></param>
-        // <typeparam name="T"></typeparam>
-        // <returns></returns>
-        public static T GetComponentInParentsOrChildren<T>(this Transform transform, bool includeInactive = true) where T : Component;
-    }
 }
 ```
 
-## NWH.Common.Utility.GeomUtility
+## GeomUtility
 
 `Vehicles/NWH/Common/Scripts/Utility/GeomUtility.cs`
 
 ```csharp
 namespace NWH.Common.Utility
 {
-    public static class GeomUtility
-    {
-        public static bool NearEqual(this Vector3 a, Vector3 b, float threshold = 0.01f);
-        public static bool Equal(this Quaternion a, Quaternion b);
-        public static Vector3 RoundedMax(this Vector3 v);
-        public static Vector3 NearestPointOnLine(Vector3 linePnt, Vector3 lineDir, Vector3 pnt);
-        // Calculate the distance between
-        // point pt and the segment p1 --> p2.
-        public static float FindDistanceToSegment(Vector3 pt, Vector3 p1, Vector3 p2);
-        public static float SquareDistance(Vector3 a, Vector3 b);
-        public static Vector3 LinePlaneIntersection(Vector3 planePoint, Vector3 planeNormal, Vector3 linePoint, Vector3 lineDirection);
-        public static Vector3 FindChordLine(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float chordPercent);
-        public static Vector3 FindSpanLine(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float spanPercent);
-        public static float FindArea(Vector3 A, Vector3 B, Vector3 C, Vector3 D);
-        public static Vector3 FindCenter(Vector3 a, Vector3 b, Vector3 c, Vector3 d);
-        public static float DistanceAlongNormal(Vector3 a, Vector3 b, Vector3 normal);
-        public static bool PointInTriangle(Vector3 A, Vector3 B, Vector3 C, Vector3 P, float dotThreshold = 0.001f);
-        public static bool PointIsInsideRect(Vector2 point);
-        public static bool NearlyEqual(this float a, float b, double epsilon);
-        public static float AreaFromThreePoints(Vector3 p1, Vector3 p2, Vector3 p3);
-        public static float AreaFromFourPoints(Vector3 p1, Vector3 p2, Vector3 p3, Vector3 p4);
-        //     Calculates area of a single triangle from it's three points.
-        public static float TriArea(Vector3 p1, Vector3 p2, Vector3 p3);
-        //     Calculates area of a complete mesh.
-        public static float MeshArea(Mesh mesh);
-        //     Calculates area of a mesh as viewed from the direction vector.
-        public static float ProjectedMeshArea(Mesh mesh, Vector3 direction);
-        public static float RectArea(Vector3 p1, Vector3 p2, Vector3 p3, Vector3 p4);
-        //     Find mesh center by averaging. Returns local center.
-        public static Vector3 FindMeshCenter(Mesh mesh);
-        public static float TriArea(Vector3 p1, Vector3 p2, Vector3 p3, Vector3 view);
-        public static float SignedVolumeOfTriangle(Vector3 p1, Vector3 p2, Vector3 p3);
-        public static float VolumeOfMesh(Mesh mesh);
-        public static Vector3 TransformPointUnscaled(this Transform transform, Vector3 position);
-        public static Vector3 InverseTransformPointUnscaled(this Transform transform, Vector3 position);
-        public static void ChangeLayersRecursively(this Transform trans, string name);
-        public static void ChangeObjectColor(GameObject gameObject, Color color);
-        public static void ChangeObjectAlpha(GameObject gameObject, float alpha);
-        public static Vector3 Vector3Abs(Vector3 v);
-        public static Vector3 Vector3RoundToInt(Vector3 v);
-        public static Vector3 Vector3OneOver(Vector3 v);
-        public static float RoundToStep(float value, float step);
-        public static float RoundToStep(int value, int step);
-        public static Vector3 RotatePointAroundPivot(Vector3 point, Vector3 pivot, Vector3 angles);
-        public static Vector3 QuadLerp(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float u, float v);
-        public static Vector3 Vector3Lerp(Vector3 v1, Vector3 v2, float value);
-        public static float QuaternionMagnitude(Quaternion q);
-    }
 }
 ```
 
-## NWH.Common.MathUtility
+## MathUtility
 
 `Vehicles/NWH/Common/Scripts/Utility/MathUtility.cs`
 
 ```csharp
 namespace NWH.Common
 {
-    public static class MathUtility
-    {
-        // Clamps the input value 'x' to the specified range '[-range, range]' and returns the signed remainder if 'x' is outside the range.
-        // <param name="x">The float value to be clamped.</param>
-        // <param name="range">The float value defining the range limits (-range, range).</param>
-        // <returns>The clamped value of 'x' within the specified range and the signed remainder if 'x' is outside the range.</returns>
-        public static void ClampWithRemainder(ref float x, in float range, out float remainder);
-    }
 }
 ```
 
@@ -15426,21 +11171,13 @@ namespace NWH.Common.Utility
 }
 ```
 
-## NWH.Common.Utility.QuaternionExtensions
+## QuaternionExtensions
 
 `Vehicles/NWH/Common/Scripts/Utility/QuaternionExtensions.cs`
 
 ```csharp
 namespace NWH.Common.Utility
 {
-    public static class QuaternionExtensions
-    {
-        // Thanks to Maeslezo (https://answers.unity.com/questions/261270/lerping-a-quaternion-the-long-way-around.html) for providing this piece of code.
-        public static Quaternion Lerp(Quaternion p, Quaternion q, float t, bool shortWay);
-        public static Quaternion Slerp(Quaternion p, Quaternion q, float t, bool shortWay);
-        public static Quaternion ScalarMultiply(Quaternion input, float scalar);
-        public static Quaternion Add(Quaternion p, Quaternion q);
-    }
 }
 ```
 
@@ -15451,6 +11188,7 @@ namespace NWH.Common.Utility
 ```csharp
 namespace NWH.Common.Utility
 {
+    // Converts units: speed, fuel economy, RPM and lengths.
     public static class UnitConverter
     {
         public static float Inch_To_Meter(float inch);
@@ -15487,17 +11225,13 @@ namespace NWH.Common.Utility
 }
 ```
 
-## NWH.Common.Vehicles.FollowVehicleState
+## FollowVehicleState
 
 `Vehicles/NWH/Common/Scripts/Vehicle/FollowVehicleState.cs`
 
 ```csharp
 namespace NWH.Common.Vehicles
 {
-    //     Enables the object when vehicle is awake, disables it when vehicle is sleeping.
-    public class FollowVehicleState : MonoBehaviour
-    {
-    }
 }
 ```
 
@@ -15533,40 +11267,23 @@ namespace NWH.Common.Vehicles
 }
 ```
 
-## NWH.Common.Vehicles.ShowInSettings
+## ShowInSettings
 
 `Vehicles/NWH/Common/Scripts/Vehicle/ShowInSettings.cs`
 
 ```csharp
 namespace NWH.Common.Vehicles
 {
-    [AttributeUsage(AttributeTargets.Field)]
-    public class ShowInSettings : Attribute
-    {
-        public string name;
-        public float min;
-        public float max = 1f;
-        public float step = 0.1f;
-
-        public ShowInSettings(string name);
-        public ShowInSettings(float min, float max, float step = 0.1f);
-        public ShowInSettings(string name, float min, float max, float step = 0.1f);
-        public ShowInSettings();
-    }
 }
 ```
 
-## NWH.Common.Vehicles.ShowInTelemetry
+## ShowInTelemetry
 
 `Vehicles/NWH/Common/Scripts/Vehicle/ShowInTelemetry.cs`
 
 ```csharp
 namespace NWH.Common.Vehicles
 {
-    [AttributeUsage(AttributeTargets.All)]
-    public class ShowInTelemetry : Attribute
-    {
-    }
 }
 ```
 
@@ -15646,28 +11363,13 @@ namespace NWH.Common.Vehicles
 }
 ```
 
-## NWH.Common.Vehicles.VehicleReflectionProbe
+## VehicleReflectionProbe
 
 `Vehicles/NWH/Common/Scripts/Vehicle/VehicleReflectionProbe.cs`
 
 ```csharp
 namespace NWH.Common.Vehicles
 {
-    //     Manages reflection probe for the vehicle and switches between probe types as needed.
-    [RequireComponent(typeof(ReflectionProbe))]
-    public class VehicleReflectionProbe : MonoBehaviour
-    {
-        public global::NWH.Common.Vehicles.VehicleReflectionProbe.ProbeType awakeProbeType = global::NWH.Common.Vehicles.VehicleReflectionProbe.ProbeType.Realtime;
-        public global::NWH.Common.Vehicles.VehicleReflectionProbe.ProbeType asleepProbeType;
-        public bool bakeOnStart = true;
-        public bool bakeOnSleep = true;
-
-        public enum ProbeType
-        {
-            Baked = 0,
-            Realtime = 1
-        }
-    }
 }
 ```
 
@@ -15678,6 +11380,7 @@ namespace NWH.Common.Vehicles
 ```csharp
 namespace NWH.Common.Vehicles
 {
+    // Wheel API on top of Unity's WheelCollider.
     [RequireComponent(typeof(WheelCollider))]
     public class WheelColliderUAPI : global::NWH.Common.Vehicles.WheelUAPI
     {
@@ -15748,6 +11451,7 @@ namespace NWH.Common.Vehicles
 ```csharp
 namespace NWH.Common.Vehicles
 {
+    // Common API of the wheels: torque, brakes, steering, RPM and grip.
     public abstract class WheelUAPI : MonoBehaviour
     {
         public bool CanSteerAngle;
@@ -16171,131 +11875,33 @@ namespace NWH.VehiclePhysics2.Input
 }
 ```
 
-## NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizard
+## VehicleSetupWizard
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/SetupWizard/VehicleSetupWizard.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.SetupWizard
 {
-    //     Script used to set up vehicle from a model.
-    //     Can be used through editor or called at run-time.
-    //     Requires model with separate wheels and Unity-correct scale, rotation and pivots.
-    public class VehicleSetupWizard : MonoBehaviour
-    {
-        public const float INIT_SPRING_LENGTH = 0.2f;
-        //     Should a default vehicle camera and camera changer be added?
-        [Tooltip("    Should a default vehicle camera and camera changer be added?")]
-        public bool addCamera = true;
-        public global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizard.WheelControllerType wheelControllerType;
-        //     Should character enter/exit points be added?
-        [Tooltip("    Should character enter/exit points be added?")]
-        public bool addCharacterEnterExitPoints = true;
-        //     Wheel GameObjects in order: front-left, front-right, rear-left, rear-right, etc.
-        [Tooltip("    Wheel GameObjects in order: front-left, front-right, rear-left, rear-right, etc.")]
-        public List<GameObject> wheelGameObjects = new List<GameObject>();
-        public bool removeWizardOnComplete = true;
-        public global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset preset;
-
-        //     Sets up a vehicle from scratch. Requires only a model with proper scale, rotation and pivots.
-        //     To adjust the settings to a certain preset, use RunConfiguration afterwards.
-        // <param name="targetGO">Root GameObject of the vehicle.</param>
-        // <param name="wheelGOs">Wheel GameObjects in order: front-left, front-right, rear-left, rear-right, etc.</param>
-        //     GameObject to which the body MeshCollider will be added. Leave null if it has already been set up.
-        //     It is not recommended to run the setup without any colliders being previously present as this will void inertia and
-        //     center of mass
-        //     calculations during the setup.
-        // <param name="addCollider">Should MeshCollider be added to bodyMeshGO?</param>
-        // <param name="addCamera">Should a default vehicle camera and camera changer be added?</param>
-        // <param name="addCharacterEnterExitPoints">Should character enter/exit points be added?</param>
-        // <returns>Returns newly created VehicleController if setup is successful or null if not.</returns>
-        [Obsolete]
-        public static global::NWH.VehiclePhysics2.VehicleController RunSetup(GameObject targetGO, List<GameObject> wheelGOs, global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizard.WheelControllerType wheelControllerType, bool addCamera = true, bool addCharacterEnterExitPoints = true);
-        // Configures vehicle to the given VehicleSetupWizardSettings.
-        // <param name="targetVC">Vehicle to configure.</param>
-        // <param name="preset">Settings with which to configure the vehicle.</param>
-        public static void RunConfiguration(global::NWH.VehiclePhysics2.VehicleController targetVC, global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset preset);
-
-        public enum WheelControllerType
-        {
-            WheelController3D = 0,
-            UnityWheelCollider = 1
-        }
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset
+## VehicleSetupWizardPreset
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/SetupWizard/VehicleSetupWizardPreset.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.SetupWizard
 {
-    //     A ScriptableObject representing a set of SurfaceMaps. Usually one per scene or project.
-    // [CreateAssetMenu(fileName = "NWH Vehicle Physics 2", menuName = "NWH/Vehicle Physics 2/Vehicle Setup Wizard Preset", order = 1)]
-    [Serializable]
-    public class VehicleSetupWizardPreset : ScriptableObject
-    {
-        // General
-        [Tooltip("General")]
-        public global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset.VehicleType vehicleType;
-        // Physical properties
-        [Tooltip("Physical properties")]
-        public float mass = 1500f;
-        public float width = 1.8f;
-        public float length = 4.5f;
-        public float height = 1.4f;
-        // Engine
-        [Range(10f, 600f)]
-        [Tooltip("Engine")]
-        public float enginePower = 110f;
-        public float engineMaxRPM = 6000f;
-        // Transmission
-        [Tooltip("Transmission")]
-        public float transmissionGearing = 1f;
-        // Drivetrain
-        [Tooltip("Drivetrain")]
-        public global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset.DrivetrainConfiguration drivetrainConfiguration = global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset.DrivetrainConfiguration.RWD;
-        // Suspension
-        [global::UnityEngine.Serialization.FormerlySerializedAs("suspensionTravel")]
-        public float suspensionTravelCoeff = 1f;
-        [global::UnityEngine.Serialization.FormerlySerializedAs("suspensionStiffness")]
-        public float suspensionStiffnessCoeff = 1f;
-
-        public enum VehicleType
-        {
-            Car = 0,
-            SportsCar = 1,
-            OffRoad = 2,
-            MonsterTruck = 3,
-            SemiTruck = 4,
-            Trailer = 5,
-            Motorcycle = 6
-        }
-
-        public enum DrivetrainConfiguration
-        {
-            FWD = 0,
-            AWD = 1,
-            RWD = 2
-        }
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.Tests.VehicleSetupWizardTest
+## VehicleSetupWizardTest
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/SetupWizard/VehicleSetupWizardTest.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Tests
 {
-    //     Runs VehicleSetupWizard on StartEngine.
-    [Obsolete]
-    public class VehicleSetupWizardTest : MonoBehaviour
-    {
-    }
 }
 ```
 
@@ -16501,6 +12107,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // The vehicle's visual effects: exhaust flash and smoke, lights, skidmarks and surface particles.
     [Serializable]
     public class EffectManager : global::NWH.VehiclePhysics2.ManagerVehicleComponent
     {
@@ -16524,6 +12131,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // Flames from the exhaust on rev limiter and gear shifts.
     [Serializable]
     public class ExhaustFlash : global::NWH.VehiclePhysics2.Effects.Effect
     {
@@ -16559,6 +12167,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // Exhaust smoke, thicker when the engine works hard.
     [Serializable]
     public class ExhaustSmoke : global::NWH.VehiclePhysics2.Effects.Effect
     {
@@ -16596,6 +12205,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // The vehicle's lights: low and high beams, brake, reverse, tail lights and blinkers.
     [Serializable]
     public class LightsMananger : global::NWH.VehiclePhysics2.Effects.Effect
     {
@@ -16724,33 +12334,13 @@ namespace NWH.VehiclePhysics2.Effects
 }
 ```
 
-## NWH.VehiclePhysics2.Effects.SkidmarkDestroy
+## SkidmarkDestroy
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Effects/Skidmarks/SkidmarkDestroy.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
-    //     Destroys skidmark object when distance to the vehicle becomes greater then distance threshold.
-    [RequireComponent(typeof(MeshRenderer))]
-    public class SkidmarkDestroy : MonoBehaviour
-    {
-        //     Distance at which the GameObject will be destroyed.
-        [Tooltip("    Distance at which the GameObject will be destroyed.")]
-        public float distanceThreshold = 100f;
-        // Time after which the GameObject will be destroyed.
-        [Tooltip("Time after which the GameObject will be destroyed.")]
-        public float timeThreshold = 20f;
-        // True if the skidmark is still the currently active skidmark
-        [Tooltip("True if the skidmark is still the currently active skidmark")]
-        public bool skidmarkIsBeingUsed;
-        //     Transform to which the object belongs to.
-        [Tooltip("    Transform to which the object belongs to.")]
-        public Transform targetTransform;
-        // Set to true to trigger the fade out and destroy even with the next check.
-        [Tooltip("Set to true to trigger the fade out and destroy even with the next check.")]
-        public bool destroyFlag;
-    }
 }
 ```
 
@@ -16780,6 +12370,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // Draws tire marks on the ground.
     [Serializable]
     public class SkidmarkManager : global::NWH.VehiclePhysics2.Effects.Effect
     {
@@ -16837,25 +12428,13 @@ namespace NWH.VehiclePhysics2.Effects
 }
 ```
 
-## NWH.VehiclePhysics2.Effects.SkidmarkRect
+## SkidmarkRect
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Effects/Skidmarks/SkidmarkRect.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
-    //     One section (rectangle) of the skidmark.
-    [Serializable]
-    public struct SkidmarkRect
-    {
-        public Vector3 normal;
-        public Vector3 position;
-        public Vector3 forwardDirection;
-        public Vector3 rightDirection;
-        public float intensity;
-        public Color color;
-        public int surfaceMapIndex;
-    }
 }
 ```
 
@@ -16866,6 +12445,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // Dust and particles thrown by the wheels on each surface.
     [Serializable]
     public class SurfaceParticleManager : global::NWH.VehiclePhysics2.Effects.Effect
     {
@@ -17203,183 +12783,33 @@ namespace NWH.VehiclePhysics2.VehicleGUI
 }
 ```
 
-## NWH.VehiclePhysics2.Input.InputManagerVehicleInputProvider
+## InputManagerVehicleInputProvider
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Input/InputProviders/InputManager/InputManagerVehicleInputProvider.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Input
 {
-    //     Class for handling desktop user input via mouse and keyboard through InputManager.
-    public class InputManagerVehicleInputProvider : global::NWH.VehiclePhysics2.Input.VehicleInputProviderBase
-    {
-        //     Should mouse be used for input?
-        [Tooltip("    Should mouse be used for input?")]
-        public bool mouseInput;
-        //     Names of input bindings for each individual gears. If you need to add more gears modify this and the corresponding
-        //     iterator in the
-        //     ShiftInto() function.
-        [Tooltip("Names of input bindings for each individual gears. If you need to add more gears modify this and the corresponding\r\niterator in the\r\nShiftInto() function.")]
-        [NonSerialized]
-        public string[] shiftInputNames = new string[] { "ShiftIntoR1", "ShiftInto0", "ShiftInto1", "ShiftInto2", "ShiftInto3", "ShiftInto4", "ShiftInto5", "ShiftInto6", "ShiftInto7", "ShiftInto8", "ShiftInto9" };
-
-        // *** VEHICLE BINDINGS ***
-        public override float Steering();
-        public override float Throttle();
-        public override float Brakes();
-        public override float Clutch();
-        public override float Handbrake();
-        public override bool EngineStartStop();
-        public override bool ExtraLights();
-        public override bool HighBeamLights();
-        public override bool HazardLights();
-        public override bool Horn();
-        public override bool LeftBlinker();
-        public override bool LowBeamLights();
-        public override bool RightBlinker();
-        public override bool ShiftDown();
-        //     Used for H-shifters and direct shifting into gear on non-sequential gearboxes.
-        public override int ShiftInto();
-        public override bool ShiftUp();
-        public override bool TrailerAttachDetach();
-        public override bool FlipOver();
-        public override bool Boost();
-        public override bool CruiseControl();
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.Input.InputSystemVehicleInputProvider
+## InputSystemVehicleInputProvider
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Input/InputProviders/InputSystem/InputSystemVehicleInputProvider.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Input
 {
-    //     Class for handling input through new InputSystem
-    public class InputSystemVehicleInputProvider : global::NWH.VehiclePhysics2.Input.VehicleInputProviderBase
-    {
-        //     Should mouse be used for input?
-        [Tooltip("    Should mouse be used for input?")]
-        public bool mouseInput;
-
-        public void Awake();
-        public void Update();
-        public void OnEnable();
-        public void OnDisable();
-        public override float Throttle();
-        public override float Brakes();
-        public override float Steering();
-        public override float Clutch();
-        public override float Handbrake();
-        public override bool EngineStartStop();
-        public override bool ExtraLights();
-        public override bool HighBeamLights();
-        public override bool HazardLights();
-        public override bool Horn();
-        public override bool LeftBlinker();
-        public override bool LowBeamLights();
-        public override bool RightBlinker();
-        public override bool ShiftDown();
-        public override bool ShiftUp();
-        public override void OnDestroy();
-        //     Used for H-shifters and direct shifting into gear on non-sequential gearboxes.
-        public override int ShiftInto();
-        public override bool TrailerAttachDetach();
-        public override bool FlipOver();
-        public override bool Boost();
-        public override bool CruiseControl();
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.Input.MobileVehicleInputProvider
+## MobileVehicleInputProvider
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Input/InputProviders/MobileInput/MobileVehicleInputProvider.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Input
 {
-    //     Class for handling mobile user input via touch screen and sensors.
-    [RequireComponent(typeof(global::NWH.Common.Input.MobileSceneInputProvider))]
-    public class MobileVehicleInputProvider : global::NWH.VehiclePhysics2.Input.VehicleInputProviderBase
-    {
-        public global::NWH.Common.Input.MobileInputButton boostButton;
-        public global::NWH.Common.Input.MobileInputButton brakeButton;
-        public global::NWH.Common.Input.MobileInputButton cruiseControlButton;
-        public global::NWH.Common.Input.MobileInputButton engineStartStopButton;
-        public global::NWH.Common.Input.MobileInputButton extraLightsButton;
-        public global::NWH.Common.Input.MobileInputButton flipOverButton;
-        public global::NWH.Common.Input.MobileInputButton handbrakeButton;
-        public global::NWH.Common.Input.MobileInputButton hazardLightsButton;
-        public global::NWH.Common.Input.MobileInputButton highBeamLightsButton;
-        public global::NWH.Common.Input.MobileInputButton hornButton;
-        public global::NWH.Common.Input.MobileInputButton leftBlinkerButton;
-        public global::NWH.Common.Input.MobileInputButton lowBeamLightsButton;
-        public global::NWH.Common.Input.MobileInputButton rightBlinkerButton;
-        public global::NWH.Common.Input.MobileInputButton shiftDownButton;
-        public global::NWH.Common.Input.MobileInputButton shiftUpButton;
-        public global::NWH.Common.Input.MobileInputButton steerLeftButton;
-        public global::NWH.Common.Input.MobileInputButton steerRightButton;
-        public global::NWH.Common.Input.MobileInputButton throttleButton;
-        //     Active steer devices.
-        [global::UnityEngine.Serialization.FormerlySerializedAs("horizontalInputType")]
-        [Tooltip("    Active steer devices.")]
-        public global::NWH.VehiclePhysics2.Input.MobileVehicleInputProvider.HorizontalAxisType steeringInputType = global::NWH.VehiclePhysics2.Input.MobileVehicleInputProvider.HorizontalAxisType.SteeringWheel;
-        //     Steering wheel script. Optional and not needed if SteeringWheel option is not used.
-        [Tooltip("    Steering wheel script. Optional and not needed if SteeringWheel option is not used.")]
-        public global::NWH.VehiclePhysics2.VehicleGUI.SteeringWheel steeringWheel;
-        //     Higher value will result in higher steer angle for same tilt.
-        [Tooltip("    Higher value will result in higher steer angle for same tilt.")]
-        public float tiltSensitivity = 1.5f;
-        public global::NWH.Common.Input.MobileInputButton trailerAttachDetachButton;
-        //     Active steer devices.
-        [Tooltip("    Active steer devices.")]
-        public global::NWH.VehiclePhysics2.Input.MobileVehicleInputProvider.VerticalAxisType verticalInputType = global::NWH.VehiclePhysics2.Input.MobileVehicleInputProvider.VerticalAxisType.Button;
-
-        public override void Awake();
-        public override bool EngineStartStop();
-        public override float Clutch();
-        public override bool ExtraLights();
-        public override bool HighBeamLights();
-        public override float Handbrake();
-        public override bool HazardLights();
-        public override float Steering();
-        public override bool Horn();
-        public override bool LeftBlinker();
-        public override bool LowBeamLights();
-        public override bool RightBlinker();
-        public override bool ShiftDown();
-        public override int ShiftInto();
-        public override bool ShiftUp();
-        public override bool TrailerAttachDetach();
-        public override float Throttle();
-        public override float Brakes();
-        public override bool FlipOver();
-        public override bool Boost();
-        public override bool CruiseControl();
-
-        //     Steer input device.
-        //     Accelerometer - uses sensors to get horizontal axis.
-        //     Steering Wheel - uses SteeringWheel script and steering wheel on-screen graphic that can be rotated by dragging.
-        //     Button - uses button to get horizontal axis.
-        public enum HorizontalAxisType
-        {
-            None = 0,
-            Accelerometer = 1,
-            SteeringWheel = 2,
-            Button = 3,
-            Screen = 4
-        }
-
-        public enum VerticalAxisType
-        {
-            None = 0,
-            Accelerometer = 1,
-            Button = 2,
-            Screen = 3
-        }
-    }
 }
 ```
 
@@ -17567,6 +12997,7 @@ namespace NWH.VehiclePhysics2.Input
 ```csharp
 namespace NWH.VehiclePhysics2
 {
+    // Base of the vehicle parts that manage a group of components.
     public abstract class ManagerVehicleComponent : global::NWH.VehiclePhysics2.VehicleComponent
     {
         [NonSerialized]
@@ -17592,45 +13023,23 @@ namespace NWH.VehiclePhysics2
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ModuleManager
+## ModuleManager
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/ModuleManager/ModuleManager.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules
 {
-    [Serializable]
-    public class ModuleManager : global::NWH.VehiclePhysics2.ManagerVehicleComponent
-    {
-        protected override void FillComponentList();
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ModuleWrapper
+## ModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/ModuleManager/ModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules
 {
-    //     Wrapper around modules.
-    //     Unity does not support polymorphic serializations (not counting the SerializeReference which in 2019.3 is not
-    //     production ready) so
-    //     the workaround is to wrap each module type in a MonoBehaviour wrapper.
-    [RequireComponent(typeof(global::NWH.VehiclePhysics2.VehicleController))]
-    [Serializable]
-    public abstract class ModuleWrapper : MonoBehaviour
-    {
-        protected ModuleWrapper();
-
-        //     Returns wrapper's module.
-        // <returns></returns>
-        public abstract global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        //     Sets wrapper's module.
-        // <param name="vehicleComponent"></param>
-        public abstract void SetModule(global::NWH.VehiclePhysics2.VehicleComponent vehicleComponent);
-    }
 }
 ```
 
@@ -17667,22 +13076,13 @@ namespace NWH.VehiclePhysics2.Modules.ABS
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ABS.ABSModuleWrapper
+## ABSModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/ABS/ABSModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.ABS
 {
-    //     MonoBehaviour wrapper for ABS module.
-    [Serializable]
-    public class ABSModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.ABS.ABSModule module = new global::NWH.VehiclePhysics2.Modules.ABS.ABSModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -17742,22 +13142,13 @@ namespace NWH.VehiclePhysics2.Modules.Aerodynamics
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModuleWrapper
+## AerodynamicsModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Aerodynamics/AerodynamicsModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Aerodynamics
 {
-    //     MonoBehaviour wrapper for Aerodynamics module.
-    [Serializable]
-    public class AerodynamicsModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModule module = new global::NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -17811,22 +13202,13 @@ namespace NWH.VehiclePhysics2.Modules.AirSteer
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModuleWrapper
+## AirSteerModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/AirSteer/AirSteerModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.AirSteer
 {
-    //     MonoBehaviour wrapper for example module.
-    [Serializable]
-    public class AirSteerModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModule module = new global::NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -17867,22 +13249,13 @@ namespace NWH.VehiclePhysics2.Modules.ArcadeModule
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModuleWrapper
+## ArcadeModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Arcade/Scripts/ArcadeModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.ArcadeModule
 {
-    //     MonoBehaviour wrapper for example module.
-    [Serializable]
-    public class ArcadeModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModule module = new global::NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -17930,22 +13303,13 @@ namespace NWH.VehiclePhysics2.Modules.CruiseControl
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModuleWrapper
+## CruiseControlModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/CruiseControl/CruiseControlModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.CruiseControl
 {
-    //     MonoBehaviour wrapper for CruiseControl module.
-    [Serializable]
-    public class CruiseControlModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModule module = new global::NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -17976,22 +13340,13 @@ namespace NWH.VehiclePhysics2.Modules.ESC
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ESC.ESCModuleWrapper
+## ESCModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/ESC/ESCModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.ESC
 {
-    //     MonoBehaviour wrapper for Electronic Stability Control (ESC) module.
-    [Serializable]
-    public class ESCModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.ESC.ESCModule module = new global::NWH.VehiclePhysics2.Modules.ESC.ESCModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -18046,22 +13401,13 @@ namespace NWH.VehiclePhysics2.Modules.FlipOver
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModuleWrapper
+## FlipOverModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/FlipOver/FlipOverModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.FlipOver
 {
-    //     MonoBehaviour wrapper for FlipOver module.
-    [Serializable]
-    public class FlipOverModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModule module = new global::NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -18120,22 +13466,13 @@ namespace NWH.VehiclePhysics2.Modules.Fuel
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Fuel.FuelModuleWrapper
+## FuelModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Fuel/FuelModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Fuel
 {
-    //     MonoBehaviour wrapper for Fuel module.
-    [Serializable]
-    public class FuelModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Fuel.FuelModule module = new global::NWH.VehiclePhysics2.Modules.Fuel.FuelModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -18174,48 +13511,23 @@ namespace NWH.VehiclePhysics2.Modules.Metrics
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Metrics.MetricsModuleWrapper
+## MetricsModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Metrics/MetricsModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Metrics
 {
-    //     MonoBehaviour wrapper for Metrics module.
-    [Serializable]
-    public class MetricsModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Metrics.MetricsModule module = new global::NWH.VehiclePhysics2.Modules.Metrics.MetricsModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ModuleTemplate.ModuleTemplate
+## ModuleTemplate
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/ModuleTemplate/ModuleTemplate.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.ModuleTemplate
 {
-    //     Empty module example / template.
-    [Serializable]
-    public class ModuleTemplate : global::NWH.VehiclePhysics2.VehicleComponent
-    {
-        //     Example float field.
-        [Range(0f, 1f)]
-        [Tooltip("    Example float field.")]
-        public float floatExample;
-        //     Example list field.
-        [Tooltip("    Example list field.")]
-        public List<int> listExample = new List<int>();
-
-        protected override void VC_Initialize();
-        public override void VC_Update();
-        public override void VC_FixedUpdate();
-    }
 }
 ```
 
@@ -18304,22 +13616,13 @@ namespace NWH.VehiclePhysics2.Modules.MotorcycleModule
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModuleWrapper
+## MotorcycleModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Motorcycle/Scripts/MotorcycleModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.MotorcycleModule
 {
-    //     MonoBehaviour wrapper for example module.
-    [Serializable]
-    public class MotorcycleModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModule module = new global::NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -18376,22 +13679,13 @@ namespace NWH.VehiclePhysics2.Modules
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.NOS.NOSModuleWrapper
+## NOSModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/NOS/NOSModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.NOS
 {
-    //     MonoBehaviour wrapper for NOS module.
-    [Serializable]
-    public class NOSModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.NOSModule module = new global::NWH.VehiclePhysics2.Modules.NOSModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -18427,6 +13721,7 @@ namespace NWH.VehiclePhysics2.Modules.NOS
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Rigging
 {
+    // A rigging bone that follows or stretches toward a target.
     [Serializable]
     public class Bone
     {
@@ -18475,22 +13770,13 @@ namespace NWH.VehiclePhysics2.Modules.Rigging
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Rigging.RiggingModuleWrapper
+## RiggingModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Rigging/RiggingModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Rigging
 {
-    //     MonoBehaviour wrapper for Rigging module.
-    [Serializable]
-    public class RiggingModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Rigging.RiggingModule module = new global::NWH.VehiclePhysics2.Modules.Rigging.RiggingModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -18528,22 +13814,13 @@ namespace NWH.VehiclePhysics2.Modules.SpeedLimiter
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModuleWrapper
+## SpeedLimiterModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/SpeedLimiter/SpeedLimiterModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.SpeedLimiter
 {
-    //     MonoBehaviour wrapper for SpeedLimiter module.
-    [Serializable]
-    public class SpeedLimiterModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModule module = new global::NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -18578,22 +13855,13 @@ namespace NWH.VehiclePhysics2.Modules.TCS
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.TCS.TCSModuleWrapper
+## TCSModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/TCS/TCSModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.TCS
 {
-    //     MonoBehaviour wrapper for TCS module.
-    [Serializable]
-    public class TCSModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.TCS.TCSModule module = new global::NWH.VehiclePhysics2.Modules.TCS.TCSModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -18662,24 +13930,13 @@ namespace NWH.VehiclePhysics2.Modules.Trailer
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModuleWrapper
+## TrailerHitchModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Trailer/TrailerHitchModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Trailer
 {
-    //     MonoBehaviour wrapper for TrailerHitch module.
-    [Serializable]
-    public class TrailerHitchModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModule module = new global::NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public void OnTriggerEnter(Collider other);
-        public void OnTriggerStay(Collider other);
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -18690,6 +13947,7 @@ namespace NWH.VehiclePhysics2.Modules.Trailer
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Trailer
 {
+    // Makes a vehicle a trailer that attaches to a hitch.
     [Serializable]
     public class TrailerModule : global::NWH.VehiclePhysics2.VehicleComponent
     {
@@ -18729,22 +13987,13 @@ namespace NWH.VehiclePhysics2.Modules.Trailer
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Trailer.TrailerModuleWrapper
+## TrailerModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Trailer/TrailerModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Trailer
 {
-    //     MonoBehaviour wrapper for Trailer module.
-    [Serializable]
-    public class TrailerModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerModule module = new global::NWH.VehiclePhysics2.Modules.Trailer.TrailerModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -18755,6 +14004,7 @@ namespace NWH.VehiclePhysics2.Modules.Trailer
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // The clutch: engagement RPM and slip.
     [Serializable]
     public class ClutchComponent : global::NWH.VehiclePhysics2.Powertrain.PowertrainComponent
     {
@@ -18825,6 +14075,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // A differential: how torque is split between its two outputs.
     [Serializable]
     public class DifferentialComponent : global::NWH.VehiclePhysics2.Powertrain.PowertrainComponent
     {
@@ -18921,6 +14172,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // The engine of the physics: power, RPM, idle, rev limiter, start and stop.
     [Serializable]
     public class EngineComponent : global::NWH.VehiclePhysics2.Powertrain.PowertrainComponent
     {
@@ -19142,6 +14394,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // Engine, clutch, transmission, differentials and wheels of a vehicle.
     [Serializable]
     public class Powertrain : global::NWH.VehiclePhysics2.ManagerVehicleComponent
     {
@@ -19181,6 +14434,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // Base of each powertrain part: torque, inertia and angular velocity in and out.
     [Serializable]
     public abstract class PowertrainComponent : global::NWH.VehiclePhysics2.VehicleComponent
     {
@@ -19250,6 +14504,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // The gearbox: gears, final ratio and shifting.
     [Serializable]
     public class TransmissionComponent : global::NWH.VehiclePhysics2.Powertrain.PowertrainComponent
     {
@@ -19461,6 +14716,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // A wheel as part of the powertrain.
     [Serializable]
     public class WheelComponent : global::NWH.VehiclePhysics2.Powertrain.PowertrainComponent
     {
@@ -19499,6 +14755,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain.Wheel
 {
+    // An axle: its wheels, steering, braking, toe and caster.
     [Serializable]
     public class WheelGroup
     {
@@ -19574,6 +14831,7 @@ namespace NWH.VehiclePhysics2.Powertrain.Wheel
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain.Wheel
 {
+    // Picks a wheel group by index.
     [Serializable]
     public class WheelGroupSelector
     {
@@ -19881,6 +15139,7 @@ namespace NWH.VehiclePhysics2.Sound.SoundComponents
 ```csharp
 namespace NWH.VehiclePhysics2.Sound.SoundComponents
 {
+    // Beeps while reversing.
     [Serializable]
     public class ReverseBeepComponent : global::NWH.VehiclePhysics2.Sound.SoundComponents.SoundComponent
     {
@@ -19989,6 +15248,7 @@ namespace NWH.VehiclePhysics2.Sound.SoundComponents
 ```csharp
 namespace NWH.VehiclePhysics2.Sound
 {
+    // All the vehicle's sounds: engine, turbo, gear shifts, tires, suspension, horn, crashes.
     [Serializable]
     public class SoundManager : global::NWH.VehiclePhysics2.ManagerVehicleComponent
     {
@@ -20266,20 +15526,13 @@ namespace NWH.VehiclePhysics2.Sound.SoundComponents
 }
 ```
 
-## NWH.VehiclePhysics2.LOD
+## LOD
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/State/LODs/LOD.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2
 {
-    //     ScriptableObject representing settings for a single LOD.
-    // [CreateAssetMenu(fileName = "NWH Vehicle Physics 2", menuName = "NWH/Vehicle Physics 2/LOD", order = 1)]
-    [Serializable]
-    public class LOD : ScriptableObject
-    {
-        public float distance;
-    }
 }
 ```
 
@@ -20822,6 +16075,7 @@ namespace NWH.WheelController3D
 ```csharp
 namespace NWH.WheelController3D
 {
+    // The default way wheels find the ground.
     public class StandardGroundDetection : global::NWH.WheelController3D.GroundDetectionBase
     {
         // When true multiple casts are used at all times.
@@ -21010,6 +16264,7 @@ namespace NWH.WheelController3D
 ```csharp
 namespace NWH.WheelController3D
 {
+    // The wheel physics: spring, damper, friction, camber and load.
     [DisallowMultipleComponent]
     public class WheelController : global::NWH.Common.Vehicles.WheelUAPI
     {
@@ -21193,6 +16448,7 @@ namespace NWH.WheelController3D
 ```csharp
 namespace NWH.WheelController3D
 {
+    // Keeps the wheel controllers of a vehicle.
     public class WheelControllerManager : MonoBehaviour
     {
         [NonSerialized]
@@ -21206,27 +16462,13 @@ namespace NWH.WheelController3D
 }
 ```
 
-## NWH.WheelController3D.WheelControllerUtility
+## WheelControllerUtility
 
 `Vehicles/NWH/WheelController/Scripts/WheelControllerUtility.cs`
 
 ```csharp
 namespace NWH.WheelController3D
 {
-    public class WheelControllerUtility : MonoBehaviour
-    {
-        // Function under MIT license from: https://github.com/GlitchEnzo/UnityProceduralPrimitives/blob/master/Assets/Procedural%20Primitives/Scripts/Primitive.cs
-        // Creates a <see cref="Mesh"/> filled with vertices forming a cylinder.
-        // The values are as follows:
-        // Vertex Count    = slices * (stacks + 1) + 2
-        // Primitive Count = slices * (stacks + 1) * 2
-        // <param name="bottomRadius">Radius at the negative Y end. Value should be greater than or equal to 0.0f.</param>
-        // <param name="topRadius">Radius at the positive Y end. Value should be greater than or equal to 0.0f.</param>
-        // <param name="length">Length of the cylinder along the Y-axis.</param>
-        // <param name="slices">Number of slices about the Y axis.</param>
-        // <param name="stacks">Number of stacks along the Y axis.</param>
-        public static Mesh CreateWheelMesh(float radius, float length, bool topHalf);
-    }
 }
 ```
 
@@ -21259,13 +16501,14 @@ namespace NWH.WheelController3D
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: HeadlightPart, PaintUvAtlas, IDentOwner, PartWeight, VehicleGauge, GaugeMark, VehicleHeadlight, VehicleLights, VehiclePaint, VehiclePaintCanvas, VehiclePedal, VehiclePose, VehicleSprayStore, VehicleWindow, BrakeDiscTemperature, BrakePadsValues, VehicleBrakes, VehicleHandbrake, SpeedBlur, IVehicleNetworkState, VehicleCrash, VehicleCurbClimb, VehicleDatabase, VehicleMapPlacement, VehicleDefinition, VehicleManager, VehicleNetworkCollision, VehicleParts, VehicleSetup, VehicleSpawnPoint, VehicleStage, VehicleRoleRequirement, VehicleSpec, VehicleSystems, DifferentialReference, EngineDifferential, EngineClutch, EngineClutchDisc, EngineClutchPressurePlate, EngineGearbox, VehicleGearLever, VehicleGearShifter, VehicleShaftSpin, EngineAirCooling, EngineCooling, EngineOilCooler, EngineRadiator, IEngineCooler, EngineCoolingContext, EngineAlternator, EngineBattery, IVehicleStartCondition, VehicleIgnition, EngineCamshaft, EngineCore, EngineEffects, EngineFlywheel, EngineMath, EnginePowerUpgrade, EngineStage, EngineCoolingType, EngineLubricationType, FluidCircuitState, EngineRoleRequirement, FluidCircuitPart, CylinderRole, EngineSpec, EngineWear, ExhaustConnectorsSetup, ExhaustSoundSource, EngineCarburetor, EngineFuelFeed, EngineFuelInjection, EngineFuelPump, IEngineFuelSystem, EngineCombustion, VehicleFuelTank, IEnginePowerModifier, EngineSupercharger, EngineTurbo, EngineTurboBlowOff, EngineTurboWastegate, IEngineInduction, EngineLubrication, OilScrew, ParticlePivot, TrailerHitch, VehicleDoor, VehicleDoorDebugger, VehicleHeadMotion, VehicleSeat, RigTarget, RigLink, RigPoint, MotorcycleRig, EngineSteeringRack, SteeringRackScrewsReference, VehicleSteering, ShockAbsorberPartReference, ShockAbsorberValues, SpringValues, SetWheelUAPIValues, TireCompound, TireTracks, VehicleTire, WheelFollower
+Types: HeadlightPart, IDentOwner, PartWeight, VehicleGauge, GaugeMark, VehicleHeadlight, VehicleLights, VehiclePaint, VehiclePaintCanvas, VehiclePedal, VehiclePose, VehicleSprayStore, VehicleWindow, BrakeDiscTemperature, BrakePadsValues, VehicleBrakes, VehicleHandbrake, IVehicleNetworkState, VehicleCrash, VehicleCurbClimb, VehicleDatabase, VehicleMapPlacement, VehicleDefinition, VehicleManager, VehicleParts, VehicleSetup, VehicleSpawnPoint, VehicleStage, VehicleRoleRequirement, VehicleSpec, VehicleSystems, DifferentialReference, EngineDifferential, EngineClutch, EngineClutchDisc, EngineClutchPressurePlate, EngineGearbox, VehicleGearLever, VehicleGearShifter, VehicleShaftSpin, EngineAirCooling, EngineCooling, EngineOilCooler, EngineRadiator, IEngineCooler, EngineCoolingContext, EngineAlternator, EngineBattery, IVehicleStartCondition, VehicleIgnition, EngineCamshaft, EngineCore, EngineEffects, EngineFlywheel, EngineMath, EnginePowerUpgrade, EngineStage, EngineCoolingType, EngineLubricationType, FluidCircuitState, EngineRoleRequirement, FluidCircuitPart, CylinderRole, EngineSpec, EngineWear, ExhaustSoundSource, EngineCarburetor, EngineFuelFeed, EngineFuelInjection, EngineFuelPump, IEngineFuelSystem, EngineCombustion, VehicleFuelTank, IEnginePowerModifier, EngineSupercharger, EngineTurbo, EngineTurboBlowOff, EngineTurboWastegate, IEngineInduction, EngineLubrication, OilScrew, ParticlePivot, TrailerHitch, VehicleDoor, VehicleHeadMotion, VehicleSeat, RigTarget, RigLink, RigPoint, MotorcycleRig, EngineSteeringRack, SteeringRackScrewsReference, VehicleSteering, ShockAbsorberPartReference, ShockAbsorberValues, SpringValues, TireCompound, TireTracks, VehicleTire, WheelFollower
 
 ## HeadlightPart
 
 `Vehicles/Scripts/Body/HeadlightPart.cs`
 
 ```csharp
+// A headlight part: its light color and the emission it turns on.
 public class HeadlightPart : MonoBehaviour
 {
     public Color lightColor;
@@ -21279,31 +16522,6 @@ public class HeadlightPart : MonoBehaviour
     public void ToggleEmission(bool state);
     public void OnHeadlightMounted();
     public void OnHeadlightRemoved();
-}
-```
-
-## PaintUvAtlas
-
-`Vehicles/Scripts/Body/PaintUvAtlas.cs`
-
-```csharp
-// Makes a UV map just for the paint textures, in channel 3 of a copy of the mesh. The UVs of a model are made for its
-// own textures: stretched in places, past 1, or stacked. Here the triangles are grouped by the side they face and laid
-// flat from that side, so nothing stretches much and every part of the panel gets the same detail. Works on any model.
-public static class PaintUvAtlas
-{
-    public const int UvChannel = 3;
-
-    // The same model used by many vehicles is only worked out once. Several submeshes (materials) of one mesh share
-    // the map, each piece in its own place. Null: this mesh can't have one.
-    public static PaintUvAtlas.Layout Get(Mesh source, IList<int> submeshes);
-
-    public sealed class Layout
-    {
-        public Mesh mesh;
-        // How wide the whole texture is, in mesh units
-        public float side;
-    }
 }
 ```
 
@@ -21330,6 +16548,7 @@ public interface IDentOwner
 `Vehicles/Scripts/Body/PartWeight.cs`
 
 ```csharp
+// Adds a part's weight to the vehicle while it is mounted.
 public class PartWeight : MonoBehaviour
 {
     public float weight;
@@ -21843,6 +17062,7 @@ public class BrakeDiscTemperature : MonoBehaviour
 `Vehicles/Scripts/Brakes/BrakePadsValues.cs`
 
 ```csharp
+// Braking efficiency of a brake pad part.
 public class BrakePadsValues : MonoBehaviour
 {
     [Range(0f, 1f)]
@@ -21921,36 +17141,6 @@ public class VehicleHandbrake : MonoBehaviour, ISaveable, IPlayerInteractable, I
     public void NotInteract(MSLPPlayer player);
     public void ToggleFromNetwork();
     public void ApplyNetworkState(bool engaged);
-}
-```
-
-## SpeedBlur
-
-`Vehicles/Scripts/Camera/SpeedBlurFeature.cs`
-
-```csharp
-// Motion blur of the world outside at high speed, in the vehicle the player is in (driving or riding along). The vehicle
-// itself stays sharp: every pixel inside its box (from the depth) is left alone and kept out of the streaks, so the
-// cabin, the hood and the bike under the player never smear. The streaks come from how each pixel really moved on the
-// screen (URP's motion vectors), over a fixed shutter time, so they look the same at any frame rate: long at the edges
-// of the view, nothing in the middle when going straight. Post processing High and Ultra.
-public static class SpeedBlur
-{
-    // Graphics option (post processing High and Ultra)
-    public static bool Enabled { get; set; }
-    public static float Strength { get; }
-    // Seconds of motion the streaks show
-    public static float Shutter { get; }
-    public static VehicleManager Vehicle { get; private set; }
-    // Riding a bike: the wind in the eyes (no helmet yet)
-    public static bool OnBike { get; private set; }
-    // 0 to 1: how much of the wind effect shows (the darkened, smeared edges)
-    public static float Wind { get; }
-    // In the space of the vehicle's body
-    public static Bounds Box { get; }
-    public static Transform BoxSpace { get; }
-
-    public static void Tick();
 }
 ```
 
@@ -22327,25 +17517,6 @@ public class VehicleManager : MonoBehaviour
     public void SetEngineState(bool state, bool playStopEngineSound);
     // Neutral without clutch check (e.g. while cranking)
     public void ForceNeutral();
-}
-```
-
-## VehicleNetworkCollision
-
-`Vehicles/Scripts/Core/VehicleNetworkCollision.cs`
-
-```csharp
-// Car vs car online. A vehicle simulated on another machine is a kinematic copy here, moved by the network:
-// for the physics it has infinite mass, so hitting it was like hitting a wall and being hit by it was like being hit
-// by a train. Each machine only corrects its own simulated car: the hit is scaled to what two real masses would give.
-// The other car gets its own share on the machine that simulates it, where this car is the kinematic copy.
-//   impulse vs infinite mass = (1 + e) * m1 * v     impulse vs a real car = (1 + e) * m1 * m2 / (m1 + m2) * v
-// so the part to take back is m1 / (m1 + m2) of what the physics applied.
-[DisallowMultipleComponent]
-public class VehicleNetworkCollision : MonoBehaviour
-{
-    // On the GameObject of the vehicle's Rigidbody (where Unity sends the collisions)
-    public static void Attach(VehicleManager vehicle);
 }
 ```
 
@@ -23068,6 +18239,7 @@ public class VehicleSpawnPoint : MonoBehaviour
 `Vehicles/Scripts/Core/VehicleSpec.cs`
 
 ```csharp
+// What part of driving a requirement is for (drive, steer, brake).
 [Flags]
 public enum VehicleStage
 {
@@ -23077,6 +18249,7 @@ public enum VehicleStage
     Brake = 4  // The service brakes work (master cylinder, discs...). None listed = fixed brakes
 }
 
+// A part role the vehicle needs, how many, and for what.
 [Serializable]
 public struct VehicleRoleRequirement
 {
@@ -23259,6 +18432,7 @@ public class VehicleSystems : MonoBehaviour
 `Vehicles/Scripts/Drivetrain/Differential/DifferentialReference.cs`
 
 ```csharp
+// References between a differential and the wheels and drum brakes it drives.
 public class DifferentialReference : MonoBehaviour
 {
     public Transform rightDrumBrake;
@@ -23306,6 +18480,7 @@ public class EngineDifferential : MonoBehaviour
 `Vehicles/Scripts/Drivetrain/EngineClutch.cs`
 
 ```csharp
+// The clutch of the engine: how well it grips from the parts mounted.
 public class EngineClutch : MonoBehaviour
 {
     public VehicleManager vehicleManager;
@@ -23322,6 +18497,7 @@ public class EngineClutch : MonoBehaviour
 `Vehicles/Scripts/Drivetrain/EngineClutchDisc.cs`
 
 ```csharp
+// A clutch disc part: slip torque, temperature and grip by health.
 public class EngineClutchDisc : MonoBehaviour
 {
     public float damageMultipier;
@@ -23762,6 +18938,7 @@ public interface IEngineCooler
     void SetCoolingActive(bool active);
 }
 
+// Values used to compute engine cooling (speed airflow, RPM).
 public struct EngineCoolingContext
 {
     public VehicleSystems built;
@@ -23776,6 +18953,7 @@ public struct EngineCoolingContext
 `Vehicles/Scripts/Engine/Electrical/EngineAlternator.cs`
 
 ```csharp
+// The alternator part: charges the battery while the engine runs.
 public class EngineAlternator : MonoBehaviour
 {
     public float targetVoltage = 14.5f;
@@ -23792,6 +18970,7 @@ public class EngineAlternator : MonoBehaviour
 `Vehicles/Scripts/Engine/Electrical/EngineBattery.cs`
 
 ```csharp
+// The battery part: voltage, drain and whether it can crank the engine.
 public class EngineBattery : MonoBehaviour, ISaveable, IInteractable, IVehicleStartCondition, INetworkPartState
 {
     public float minVoltage = 9f;
@@ -24156,6 +19335,7 @@ public class EngineEffects : MonoBehaviour
 `Vehicles/Scripts/Engine/EngineFlywheel.cs`
 
 ```csharp
+// The flywheel part: engine inertia and losses.
 public class EngineFlywheel : MonoBehaviour
 {
     public float engineInertia = 0.25f;
@@ -24204,6 +19384,7 @@ public class EnginePowerUpgrade : MonoBehaviour, IEnginePowerModifier
 `Vehicles/Scripts/Engine/EngineSpec.cs`
 
 ```csharp
+// Whether an engine requirement is needed to crank, to run, or both.
 [Flags]
 public enum EngineStage
 {
@@ -24237,6 +19418,7 @@ public enum FluidCircuitState
     NoFlow = 3  // A 'stops flow' part is missing / broken: nothing moves the fluid
 }
 
+// A part role the engine needs, how many, and for what.
 [Serializable]
 public struct EngineRoleRequirement
 {
@@ -24276,6 +19458,7 @@ public struct FluidCircuitPart
     public int Amount { get; }
 }
 
+// A part role needed once per cylinder.
 [Serializable]
 public struct CylinderRole
 {
@@ -24538,22 +19721,12 @@ public class EngineWear : MonoBehaviour, IVehicleStartCondition
 }
 ```
 
-## ExhaustConnectorsSetup
-
-`Vehicles/Scripts/Engine/Exhaust/ExhaustConnectorsSetup.cs`
-
-```csharp
-// Fills the exhaust connections of the Valente parts, and checks that every inlet of the project has a matching outlet.
-public static class ExhaustConnectorsSetup
-{
-}
-```
-
 ## ExhaustSoundSource
 
 `Vehicles/Scripts/Engine/Exhaust/ExhaustSoundSource.cs`
 
 ```csharp
+// An exhaust part's sound: idle and running clips, bangs and crackles.
 public class ExhaustSoundSource : MonoBehaviour
 {
     public Transform runningSoundPosition;
@@ -24943,6 +20116,7 @@ public class EngineTurbo : MonoBehaviour, IEngineInduction
 `Vehicles/Scripts/Engine/Induction/EngineTurboBlowOff.cs`
 
 ```csharp
+// The turbo blow-off valve part, with its adjustable pressure.
 public class EngineTurboBlowOff : MonoBehaviour, ISaveable, IPlayerInteractable, INetworkPartState
 {
     [HideIf("isScrew")]
@@ -24973,6 +20147,7 @@ public class EngineTurboBlowOff : MonoBehaviour, ISaveable, IPlayerInteractable,
 `Vehicles/Scripts/Engine/Induction/EngineTurboWastegate.cs`
 
 ```csharp
+// The turbo wastegate part, with its adjustable pressure.
 public class EngineTurboWastegate : MonoBehaviour, ISaveable, IPlayerInteractable, INetworkPartState
 {
     [HideIf("isScrew")]
@@ -25086,6 +20261,7 @@ public class EngineLubrication : MonoBehaviour, ISaveable, IFluidStore
 `Vehicles/Scripts/Engine/Lubrication/OilScrew.cs`
 
 ```csharp
+// The oil drain plug: removing it empties the engine oil.
 public class OilScrew : MonoBehaviour
 {
     [SerializeField]
@@ -25180,16 +20356,6 @@ public class VehicleDoor : MonoBehaviour, ISaveable, IPlayerInteractable, IUsabl
     public bool CanReceiveNetworkInteraction(MSLPPlayer player);
     public void GetNetworkPose(out Vector3 localPosition, out Quaternion localRotation);
     public void ApplyNetworkState(Vector3 localPosition, Quaternion localRotation, bool networkIsOpen, bool networkIsLocked);
-}
-```
-
-## VehicleDoorDebugger
-
-`Vehicles/Scripts/Interaction/VehicleDoorDebugger.cs`
-
-```csharp
-public class VehicleDoorDebugger : MonoBehaviour
-{
 }
 ```
 
@@ -25334,6 +20500,7 @@ public class RigPoint : MonoBehaviour
 `Vehicles/Scripts/Specific/Mobilete/MotorcycleRig.cs`
 
 ```csharp
+// Visual rig of a motorcycle.
 public class MotorcycleRig : MonoBehaviour
 {
     public SkinnedMeshRenderer motorcycleRenderer;
@@ -25370,6 +20537,7 @@ public class EngineSteeringRack : MonoBehaviour
 `Vehicles/Scripts/Steering/SteeringRackScrewsReference.cs`
 
 ```csharp
+// The bolts that hold a steering rack.
 public class SteeringRackScrewsReference : MonoBehaviour
 {
     public PartBolt rightScrew;
@@ -25407,6 +20575,7 @@ public class VehicleSteering : MonoBehaviour
 `Vehicles/Scripts/Suspension/Shock Absorber/ShockAbsorberPartReference.cs`
 
 ```csharp
+// Visual references of a shock absorber part.
 public class ShockAbsorberPartReference : MonoBehaviour
 {
     public Renderer downRendererToPaint;  // Sincronizar down com o up qnd pintar
@@ -25420,6 +20589,7 @@ public class ShockAbsorberPartReference : MonoBehaviour
 `Vehicles/Scripts/Suspension/ShockAbsorberValues.cs`
 
 ```csharp
+// Spring and damper values of a shock absorber part.
 public class ShockAbsorberValues : MonoBehaviour
 {
     public float springMaxForce;
@@ -25437,20 +20607,6 @@ public class ShockAbsorberValues : MonoBehaviour
 public class SpringValues : MonoBehaviour
 {
     public float springMaxLength;
-}
-```
-
-## SetWheelUAPIValues
-
-`Vehicles/Scripts/Wheels/SetWheelUAPIValues.cs`
-
-```csharp
-public class SetWheelUAPIValues : MonoBehaviour
-{
-    public static SetWheelUAPIValues Instance { get; private set; }
-
-    public void SetShockAbsorberValue(global::NWH.Common.Vehicles.WheelUAPI wc, ShockAbsorberValues currentShockAbsorber);
-    public void SetSpringValue(global::NWH.Common.Vehicles.WheelUAPI wc, SpringValues currentSpring);
 }
 ```
 

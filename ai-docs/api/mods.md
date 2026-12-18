@@ -5,7 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: GameApiVersion, Mod, ModApiIgnoreAttribute, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModPrefabInfo, ModShaderRemapper, ModUI
+Types: GameApiVersion, Mod, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModPrefabInfo, ModUI
 
 ## GameApiVersion
 
@@ -27,6 +27,7 @@ public static class GameApiVersion
 `Mods/Mod.cs`
 
 ```csharp
+// One loaded mod: its info, bundle, assembly, behaviours and the objects it spawned.
 [Serializable]
 public class Mod
 {
@@ -81,19 +82,6 @@ public class Mod
 }
 ```
 
-## ModApiIgnoreAttribute
-
-`Mods/ModApiIgnoreAttribute.cs`
-
-```csharp
-// Keeps a type or member out of the Mod Creator API (My Sleeper/Mod SDK). Use it for game-only code that
-// mods should never call, even when it lives in a folder that is exported.
-[AttributeUsage(AttributeTargets.All, Inherited = false)]
-public sealed class ModApiIgnoreAttribute : Attribute
-{
-}
-```
-
 ## ModBehaviour
 
 `Mods/ModBehaviour.cs`
@@ -133,6 +121,7 @@ public abstract class ModBehaviour
 `Mods/ModInfo.cs`
 
 ```csharp
+// The mod's manifest (modinfo.json): name, author, description, version and the game API version it was made for.
 [Serializable]
 public class ModInfo
 {
@@ -165,6 +154,7 @@ public class ModInfo
 `Mods/ModLoader.cs`
 
 ```csharp
+// Finds, checks and loads the mods, with events when a mod loads, is blocked or fails.
 public class ModLoader : MonoBehaviour
 {
     [Header("Context")]
@@ -265,6 +255,7 @@ public class ModMonoBehaviour : MonoBehaviour
 `Mods/ModPrefabInfo.cs`
 
 ```csharp
+// Put it on a prefab of your mod: with Instantiate On Start, the game spawns it when the mod loads.
 public class ModPrefabInfo : MonoBehaviour
 {
     public bool instantiateOnStart;
@@ -273,45 +264,6 @@ public class ModPrefabInfo : MonoBehaviour
     // (bundle materials on load, scene materials when the map scene loads), so this component is only
     // needed as the instantiateOnStart marker. Calling it is harmless: each material is processed once.
     public void RemapShaders();
-}
-```
-
-## ModShaderRemapper
-
-`Mods/ModShaderRemapper.cs`
-
-```csharp
-// Makes mod materials render with the GAME's compiled copy of their shader.
-//
-// Why: a shader that travels inside a mod AssetBundle was compiled with the MOD project's settings, so
-// the variants (keywords) the game's URP needs can be missing and the object renders invisible/pink.
-// The game's own shader with the same name has every variant it needs.
-//
-// Rules:
-//  - Each material keeps ITS OWN shader (matched by name). Nothing is forced to URP/Lit.
-//  - If the game ships a shader with that name, the material is switched to the game's copy.
-//  - If the game does NOT ship it (e.g. your own custom shader), the material keeps the shader from the bundle.
-//  - Works on SHARED materials (never renderer.materials), each one processed once: no per-object copies,
-//    and every object using the material (scene, prefab, spawned later) is fixed at the same time.
-public static class ModShaderRemapper
-{
-    // false (recommended): a shader the game does not ship is left alone.
-    // true: such materials are forced to "Universal Render Pipeline/Lit" (the old behaviour).
-    public static bool fallbackToURPLit;
-    // true: ModLoader remaps every .mat inside a mod bundle when the mod loads (in-game only).
-    // Fixes every prefab/object that uses those materials, however the game spawns them,
-    // but it loads all the mod's materials (and their textures) up front.
-    public static bool remapAllBundleMaterials;
-
-    // Returns true if the material was switched to the game's shader.
-    public static bool RemapMaterial(Material mat);
-    public static void RemapRenderer(Renderer renderer);
-    // For a prefab or an object already in the scene.
-    public static void RemapHierarchy(GameObject root);
-    // Every material of every renderer of a loaded scene (covers materials that are not in any bundle's asset list).
-    public static void RemapScene(global::UnityEngine.SceneManagement.Scene scene);
-    // Every .mat that is an explicit asset of the bundle.
-    public static void RemapBundle(AssetBundle bundle);
 }
 ```
 

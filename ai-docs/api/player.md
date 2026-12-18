@@ -5,7 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController, PlayerLock, PlayerControlLocks, PlayerDaze, PlayerFatigue, PlayerFootsteps, IHeldItemBehavior, PlayerHands, PlayerIdentity, PlayerInputFrame, PlayerInputReader, PlayerInteractor, PlayerLook, PlayerManager, PlayerNeeds, SeatKind, PlayerSeat, PlayerSpawnPoint, PlayerStats, PlayerWallet, ScrewMagnet
+Types: HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController, PlayerLock, PlayerControlLocks, PlayerDaze, PlayerFatigue, IHeldItemBehavior, PlayerHands, PlayerIdentity, PlayerInteractor, PlayerLook, PlayerManager, PlayerNeeds, SeatKind, PlayerSeat, PlayerSpawnPoint, PlayerStats, PlayerWallet, ScrewMagnet
 
 ## HospitalSpawnPoint
 
@@ -463,6 +463,7 @@ public class PlayerController : MonoBehaviour
 `Player/Scripts/PlayerControlLocks.cs`
 
 ```csharp
+// What a lock stops the player from doing.
 [Flags]
 public enum PlayerLock
 {
@@ -596,34 +597,6 @@ public class PlayerFatigue : MonoBehaviour
 }
 ```
 
-## PlayerFootsteps
-
-`Player/Scripts/PlayerFootsteps.cs`
-
-```csharp
-// Step sounds (by surface) and the steps counter. Steps come from the distance actually walked,
-// so driving, taxis, towing or teleports never add steps.
-[DisallowMultipleComponent]
-public class PlayerFootsteps : MonoBehaviour
-{
-    public AudioSource footstepsSource;
-    [Tooltip("Used when the ground surface has no footstep clips (or there is no SurfaceDatabase).")]
-    public AudioClip[] defaultClips;
-    [Header("Volume")]
-    [Range(0f, 1f)]
-    public float walkVolume = 0.55f;
-    [Range(0f, 1f)]
-    public float runVolume = 0.9f;
-    [Range(0f, 1f)]
-    public float crouchVolume = 0.25f;
-    [Range(0f, 1f)]
-    public float landingVolume = 1f;
-
-    // After teleports/seats: forget the distance in progress
-    public void ResetDistance();
-}
-```
-
 ## IHeldItemBehavior, PlayerHands
 
 `Player/Scripts/PlayerHands.cs`
@@ -690,86 +663,6 @@ public static class PlayerIdentity
     // A profile ID (the one that names the profile folder and that co-op clients send) as a player identity
     public static string FromProfileID(string profileID);
     public static string Of(string platform, string userID);
-}
-```
-
-## PlayerInputFrame, PlayerInputReader
-
-`Player/Scripts/PlayerInputReader.cs`
-
-```csharp
-// Everything the player asked for this frame. Pure data, so the network layer can send it
-// or feed a remote player with it later.
-[Serializable]
-public struct PlayerInputFrame
-{
-    public Vector2 move;  // x = strafe, y = forward, each -1..1
-    public bool run;
-    public bool zoom;
-    public bool jumpPressed;
-    public bool crouchPressed;
-    // Player actions are carried with the same frame so item/vehicle actions can use
-    // the input belonging to their actor instead of reading the local device globally.
-    public bool interactPressed;
-    public bool interactReleased;
-    public float interactAxis;  // held (crates open by holding it)
-    public float primaryAxis;
-    public bool primaryPressed;
-    public bool primaryReleased;
-    public float secondaryAxis;
-    public bool secondaryPressed;
-    public bool secondaryReleased;
-    public float sendToInventoryAxis;
-    // Open / Close actions: worked on aimed things as the clicks (OpenCloseAsClicks)
-    public float openAxis;
-    public bool openPressed;
-    public bool openReleased;
-    public float closeAxis;
-    public bool closePressed;
-    public bool closeReleased;
-    public float useItemAxis;
-    public float tightenScrewsAxis;
-    public float loosenScrewsAxis;
-    public float mouseScroll;
-    public Vector2 mouseDelta;
-    public float eatAxis;
-    public bool eatPressed;
-    public float wheelieAxis;
-    public float brakeAxis;
-    public bool handbrakePressed;
-    public bool headlightsPressed;
-    public bool highBeamsPressed;
-    public bool thirdPersonPressed;
-    // The driver's engine button (rebindable; □ / X on a pad, I on the keyboard): a tap puts the key in / out, held it cranks (VehicleIgnition), no aiming needed
-    public float engineAxis;
-    public bool enginePressed;
-    public bool engineReleased;
-
-    public static PlayerInputFrame None { get; }
-    public bool HasMove { get; }
-}
-
-// Reads the local devices (MSLPInputs) into a PlayerInputFrame. Only runs on the local player.
-[DisallowMultipleComponent]
-public class PlayerInputReader : MonoBehaviour
-{
-    // Continuous state of this frame (move/run/zoom). Edge presses are consumed through ConsumeJump/ConsumeCrouch.
-    public PlayerInputFrame Current { get; }
-    // Close works what is aimed at (this frame or the last): a button it shares with the inventory leaves that alone
-    public static bool CloseClaimed { get; }
-
-    public static PlayerInputFrame CurrentFor(MSLPPlayer player);
-    public bool ConsumeJump();
-    public bool ConsumeCrouch();
-    // Used by the network layer to drive a remote player (or by tests/cutscenes)
-    public void Inject(PlayerInputFrame frame);
-    public void StopNetworkInput();
-    public static void ClaimClose();
-    // Open as the click (switches, the handbrake lever, the ignition key)
-    public static PlayerInputFrame OpenAsClick(MSLPPlayer player, PlayerInputFrame input);
-    // Open (unlatches, pushes) and Close (pulls, latches) as the two clicks
-    public static PlayerInputFrame OpenCloseAsClicks(MSLPPlayer player, PlayerInputFrame input);
-    public static Vector2 ShapeStick(Vector2 raw);
 }
 ```
 
@@ -1009,6 +902,7 @@ public class PlayerNeeds : MonoBehaviour, ISaveable
 `Player/Scripts/PlayerSeat.cs`
 
 ```csharp
+// Kinds of seat the player can sit on.
 public enum SeatKind
 {
     Vehicle = 0,
@@ -1143,6 +1037,7 @@ public class PlayerWallet : MonoBehaviour, ISaveable
 `Player/Scripts/ScrewMagnet.cs`
 
 ```csharp
+// Helps the player's aim snap to nearby bolts while working on a car.
 public class ScrewMagnet : MonoBehaviour
 {
     [Header("Intensity")]

@@ -5,58 +5,14 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: ShowIfAttribute, HideIfAttribute, LayerFieldAttribute, FallbackAudioListener, MSLPAudios, CabinAudio, ObjectVibration, GeneratedCollider, GeneratedColliderData, InputDeviceKind, InputDevices, InputDeviceList, WheelInputType, WheelAction, RebindState, KeyBindList, WheelBindings, KeyType, Binding, BindingsImages, InputHandler, ActionMap, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NameOptions, NewInput, SerializationWrapper, AssetName, ReadOnlyAttribute, ErrorMessage, Error01, Error02, Error03, Error04, Error05, Error06, Error07, DestroyWhenStart, DiscordManager, FindAllObjects, LoadNewScene, MSLPDebug, MSLPManager, MSLPReferences, MSLPSessionData, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, UniversalRenderPipelineAssetExtensions, UrpQualityTweaker, CallTicks, DisableByDistance, MemoryCleaner, TerrainSettings, SaveMode, MSLPSave, ISaveable, SaveGameManager, SaveMigrations, SaveTransform, GameSettingsConfig, SetInitialRandomMesh, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationFontSettings, LocalizationManager, MoreLanguages, TMPLocalizer, LimboCatcher
-
-## ShowIfAttribute, HideIfAttribute
-
-`Core/Attributes/InspectorAttributes.cs`
-
-```csharp
-// Shown only while the condition is true: a bool field, a bool property or a method returning bool, by name
-public class ShowIfAttribute : PropertyAttribute
-{
-    public readonly string condition;
-
-    public ShowIfAttribute(string condition);
-}
-
-// Hidden while the condition is true: a bool field, a bool property or a method returning bool, by name
-public class HideIfAttribute : PropertyAttribute
-{
-    public readonly string condition;
-
-    public HideIfAttribute(string condition);
-}
-```
-
-## LayerFieldAttribute
-
-`Core/Attributes/LayerFieldAttribute.cs`
-
-```csharp
-// Shows an int field as a layer picker (the layer's number is what is saved)
-public class LayerFieldAttribute : PropertyAttribute
-{
-}
-```
-
-## FallbackAudioListener
-
-`Core/Audios/FallbackAudioListener.cs`
-
-```csharp
-// Keeps exactly one AudioListener alive: while scenes load (before the player camera exists) Unity has none
-// and warns every frame. Created automatically, survives scene loads and steps aside when a real one shows up.
-public class FallbackAudioListener : MonoBehaviour
-{
-}
-```
+Types: MSLPAudios, ObjectVibration, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NewInput, MSLPDebug, MSLPManager, MSLPReferences, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, CallTicks, DisableByDistance, MSLPSave, ISaveable, SaveGameManager, SaveTransform, GameSettingsConfig, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationManager, MoreLanguages, TMPLocalizer
 
 ## MSLPAudios
 
 `Core/Audios/MSLPAudios.cs`
 
 ```csharp
+// Library of the game's default sounds (part mounting, screws, doors, horns, turbo, wind, rain...). Use its clips so a mod sounds like the game.
 public class MSLPAudios : MonoBehaviour
 {
     // NPC voices are map content now: NPCVoiceBank assets in MapContent.npcVoiceBanks
@@ -116,37 +72,12 @@ public class MSLPAudios : MonoBehaviour
 }
 ```
 
-## CabinAudio
-
-`Core/Audios/WorldAudio.cs`
-
-```csharp
-// Outside sounds heard from inside a vehicle or a house (a Rain Roof Audio with a Room): muffled and quieter, as much
-// as the vehicle's Sound Insulation (VehicleSetup, Body) says. A broken window lets everything in.
-// Rain, wind, roofs and traffic register their sources here; the vehicle or room the player is in is never muffled to
-// itself. Bikes have no cabin, and the third person camera hears from outside. The world's sounds don't go through a
-// mixer, so each source gets its own filter, off (no cost) while the player is outside.
-public static class CabinAudio
-{
-    // How much the sounds outside are muffled right now (0..1)
-    public static float Muffle { get; }
-
-    // A sound of the world outside. A source that already has a low pass filter of its own is left alone.
-    public static void Register(AudioSource source);
-    // Volume share for a sound the game sets each frame: 1 outside, or for the cabin / room the player is in
-    public static float VolumeFor(Transform source);
-    // How much the player is inside this sound's own cabin or room (0..1, eased), broken windows or not: 0 when outside
-    public static float InsideOf(Transform source);
-    // A room (RainRoofAudio with a Room) has the player inside this frame
-    public static void ReportRoom(Transform room);
-}
-```
-
 ## ObjectVibration
 
 `Core/Feedback/ObjectVibration.cs`
 
 ```csharp
+// Shakes an object around its start position while enabled, for engines and machines that run.
 public class ObjectVibration : MonoBehaviour
 {
     [Header("Vibration Settings")]
@@ -157,255 +88,6 @@ public class ObjectVibration : MonoBehaviour
     public bool lockZ;
     public float vibrationDelay = 0.1f;  // Delay entre as vibra��es (em segundos)
     public float vibrationLerp;
-}
-```
-
-## GeneratedCollider
-
-`Core/GeneratedCollider.cs`
-
-```csharp
-// Collision of a mesh or skinned mesh, made of the convex pieces of a GeneratedColliderData. Use swaps to another data at any time.
-[DisallowMultipleComponent]
-public class GeneratedCollider : MonoBehaviour
-{
-    public GeneratedColliderData data;
-    public bool isTrigger;
-    public PhysicsMaterial material;
-    public List<MeshCollider> colliders = new List<MeshCollider>();
-
-    // Extra colliders are kept turned off, so swapping back does not create them again
-    public void Use(GeneratedColliderData newData);
-    public void SetTrigger(bool trigger);
-}
-```
-
-## GeneratedColliderData
-
-`Core/GeneratedColliderData.cs`
-
-```csharp
-// The convex pieces of one collision. Created by the Generate button of GeneratedCollider, with the meshes stored inside this asset.
-public class GeneratedColliderData : ScriptableObject
-{
-    public Mesh[] meshes = new Mesh[0];
-}
-```
-
-## InputDeviceKind, InputDevices
-
-`Core/Inputs/Devices/InputDevices.cs`
-
-```csharp
-public enum InputDeviceKind
-{
-    KeyboardMouse = 0,
-    Xbox = 1,
-    PlayStation = 2
-}
-
-// The kind of device the player used last: keyboard and mouse, an Xbox-style pad or a PlayStation pad. Menus show
-// the matching buttons (A/B or ✕/○, LB/RB or L1/R1, Enter/Esc) and switch the moment another device is touched.
-// Only real use counts: a stick resting off-center or a sensor ticking doesn't take over from the keyboard.
-// Wheels and joysticks keep whatever was showing.
-// shortcut: with Steam Input on, Steam hands the game a virtual Xbox pad even for a PlayStation one, so it shows as
-// Xbox; ask Steamworks (SteamInput.GetInputTypeForHandle) once the menus use Steam Input.
-public static class InputDevices
-{
-    public static event Action<InputDeviceKind> Changed;
-
-    public static InputDeviceKind Current { get; private set; }
-    public static bool UsingGamepad { get; }
-
-    // Text for each button on each device. The menus will draw icons for the pads; this is the fallback and the
-    // keyboard's labels (shortcut: keyboard keys are fixed here until the UI action map exists, then read its bindings).
-    public static string Label(InputDevices.MenuButton button);
-    public static string Label(InputDevices.MenuButton button, InputDeviceKind kind);
-
-    // The few buttons every menu shows in its hint bar
-    public enum MenuButton
-    {
-        Confirm = 0,
-        Back = 1,
-        Option = 2,
-        Extra = 3,
-        TabLeft = 4,
-        TabRight = 5
-    }
-}
-```
-
-## InputDeviceList
-
-`Core/Inputs/MSLP/Rebinding/InputDeviceList.cs`
-
-```csharp
-// To see if the game finds a device: a controller, an adapter or a homemade handbrake. Console: list-input-devices
-public static class InputDeviceList
-{
-}
-```
-
-## WheelInputType, WheelAction, RebindState, KeyBindList
-
-`Core/Inputs/MSLP/Rebinding/KeyBindList.cs`
-
-```csharp
-public enum WheelInputType
-{
-    Axis = 0,
-    Button = 1
-}
-
-// New actions go at the end: WheelBindings saves this as a number
-public enum WheelAction
-{
-    Steering = 0,
-    Throttle = 1,
-    Brake = 2,
-    Clutch = 3,
-    ShiftUp = 4,
-    ShiftDown = 5,
-    Shift1st = 6,
-    Shift2nd = 7,
-    Shift3rd = 8,
-    Shift4th = 9,
-    Shift5th = 10,
-    Shift6th = 11,
-    ShiftNeutral = 12,
-    ShiftReverse = 13,
-    Handbrake = 14
-}
-
-// While a key is being bound Esc belongs to the rebinding, also on the frame it ended: it must not close the menu too
-public static class RebindState
-{
-    public static bool BlocksEscape { get; }
-
-    public static void Begin();
-    public static void End();
-}
-
-// The actions the Controls screen lets the player bind, in its order: keyboard / pad actions and the steering wheel's.
-// Loaded from Resources/KeyBindList. Add a row here to make an action bindable.
-public class KeyBindList : ScriptableObject
-{
-    public List<KeyBindList.Key> keys = new List<KeyBindList.Key>();
-    public List<KeyBindList.Wheel> wheel = new List<KeyBindList.Wheel>();
-
-    public static KeyBindList Instance { get; }
-
-    // One frame of waiting for the wheel: true once something moved or was pressed and got bound
-    public static bool TryBindWheel(global::NWH.VehiclePhysics2.Input.SteeringWheelInputProvider provider, WheelInputType type, WheelAction action);
-
-    [Serializable]
-    public class Key
-    {
-        [Tooltip("Its name in the \"Options Menu\" translations.")]
-        public string label;
-        public InputData input;
-        [Tooltip("The keyboard binding of the action that this row changes.")]
-        public int bindingIndex;
-        [Tooltip("The binding is a composite (several keys): all its parts are bound together.")]
-        public bool composite;
-        [Tooltip("No input asset: the action of this name (\"Map/Action\") in the same actions asset as the other rows.")]
-        public string actionName;
-
-        public InputData Data { get; }
-    }
-
-    [Serializable]
-    public class Wheel
-    {
-        public string label;
-        public WheelInputType type;
-        public WheelAction action;
-    }
-}
-```
-
-## WheelBindings
-
-`Core/Inputs/MSLP/Rebinding/WheelBindings.cs`
-
-```csharp
-// The wheel's bindings: read and written here, so they apply when the game starts and not only when the menu is open.
-public static class WheelBindings
-{
-    public static void LoadAll();
-    public static void ResetAll();
-    public static bool IsAxis(WheelAction action);
-    public static void BindAxis(WheelAction action, global::NWH.VehiclePhysics2.Input.SteeringWheelInputProvider.Axis axis);
-    public static void BindButton(WheelAction action, int button);
-    public static string Describe(WheelAction action);
-}
-```
-
-## KeyType, Binding
-
-`Core/Inputs/MSLP/Runtime/Scripts/Bindings Images/Binding.cs`
-
-```csharp
-public enum KeyType
-{
-    Keyboard = 11,
-    Gamepad = 10,
-    Mouse = 8
-}
-
-[Serializable]
-public struct Binding
-{
-    public Binding(string name, Sprite sprite) : this();
-
-    [field: SerializeField]
-    [field: ReadOnly]
-    public string Name { get; private set; }
-    [field: SerializeField]
-    public Sprite Sprite { get; private set; }
-}
-```
-
-## BindingsImages
-
-`Core/Inputs/MSLP/Runtime/Scripts/Bindings Images/BindingsImages.cs`
-
-```csharp
-public class BindingsImages : ScriptableObject
-{
-    [SerializeField]
-    public List<Binding> keyboard = new List<Binding>();
-    [SerializeField]
-    public List<Binding> gamepad = new List<Binding>();
-    [SerializeField]
-    public List<Binding> mouse = new List<Binding>();
-
-    public void AddBinding(Binding binding, KeyType keyType);
-    public void SetSprite(Sprite sprite, int index, KeyType keyType);
-    public Sprite GetBindingSprite(string bindingName, KeyType keyType);
-    public Sprite GetBindingSprite(int index, KeyType keyType);
-}
-```
-
-## InputHandler
-
-`Core/Inputs/MSLP/Runtime/Scripts/Handler/InputHandler.cs`
-
-```csharp
-public class InputHandler : MonoBehaviour
-{
-    [SerializeField]
-    private BindingsImages bindingsImages;
-}
-```
-
-## ActionMap
-
-`Core/Inputs/MSLP/Runtime/Scripts/Input Data/ActionMap.cs`
-
-```csharp
-public class ActionMap : ScriptableObject
-{
 }
 ```
 
@@ -445,6 +127,7 @@ public class ButtonInputData : InputData
 `Core/Inputs/MSLP/Runtime/Scripts/Input Data/InputData.cs`
 
 ```csharp
+// Base of the game's input actions (button, axis, Vector2, Vector3), read from MSLPInputs.
 public abstract class InputData : ScriptableObject
 {
     protected InputData();
@@ -490,6 +173,7 @@ public class Vector3InputData : InputData
 `Core/Inputs/MSLP/Runtime/Scripts/MSLPInputs.cs`
 
 ```csharp
+// Every input action of the game (moving, interacting, phone, driving...), with the player's own key bindings. Read these instead of fixed keys to respect rebinding.
 public class MSLPInputs : MonoBehaviour
 {
     public AxisInputData playerMoveFront;
@@ -549,27 +233,12 @@ public class MSLPInputs : MonoBehaviour
 }
 ```
 
-## NameOptions
-
-`Core/Inputs/MSLP/Runtime/Scripts/NameOptions.cs`
-
-```csharp
-public enum NameOptions
-{
-    // The default behavior.
-    None = 0,
-    // Do not mention the device of the control. For example, instead of "A [Gamepad]",
-    OmitDevice = 2,
-    // When available, use short display names instead of long ones. For example, instead of "Left Button",
-    UseShortNames = 4
-}
-```
-
 ## NewInput
 
 `Core/Inputs/MSLP/Runtime/Scripts/NewInput.cs`
 
 ```csharp
+// Input helpers: switch and enable action maps, read binding names and icons, rebind keys.
 public static class NewInput
 {
     public static void SetBindingImages(BindingsImages newBindingsImages);
@@ -702,181 +371,6 @@ public static class NewInput
 }
 ```
 
-## SerializationWrapper
-
-`Core/Inputs/MSLP/Runtime/Scripts/SerializationWrapper.cs`
-
-```csharp
-[Serializable]
-public class SerializationWrapper
-{
-    public List<string> keys;
-    public List<string> values;
-
-    public SerializationWrapper(Dictionary<string, string> dict);
-
-    public Dictionary<string, string> ToDictionary();
-}
-```
-
-## AssetName
-
-`Core/Inputs/MSLP/Utility/AssetName.cs`
-
-```csharp
-public enum AssetName
-{
-    NewInputByReference = 0,
-    LoaderObject = 1
-}
-```
-
-## ReadOnlyAttribute
-
-`Core/Inputs/MSLP/Utility/Attributes/ReadOnlyAttribute.cs`
-
-```csharp
-public class ReadOnlyAttribute : PropertyAttribute
-{
-}
-```
-
-## ErrorMessage
-
-`Core/Inputs/MSLP/Utility/ErrorMessages/ErrorMessage.cs`
-
-```csharp
-public abstract class ErrorMessage
-{
-    protected const string COLOR_RED = "<color=#FF0000>";
-    protected const string COLOR_YELLOW = "<color=#FFFF00>";
-    protected const string COLOR_GREEN = "<color=#00FF00>";
-    protected const string COLOR_END = "</color>";
-
-    protected ErrorMessage(AssetName assetName);
-
-    protected abstract string Message { get; set; }
-    protected virtual bool IsLogError { get; }
-
-    public void Trow();
-}
-```
-
-## Error01, Error02, Error03, Error04, Error05, Error06, Error07
-
-`Core/Inputs/MSLP/Utility/ErrorMessages/NewInputByReference/Errors.cs`
-
-```csharp
-public class Error01 : ErrorMessage
-{
-    public Error01() : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error02 : ErrorMessage
-{
-    public Error02(string actionName, string receivedControlType, string expectedControlType, string actionMap) : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error03 : ErrorMessage
-{
-    public Error03() : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error04 : ErrorMessage
-{
-    public Error04() : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error05 : ErrorMessage
-{
-    public Error05(string actionName, int bindingIndex, int bindingsCount) : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error06 : ErrorMessage
-{
-    public Error06(string actionName) : base(default(AssetName));
-
-    protected sealed override string Message { get; set; }
-}
-
-public class Error07 : ErrorMessage
-{
-    public Error07() : base(default(AssetName));
-
-    protected override bool IsLogError { get; }
-    protected sealed override string Message { get; set; }
-}
-```
-
-## DestroyWhenStart
-
-`Core/Management/DestroyWhenStart.cs`
-
-```csharp
-public class DestroyWhenStart : MonoBehaviour
-{
-    public DestroyWhenStart.DestroyTime time = DestroyWhenStart.DestroyTime.Start;
-
-    public enum DestroyTime
-    {
-        Awake = 0,
-        OnEnable = 1,
-        OnDisable = 2,
-        Start = 3,
-        Update = 4,
-        GameLoaded = 5
-    }
-}
-```
-
-## DiscordManager
-
-`Core/Management/DiscordManager.cs`
-
-```csharp
-public class DiscordManager : MonoBehaviour
-{
-    public void ChangeActivity();
-}
-```
-
-## FindAllObjects
-
-`Core/Management/FindAllObjects.cs`
-
-```csharp
-public static class FindAllObjects
-{
-    public static List<GameObject> FindAllObjectsInLoadedScenes();
-    public static List<T> GetComponentsInLoadedScenes<T>(bool includeInactive = true) where T : Component;
-}
-```
-
-## LoadNewScene
-
-`Core/Management/LoadNewScene.cs`
-
-```csharp
-public class LoadNewScene : MonoBehaviour
-{
-    public float CurrentProgress { get; private set; }
-    public static LoadNewScene Instance { get; private set; }
-
-    public AsyncOperation LoadSceneAsync(string sceneName, float delay = 0f, bool blackScreen = false, global::UnityEngine.SceneManagement.LoadSceneMode loadSceneMode = global::UnityEngine.SceneManagement.LoadSceneMode.Single);
-    public void LoadScene(string sceneName, float delay = 0f, bool blackScreen = false, global::UnityEngine.SceneManagement.LoadSceneMode loadSceneMode = global::UnityEngine.SceneManagement.LoadSceneMode.Single);
-}
-```
-
 ## MSLPDebug
 
 `Core/Management/MSLPDebug.cs`
@@ -923,6 +417,7 @@ public class MSLPDebug : MonoBehaviour
 `Core/Management/MSLPManager.cs`
 
 ```csharp
+// Starts a game session: spawns the player, the map, the vehicles and the mods. Also holds the units the player chose (speed, power, torque, weight).
 public class MSLPManager : MonoBehaviour
 {
     public MSLPManager.Player player;
@@ -1035,6 +530,7 @@ public class MSLPManager : MonoBehaviour
 `Core/Management/MSLPReferences.cs`
 
 ```csharp
+// Shared references of the game scene: water, weather, surfaces, generic item bundles and the materials used for mount slots.
 public class MSLPReferences : MonoBehaviour
 {
     public MSLPReferences.Vehicle vehicle;
@@ -1178,61 +674,6 @@ public class MSLPReferences : MonoBehaviour
 }
 ```
 
-## MSLPSessionData
-
-`Core/Management/MSLPSessionData.cs`
-
-```csharp
-public class MSLPSessionData : ScriptableObject
-{
-    public MapDefinition defaultMap;
-    public VehicleDefinition defaultMainVehicle;
-    [Tooltip("Vehicles of the game itself the main menu can offer. It shows the ones with Main Vehicle on, plus those of mods.")]
-    public List<VehicleDefinition> officialVehicles = new List<VehicleDefinition>();
-    public Sprite defaultAvatarSprite;
-    public MapDefinition currentMap;
-    public VehicleDefinition currentMainVehicle;
-    public Sprite currentAvatarSprite;
-    public string currentPlayerName = "Player";
-    public string currentSaveSlot;
-    public float currentReputation;
-    public long currentTimePlayed;
-    public float currentMoney;
-    public string currentDateCreated = "2026-12-18";
-    public Sprite mainVehiclePreview;
-    // The Character Creator character this game plays as (SavedCharacters); empty: the default random person.
-    // Set by the main menu from the save (META.CharacterName). Joining a friend's game, the one played last.
-    [NonSerialized]
-    public string currentCharacterName;
-    // The save's own copy of its character (packed, SavedCharacters.SaveKey): played even after the character
-    // leaves the list. Empty: the list's character by name (saves from before), or nothing when joining.
-    [NonSerialized]
-    public string currentCharacterPacked;
-    // The default person of this save: drawn once when the game is made (each new game its own), kept in the save.
-    // Not valid (old saves, joining a friend): this computer's own default person.
-    [NonSerialized]
-    public HumanLook currentLook;
-    // Runtime only (never written to the asset). Set by the main menu's multiplayer panel.
-    [NonSerialized]
-    public string joinAddress;
-    // What this game can load when the host says which map / main vehicle it uses (filled by the main menu)
-    [NonSerialized]
-    public List<MapDefinition> joinableMaps = new List<MapDefinition>();
-    [NonSerialized]
-    public List<VehicleDefinition> joinableMainVehicles = new List<VehicleDefinition>();
-    // Shown by the multiplayer panel after a failed join or a lost connection
-    [NonSerialized]
-    public string lastNetworkError;
-
-    public string CharacterToPlay { get; }
-    public bool IsJoiningSession { get; }
-
-    public void SetCharacter(string characterName, string packed = null);
-    public void ResetToDefault();
-    public VehicleDefinition GetCurrentMainVehicle();
-}
-```
-
 ## AudioUtilities.PlayAudio
 
 `Core/Management/Play Audio Quickly/Scripts/PlayAudio.cs`
@@ -1240,6 +681,7 @@ public class MSLPSessionData : ScriptableObject
 ```csharp
 namespace AudioUtilities
 {
+    // Plays a sound from the Inspector: on start, on trigger or when called, with volume, pitch and 3D settings.
     public class PlayAudio : MonoBehaviour
     {
         [SerializeField]
@@ -1353,84 +795,6 @@ public class SwitchableMesh : MonoBehaviour
 }
 ```
 
-## UniversalRenderPipelineAssetExtensions
-
-`Core/Management/UniversalRenderPipelineAssetExtensions.cs`
-
-```csharp
-public static class UniversalRenderPipelineAssetExtensions
-{
-    public static global::UnityEngine.Rendering.Universal.ScriptableRendererFeature EnableRenderFeature<T>(this global::UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset asset) where T : global::UnityEngine.Rendering.Universal.ScriptableRendererFeature;
-    public static global::UnityEngine.Rendering.Universal.ScriptableRendererFeature DisableRenderFeature<T>(this global::UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset asset) where T : global::UnityEngine.Rendering.Universal.ScriptableRendererFeature;
-}
-```
-
-## UrpQualityTweaker
-
-`Core/Management/UrpQualityTweaker.cs`
-
-```csharp
-public class UrpQualityTweaker : MonoBehaviour
-{
-    [Header("Shadow Distance")]
-    [Range(20f, 200f)]
-    [SerializeField]
-    private float _shadowDistance = 50f;
-    [Header("Shadow Resolutions")]
-    [SerializeField]
-    private UrpQualityTweaker.Resolution _mainLightShadowResolution = UrpQualityTweaker.Resolution._2048;
-    [SerializeField]
-    private UrpQualityTweaker.Resolution _additionalLightsShadowResolution = UrpQualityTweaker.Resolution._1024;
-    [Header("Render Scale")]
-    [Range(0.1f, 2f)]
-    [SerializeField]
-    private float _renderScale = 1f;
-    [Header("MSAA")]
-    [SerializeField]
-    private UrpQualityTweaker.MSAA _msaa = UrpQualityTweaker.MSAA.Disabled;
-
-    public float ShadowDistance { get; set; }
-    public UrpQualityTweaker.Resolution MainLightShadowResolution { get; set; }
-    public UrpQualityTweaker.Resolution AdditionalLightsShadowResolution { get; set; }
-    public float RenderScale { get; set; }
-    public UrpQualityTweaker.MSAA MsaaQuality { get; set; }
-    public bool SupportsSoftShadows { set { } }
-    public global::UnityEngine.Rendering.Universal.SoftShadowQuality SoftShadowQuality { set { } }
-    // Habilita ou desabilita sombras da Main Light (sol/lua) no URP Asset.
-    // Use em conjunto com Light.shadows nas luzes individuais.
-    public bool MainLightShadowsSupported { set { } }
-    // Habilita ou desabilita sombras das Additional Lights no URP Asset.
-    public bool AdditionalLightShadowsSupported { set { } }
-    // Interruptor geral de sombras no URP Asset (m_AnyShadowsSupported).
-    // em runtime as sombras dependem apenas dos flags da Main Light e das Additional Lights.
-    public bool AnyShadowsSupported { set { } }
-    public int ShadowCascadeCount { set { } }
-
-    public void SetCascadeSplits(int cascadeCount, float split2 = 0.25f, Vector2 split3 = default, Vector3 split4 = default);
-    public void DebugListUrpFields();
-    public void DebugShadowState();
-
-    // ── Enums públicos ───────────────────────────────────────────────────────
-    public enum Resolution
-    {
-        _256 = 256,
-        _512 = 512,
-        _1024 = 1024,
-        _2048 = 2048,
-        _4096 = 4096,
-        _8192 = 8192
-    }
-
-    public enum MSAA
-    {
-        Disabled = 1,
-        x2 = 2,
-        x4 = 4,
-        x8 = 8
-    }
-}
-```
-
 ## CallTicks
 
 `Core/Optimizers/CallTicks.cs`
@@ -1486,52 +850,12 @@ public class DisableByDistance : MonoBehaviour
 }
 ```
 
-## MemoryCleaner
-
-`Core/Optimizers/MemoryCleaner.cs`
-
-```csharp
-// Frees what nothing uses anymore, such as the material copies of recycled pedestrians, which Unity only drops on its
-// own when the scene changes. It can stall for a moment, so it only runs where nobody notices: a black screen or the
-// pause menu that just opened. Never while playing. Everything still referenced by a script or renderer stays.
-public static class MemoryCleaner
-{
-    // Safe to call often: it runs at most once every MIN_SECONDS_BETWEEN_CLEANS, and only during a loaded game
-    public static void RequestClean();
-}
-```
-
-## TerrainSettings
-
-`Core/Optimizers/TerrainSettings.cs`
-
-```csharp
-public class TerrainSettings : MonoBehaviour
-{
-    // Not working yet: saving the details is heavy unless the terrain is split
-    public bool saveDetails;
-
-    // Measured to the terrain's edge, not its center: the player may be standing right next to a far center.
-    // A map with baked far terrain (MSLPFarTerrain) draws its real terrains only near the camera: past that, its baked
-    // block shows in this terrain's place.
-    public void TickDistance(Vector3 viewPosition, float farClip);
-    public void Save();
-    public void Load();
-    public void SetTerrainQuality(float value, int minimumDetailLimit);
-}
-```
-
-## SaveMode, MSLPSave
+## MSLPSave
 
 `Core/Save/MSLPSave.cs`
 
 ```csharp
-public enum SaveMode
-{
-    Offline = 0,
-    OnlineWorld = 1
-}
-
+// The save file: key/value storage for everything the game saves. Use Save/Load with your own mod-prefixed keys.
 public static class MSLPSave
 {
     public static string CurrentSlot;
@@ -1599,12 +923,14 @@ public static class MSLPSave
 `Core/Save/SaveGameManager.cs`
 
 ```csharp
+// Implement it on a MonoBehaviour in the scene and the game calls Save() when saving and Load() when loading.
 public interface ISaveable
 {
     void Save();
     void Load();
 }
 
+// Loads and saves the game. Use GameLoaded or WaitForGameLoaded() before touching the world.
 public class SaveGameManager : MonoBehaviour
 {
     [Header("Game Data")]
@@ -1648,32 +974,12 @@ public class SaveGameManager : MonoBehaviour
 }
 ```
 
-## SaveMigrations
-
-`Core/Save/SaveMigrations.cs`
-
-```csharp
-// Keeps old saves working when the save format changes. To change a key: add a step at the end of Steps.
-// Never edit or remove a step that shipped. A step also runs on data without the key: it must not assume it exists.
-public static class SaveMigrations
-{
-    public const string VersionKey = "META.SaveVersion";
-
-    public static int CurrentVersion { get; }
-
-    public static void Stamp(Dictionary<string, object> data);
-    // False = a step failed: the data must not be used, and the file must not be saved over
-    public static bool Run(Dictionary<string, object> data);
-    // For the steps
-    public static void Rename(Dictionary<string, object> data, string oldKey, string newKey);
-}
-```
-
 ## SaveTransform
 
 `Core/Save/SaveTransform.cs`
 
 ```csharp
+// Saves and restores the position and rotation of an object between sessions.
 [DisallowMultipleComponent]
 public class SaveTransform : MonoBehaviour, ISaveable
 {
@@ -1719,19 +1025,6 @@ public class GameSettingsConfig : ScriptableObject
     public string menuVolumeName = "Menu Volume";
 
     public static GameSettingsConfig Instance { get; }
-}
-```
-
-## SetInitialRandomMesh
-
-`Core/Setup/SetInitialRandomMesh.cs`
-
-```csharp
-public class SetInitialRandomMesh : MonoBehaviour
-{
-    public Mesh[] meshs;
-
-    public void Cu();
 }
 ```
 
@@ -1798,6 +1091,7 @@ public enum SurfaceKind
 `Core/Surfaces/SurfaceType.cs`
 
 ```csharp
+// A kind of ground (asphalt, dirt, grass...): footstep sounds, player speed and the vehicle surface to use.
 public class SurfaceType : ScriptableObject
 {
     [Tooltip("Which terrain type this asset defines.")]
@@ -1866,6 +1160,7 @@ public class TerrainSurfaces : MonoBehaviour
 `Core/Transforms/CopyPosRos.cs`
 
 ```csharp
+// Makes an object follow another one's position and rotation, with offsets and smoothing.
 public class CopyPosRos : MonoBehaviour
 {
     [Header("MISC")]
@@ -1908,6 +1203,7 @@ public class CopyPosRos : MonoBehaviour
 `Core/Transforms/LookAt.cs`
 
 ```csharp
+// Turns an object to face a target, on the axes you choose.
 public class LookAt : MonoBehaviour
 {
     public Transform target;
@@ -1922,38 +1218,12 @@ public class LookAt : MonoBehaviour
 }
 ```
 
-## LocalizationFontSettings
-
-`Core/Translation/LocalizationFontSettings.cs`
-
-```csharp
-// [CreateAssetMenu(fileName = "LocalizationFontSettings", menuName = "My Sleeper/Localization Font Settings")]
-public class LocalizationFontSettings : ScriptableObject
-{
-    [Header("Default Font")]
-    public global::TMPro.TMP_FontAsset defaultFont;
-    [Header("CJK Fonts")]
-    public global::TMPro.TMP_FontAsset chineseTraditionalFont;
-    public global::TMPro.TMP_FontAsset chineseSimplifiedFont;
-    public global::TMPro.TMP_FontAsset japaneseFont;
-    public global::TMPro.TMP_FontAsset koreanFont;
-    [Header("Bold Behavior")]
-    [Tooltip("Languages that should have Bold disabled")]
-    public bool disableBoldChineseTraditional = true;
-    public bool disableBoldChineseSimplified = true;
-    public bool disableBoldJapanese = true;
-    public bool disableBoldKorean = true;
-
-    public global::TMPro.TMP_FontAsset GetFont(string languageName);
-    public bool ShouldDisableBold(string languageName);
-}
-```
-
 ## LocalizationManager
 
 `Core/Translation/LocalizationManager.cs`
 
 ```csharp
+// The game's languages and translated texts. CurrentLanguage is the language in use (0 to 26); OnLanguageChanged fires when it changes.
 public class LocalizationManager : MonoBehaviour
 {
     [Tooltip("ScriptableObject with per-language font assignments")]
@@ -2036,6 +1306,7 @@ public struct MoreLanguages
 `Core/Translation/TMPLocalizer.cs`
 
 ```csharp
+// Shows a translated text from the game's CSV files on a TextMeshPro component.
 public class TMPLocalizer : MonoBehaviour
 {
     [Tooltip("CSV file name (without extension) where the string is located")]
@@ -2055,16 +1326,5 @@ public class TMPLocalizer : MonoBehaviour
 
     public void Refresh();
     public void SetArgs(params object[] newArgs);
-}
-```
-
-## LimboCatcher
-
-`Core/Utils/LimboCatcher.cs`
-
-```csharp
-public class LimboCatcher : MonoBehaviour
-{
-    public Transform playerTeleportPosition;
 }
 ```

@@ -5,7 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, GasStationSceneCheck, HoseRenderer, CapInteract, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MapLegendElement, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, MoneyFeed, MoneyFeedItem, Computer, JanelaLogo, SiteComputer, StoreComputer, WebsiteTheme, IComputerApp, ItemCategory, ItemCategories, StoreMenu, StoreMenuProduct, StoreMenuTab, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, AppStoreApp, BankApp, CalculatorApp, CameraApp, ConfigsApp, ContactsApp, FilesApp, FlyingCapyApp, FlyingCapySettings, GalleryApp, HealthApp, LuckyCatApp, LuckyCatSettings, MapsApp, NotesApp, SnakeApp, TaxiApp, TowingApp, PhoneApp, PhoneAppLibrary, PhoneArt, PhoneButton, PhoneController, PhoneIconSet, PhoneUI, PhotoAlbum, Taxi, TaxiDestination, Towing, TowingDestination, TowingEvents, TowingVehicleEvents, VehiclePreviewCapture
+Types: Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, CapInteract, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, Computer, SiteComputer, StoreComputer, WebsiteTheme, ItemCategory, ItemCategories, StoreMenu, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, PhoneApp, PhoneAppLibrary, PhoneButton, PhoneController, Taxi, TaxiDestination, Towing, TowingDestination
 
 ## Bed
 
@@ -138,6 +138,7 @@ public abstract class FluidTank : MonoBehaviour, ISaveable, IFluidContainer
 `Gameplay/Fluids/FluidType.cs`
 
 ```csharp
+// Kinds of fluid a part or a container can hold.
 public enum FluidType
 {
     Gasoline = 0,
@@ -147,6 +148,7 @@ public enum FluidType
     BrakeFluid = 4
 }
 
+// Helpers for fluid types: whether one is a fuel, adding liters, showing a level indicator.
 public static class FluidTypes
 {
     public static bool IsFuel(FluidType fluid);
@@ -278,6 +280,7 @@ public class GasPumpHandle : MonoBehaviour, IFluidSource
 `Gameplay/Gas Station/GasStation.cs`
 
 ```csharp
+// A gas station: its pumps and its fuel price.
 public class GasStation : MonoBehaviour
 {
     public GasStation.Pumps[] pumps;
@@ -292,75 +295,6 @@ public class GasStation : MonoBehaviour
         public Transform hosePumpTarget;
         public Vector3 hosePosition = new Vector3(0.011318f, -0.1339f, -0.0372f);
     }
-}
-```
-
-## GasStationSceneCheck
-
-`Gameplay/Gas Station/GasStationSceneCheck.cs`
-
-```csharp
-// Keeps the gas stations consistent. Nozzle spawners are wired to pumps by their 'slot' reference (not by position:
-// the spawners live in a central SPAWNS folder). Report dumps the real graph; Normalize binds one spawner per pump
-// slot to the right fuel item, unifies the slotType, and gives unique slot saveIDs and spawner IDs.
-public static class GasStationSceneCheck
-{
-}
-```
-
-## HoseRenderer
-
-`Gameplay/Hose/HoseRenderer.cs`
-
-```csharp
-// A hose with no physics, drawn as a tube from Start to End and through the middle points. Each end leaves straight along
-// its blue arrow (Z) for a stiff stretch, so the hose never bends right at the connector. Between the stiff parts it curves,
-// and the length that is left over hangs down and rests on the floor.
-// It is drawn with Graphics.RenderMesh: the GPU Resident Drawer would keep the old bounds of a MeshRenderer whose mesh changes.
-public class HoseRenderer : MonoBehaviour
-{
-    [Header("Path")]
-    [Tooltip("The fixed side. The hose leaves along this object's blue arrow (Z).")]
-    public Transform start;
-    [Tooltip("The other side, usually on the item. The hose leaves along this object's blue arrow (Z).")]
-    public Transform end;
-    [Tooltip("Optional. The hose passes through these, in order.")]
-    public Transform[] middlePoints = new Transform[0];
-    [Tooltip("Total length (m). The more it has over the distance between the ends, the more it hangs.")]
-    [Min(0.1f)]
-    public float length = 6f;
-    [Tooltip("Stiff stretch at Start (m): straight along Start's blue arrow.")]
-    [Min(0f)]
-    public float straightAtStart = 0.2f;
-    [Tooltip("Stiff stretch at End (m): straight along End's blue arrow.")]
-    [Min(0f)]
-    public float straightAtEnd = 0.15f;
-    [Header("Look")]
-    public Material material;
-    [Min(0.001f)]
-    public float radius = 0.012f;
-    [Range(3f, 16f)]
-    public int sides = 8;
-    [Tooltip("How many rings make the tube. More rings give smoother curves.")]
-    [Range(8f, 128f)]
-    public int rings = 48;
-    [Tooltip("How many times the texture repeats per meter.")]
-    public float texturePerMeter = 4f;
-    public global::UnityEngine.Rendering.ShadowCastingMode shadows = global::UnityEngine.Rendering.ShadowCastingMode.On;
-    [Header("World")]
-    [Tooltip("Keeps it above the floor. Only things without a Rigidbody count as floor.")]
-    public bool restOnFloor = true;
-    [Tooltip("Not drawn beyond this distance from the camera (m).")]
-    public float drawDistance = 40f;
-    [Header("Put Away (optional)")]
-    [Tooltip("While something is mounted on this slot, the hose counts as put away.")]
-    public MountSlot storedSlot;
-    [Tooltip("On while put away, like a coiled hose, and the tube is not drawn. Must not be this object or a parent of it. Empty = the tube is always drawn.")]
-    public GameObject onWhenStored;
-    [Tooltip("On while the hose is out, like the base without the coil. Must not be this object or a parent of it.")]
-    public GameObject onWhenTaken;
-
-    public void SetEnd(Transform target);
 }
 ```
 
@@ -396,6 +330,7 @@ public class CapInteract : MonoBehaviour, IPlayerInteractable
 `Gameplay/Interactables/HingedInteractable.cs`
 
 ```csharp
+// A door, hood or lid that swings on a hinge when the player pushes or pulls it, with sounds, limits and locking.
 public class HingedInteractable : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding, INetworkDoor
 {
     [Header("Audio")]
@@ -611,6 +546,7 @@ public interface IUsableWhileHolding
 `Gameplay/Interactables/LightSwitch.cs`
 
 ```csharp
+// A wall switch that turns a group of lights on and off, and saves its state.
 public class LightSwitch : MonoBehaviour, ISaveable, IInteractable, IUsableWhileHolding
 {
     public ObjectsLightController[] lightController;
@@ -826,21 +762,6 @@ public class MapIconType : ScriptableObject
 }
 ```
 
-## MapLegendElement
-
-`Gameplay/Map/MapLegendElement.cs`
-
-```csharp
-public class MapLegendElement : MonoBehaviour
-{
-    public global::UnityEngine.UI.Image icon;
-    public RectTransform background;
-    public global::TMPro.TextMeshProUGUI text;
-
-    public void Setup(Sprite iconSprite, string legendName);
-}
-```
-
 ## MinimapIcon
 
 `Gameplay/Map/MinimapIcon.cs`
@@ -1009,53 +930,6 @@ public class WorldMapShape : MonoBehaviour
 }
 ```
 
-## MoneyFeed
-
-`Gameplay/Money/MoneyFeed.cs`
-
-```csharp
-public class MoneyFeed : MonoBehaviour
-{
-    [Header("References")]
-    public GameObject moneyItemPrefab;
-    public Transform feedParent;
-    [Header("Timing")]
-    public float visibleTime = 2.5f;
-
-    public static MoneyFeed Instance { get; private set; }
-
-    public void ShowMoney(float amount);
-}
-```
-
-## MoneyFeedItem
-
-`Gameplay/Money/MoneyFeedItem.cs`
-
-```csharp
-public class MoneyFeedItem : MonoBehaviour
-{
-    public global::TMPro.TextMeshProUGUI text;
-    [Header("Durations (s)")]
-    public float openHeightDuration = 0.22f;
-    public float fadeInDuration = 0.18f;
-    public float holdDuration;
-    public float fadeOutDuration = 0.85f;
-    public float closeHeightDuration = 0.7f;
-    [Header("Pop na entrada")]
-    public bool popOnEnter = true;
-    public float enterScaleFrom = 0.96f;
-    public float enterScalePeak = 1.02f;
-    public float enterScaleDuration = 0.14f;
-    [Header("Outras")]
-    public bool useUnscaledTime = true;
-    [Range(0f, 1f)]
-    public float fadeOutDesaturate = 0.8f;
-
-    public void Setup(string message, Color color, float visibleTime, Action<MoneyFeedItem> onFinish);
-}
-```
-
 ## Computer
 
 `Gameplay/Shop/Computer/Computer.cs`
@@ -1083,28 +957,6 @@ public class Computer : MonoBehaviour, IInteractable
 
     public void Interact();
     public void NotInteract();
-}
-```
-
-## JanelaLogo
-
-`Gameplay/Shop/Computer/JanelaLogo.cs`
-
-```csharp
-// Janela XP, the operating system of the map's computers: its name, colors and logo (a window looking out on a sunny
-// hill). The logo is the theme's picture (UITheme.janelaLogo); without one, a plain window drawn here.
-public static class JanelaLogo
-{
-    // The system's colors: the start button and the mark under open apps
-    public static readonly Color StartColor;
-    public static readonly Color Accent;
-
-    // "Janela XP": Janela white, XP italic yellow
-    public static string Wordmark { get; }
-    public static Sprite Sprite { get; }
-
-    // The logo as an image, size px square
-    public static global::UnityEngine.UI.Image NewImage(Transform parent, float size);
 }
 ```
 
@@ -1268,18 +1120,6 @@ public class WebsiteTheme : ScriptableObject
         Friendly = 3,
         Classic = 4
     }
-}
-```
-
-## IComputerApp
-
-`Gameplay/Shop/IComputerApp.cs`
-
-```csharp
-// What a Computer can show: a Store, the gas job, the body shop, or a mod's own. It opens its page on that computer.
-public interface IComputerApp
-{
-    bool OpenOn(Computer computer);
 }
 ```
 
@@ -1486,73 +1326,6 @@ public class StoreMenu : MonoBehaviour
     public void ShowTab(int index);
     // Buys one. Offline it appears at the store's counter now; online the host makes it
     public bool Buy(StoreOffer offer);
-}
-```
-
-## StoreMenuProduct
-
-`Gameplay/Shop/Menu/StoreMenuProduct.cs`
-
-```csharp
-// One product card of a Store Menu, made by the modder: any layout, with the parts below filled by the menu. Every
-// part is optional: a card can be only a picture and a buy button.
-[DisallowMultipleComponent]
-[AddComponentMenu("My Sleeper/Stores/Store Menu Product")]
-public class StoreMenuProduct : MonoBehaviour
-{
-    [Tooltip("The item's photo (or its own store picture).")]
-    public global::UnityEngine.UI.Image picture;
-    [Tooltip("The item's name in the player's language.")]
-    public global::TMPro.TMP_Text itemName;
-    [Tooltip("Its price in the map's money.")]
-    public global::TMPro.TMP_Text price;
-    [Tooltip("Buys one. Empty: a Button on this object (the whole card buys).")]
-    public global::UnityEngine.UI.Button buyButton;
-    [Header("Colors (optional)")]
-    [Tooltip("The price in this color when the player can pay it…")]
-    public Color affordableColor = new Color(1f, 1f, 1f, 1f);
-    [Tooltip("…and in this one when not.")]
-    public Color tooExpensiveColor = new Color(1f, 0.4f, 0.4f, 1f);
-    [Tooltip("Off: the buy button stays clickable without the money (the menu then says it is not enough).")]
-    public bool disableWhenTooExpensive = true;
-
-    public StoreOffer Offer { get; private set; }
-
-    public void Setup(StoreMenu menu, StoreOffer offer);
-    // The player's money changed
-    public void Refresh(double money);
-}
-```
-
-## StoreMenuTab
-
-`Gameplay/Shop/Menu/StoreMenuTab.cs`
-
-```csharp
-// One tab of a Store Menu, made by the modder: a button with a text. The menu copies it for each category and fills
-// the text. Optional: an object shown only on the open tab (an underline) and colors for the background.
-[DisallowMultipleComponent]
-[AddComponentMenu("My Sleeper/Stores/Store Menu Tab")]
-public class StoreMenuTab : MonoBehaviour
-{
-    [Tooltip("Gets the category's name (ENGINE, RIMS…).")]
-    public global::TMPro.TMP_Text label;
-    [Tooltip("Opens the tab. Empty: a Button on this object.")]
-    public global::UnityEngine.UI.Button button;
-    [Tooltip("Optional: shown only while this tab is open (an underline, a glow).")]
-    public GameObject selectedMark;
-    [Header("Colors (optional)")]
-    [Tooltip("Tinted with the colors below. Empty: colors are left alone.")]
-    public global::UnityEngine.UI.Graphic background;
-    public Color normalColor = new Color(1f, 1f, 1f, 0.08f);
-    public Color selectedColor = new Color(0.9f, 0.2f, 0.2f, 1f);
-    public Color normalTextColor = new Color(1f, 1f, 1f, 0.7f);
-    public Color selectedTextColor = new Color(1f, 1f, 1f, 1f);
-
-    public int Index { get; }
-
-    public void Setup(StoreMenu menu, int index, string text);
-    public void SetSelected(bool selected);
 }
 ```
 
@@ -1804,388 +1577,6 @@ public class StoresDoorController : MonoBehaviour
 }
 ```
 
-## AppStoreApp
-
-`Gameplay/Smartphone/Apps/AppStoreApp.cs`
-
-```csharp
-// The Store: where the player gets the apps the phone doesn't come with (PhoneApp.inStore). A paid app is bought
-// first, from the wallet; then it is downloaded, which takes a few seconds by its size, and shows on the home screen.
-// The download goes on with the phone put away. Removing an app keeps it bought: downloading it again is free.
-public class AppStoreApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-    public override bool OnBack();
-}
-```
-
-## BankApp
-
-`Gameplay/Smartphone/Apps/BankApp.cs`
-
-```csharp
-// The player's account: name, picture, balance on a card and the last movements of money (in green, out in red).
-// Online it also sends money to another player: pick who, pick how much, send.
-public class BankApp : PhoneApp
-{
-    public override void OnOpen();
-    // From choosing the amount back to the players, from the players back to the account
-    public override bool OnBack();
-
-    private enum Page
-    {
-        Account = 0,
-        Players = 1,
-        Amount = 2
-    }
-}
-```
-
-## CalculatorApp
-
-`Gameplay/Smartphone/Apps/CalculatorApp.cs`
-
-```csharp
-// A calculator: the four operations, percent and sign. An operation is done when the next one or equals is pressed
-// (2 + 3 × 4 = 20). The result shows in a card on top; rounded square keys, the operations in bold and a wide equals
-// in the accent at the bottom right.
-public class CalculatorApp : PhoneApp
-{
-    public override void OnOpen();
-
-    private enum Kind
-    {
-        Number = 0,
-        Function = 1,
-        Operation = 2,
-        Equals = 3
-    }
-}
-```
-
-## CameraApp
-
-`Gameplay/Smartphone/Apps/CameraApp.cs`
-
-```csharp
-// Takes photos of what the player sees. The phone lies down, its screen shows what the camera sees, and the photo is
-// rendered by that same camera at a higher resolution than the screen (it goes to Steam), saved in the album (PhotoAlbum).
-// The flash is a light that stays on while it is switched on, so the viewfinder already shows how the photo will look.
-// Selfie: the camera turns to the player at arm's length; only that camera sees the player's own body.
-// After the player's camera moves, so the viewfinder never lags a frame behind
-public class CameraApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-}
-```
-
-## ConfigsApp
-
-`Gameplay/Smartphone/Apps/ConfigsApp.cs`
-
-```csharp
-// The phone's settings: light or dark theme (the game settings, every save) and its wallpaper, one of the default ones or
-// a photo, kept in the save like the photos: each save has its own. The phone's own wallpaper follows the theme.
-public class ConfigsApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-    // When the phone starts: the one picked last time
-    public void ApplySavedWallpaper();
-}
-```
-
-## ContactsApp
-
-`Gameplay/Smartphone/Apps/ContactsApp.cs`
-
-```csharp
-// People the player can call: the services of the map (taxi, tow truck), each one its own app opened from here.
-public class ContactsApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
-## FilesApp
-
-`Gameplay/Smartphone/Apps/FilesApp.cs`
-
-```csharp
-// What the game keeps on the computer: the size of this save (its photos apart), of all saves and of this save's
-// photos. The photos can be cleared or their folder opened.
-public class FilesApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
-## FlyingCapyApp
-
-`Gameplay/Smartphone/Apps/FlyingCapyApp.cs`
-
-```csharp
-// Capivara Voadora: a capybara with a toy propeller on its head flies between bamboo stalks. Up or confirm makes it
-// rise, it falls the rest of the time; each stalk passed is a point, a little faster and tighter as the points go up.
-// Hitting a stalk or the ground ends the run. The best score stays in the game settings. Pictures, sounds and the
-// feel are in Flying Capy Settings. Free in the Store.
-public class FlyingCapyApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-    // Playing: up flies, the other arrows are taken so nothing else moves
-    public override bool OnNavigate(PhoneButton.Direction direction);
-    public override bool OnConfirm();
-
-    private enum State
-    {
-        Ready = 0,
-        Playing = 1,
-        Paused = 2,
-        Falling = 3,
-        Over = 4
-    }
-}
-```
-
-## FlyingCapySettings
-
-`Gameplay/Smartphone/Apps/FlyingCapySettings.cs`
-
-```csharp
-// What can be swapped in Capivara Voadora without code: pictures (empty = drawn by the game), sounds (empty =
-// silent) and how it plays. The app reads the one at Resources/FlyingCapySettings.
-public class FlyingCapySettings : ScriptableObject
-{
-    [Header("Pictures")]
-    [Tooltip("The capybara, facing the player, without the propeller.")]
-    public Sprite capybara;
-    [Tooltip("One bar of the propeller seen from the side (it is squashed in code to spin).")]
-    public Sprite propellerBlade;
-    [Tooltip("Repeats along each obstacle: a square piece.")]
-    public Sprite obstacle;
-    [Tooltip("The open end of each obstacle.")]
-    public Sprite obstacleEnd;
-    public Sprite sky;
-    [Tooltip("Repeats along the ground: a square piece.")]
-    public Sprite ground;
-    public Sprite cloud;
-    public Sprite appIcon;
-    [Header("Sounds")]
-    public AudioClip flap;
-    public AudioClip point;
-    public AudioClip hit;
-    public AudioClip fall;
-    [Tooltip("Plays once over the game over card when the record is beaten.")]
-    public AudioClip record;
-    [Range(0f, 1f)]
-    public float volume = 0.8f;
-    [Header("Feel (screen units, the phone screen is about 216 x 396)")]
-    public float gravity = 1100f;
-    public float flapSpeed = 300f;
-    public float maxFallSpeed = 520f;
-    [Tooltip("Obstacle speed at the start and the most it gets.")]
-    public Vector2 speed = new Vector2(75f, 110f);
-    [Tooltip("Opening between the top and bottom obstacle at the start and the least it gets.")]
-    public Vector2 gap = new Vector2(124f, 98f);
-    [Tooltip("Points to reach the hardest speed and opening.")]
-    public int pointsToHardest = 40;
-    public float obstacleSpacing = 136f;
-
-    public static FlyingCapySettings Instance { get; }
-}
-```
-
-## GalleryApp
-
-`Gameplay/Smartphone/Apps/GalleryApp.cs`
-
-```csharp
-// The photos taken with the Camera app, newest first: one at a time, sent to Steam to share or deleted.
-// Only the photo on screen is in memory.
-public class GalleryApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-}
-```
-
-## HealthApp
-
-`Gameplay/Smartphone/Apps/HealthApp.cs`
-
-```csharp
-// How the player is: energy, hunger and thirst (the ones this map has) and the steps walked.
-public class HealthApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
-## LuckyCatApp
-
-`Gameplay/Smartphone/Apps/LuckyCatApp.cs`
-
-```csharp
-// Gatinho da Sorte: a slot machine. The player picks the bet (left and right), spins, and wins when the three reels
-// stop on the same symbol: happy cat, bag of money or blue fish. Lights chase around the machine, the reels blur and
-// bounce, coins rain on a win and three cats light up the whole screen. The pictures, sounds, bets and prizes are in
-// Lucky Cat Settings; the money is the player's own (the bet leaves the wallet, the prize goes back to it).
-public class LuckyCatApp : PhoneApp
-{
-    public override void OnOpen();
-    public override void OnClose();
-    // Left and right change the bet; up and down still reach Back
-    public override bool OnNavigate(PhoneButton.Direction direction);
-}
-```
-
-## LuckyCatSettings
-
-`Gameplay/Smartphone/Apps/LuckyCatSettings.cs`
-
-```csharp
-// Everything of Gatinho da Sorte that can be swapped without code: the pictures (empty = drawn by the game), the
-// sounds (empty = silent), the bets and what each symbol pays. The app reads the one at Resources/LuckyCatSettings.
-public class LuckyCatSettings : ScriptableObject
-{
-    [Header("Symbols (square, transparent around)")]
-    public Sprite happyCat;
-    public Sprite moneyBag;
-    public Sprite blueFish;
-    [Header("Pictures")]
-    [Tooltip("The app's icon on the home screen and in the Store.")]
-    public Sprite appIcon;
-    [Tooltip("Behind everything, standing (about 217 x 396).")]
-    public Sprite background;
-    [Tooltip("The coins that rain on a win.")]
-    public Sprite coin;
-    [Tooltip("Optional: replaces the title text \"GATINHO DA SORTE\" (wide, transparent around).")]
-    public Sprite logo;
-    [Header("Sounds")]
-    [Tooltip("Plays in a loop while the reels turn.")]
-    public AudioClip spinLoop;
-    [Tooltip("Each reel stopping.")]
-    public AudioClip reelStop;
-    [Tooltip("The last reel taking longer, two equal already showing.")]
-    public AudioClip suspense;
-    public AudioClip win;
-    [Tooltip("Three cats.")]
-    public AudioClip jackpot;
-    public AudioClip lose;
-    [Tooltip("Changing the bet.")]
-    public AudioClip betChange;
-    [Tooltip("Pressing spin without enough money.")]
-    public AudioClip noMoney;
-    [Tooltip("Plays once a coin while the prize counts up.")]
-    public AudioClip coinTick;
-    [Range(0f, 1f)]
-    public float volume = 0.8f;
-    [Header("Bets (in the map's money)")]
-    public int[] bets = new int[] { 1, 2, 5, 10, 20, 50, 100, 200, 500 };
-    [Tooltip("Index in Bets chosen the first time.")]
-    public int defaultBet = 3;
-    [Header("Prizes: bet times this, three equal on the line")]
-    public float catPays = 12f;
-    public float moneyPays = 8f;
-    public float fishPays = 3f;
-    [Tooltip("How often each symbol comes on a reel (cat, money, fish). Equal = each one a third of the time.")]
-    public Vector3 weights = new Vector3(1f, 1f, 1f);
-
-    // The asset in Resources, or a default made in memory when there is none
-    public static LuckyCatSettings Instance { get; }
-}
-```
-
-## MapsApp
-
-`Gameplay/Smartphone/Apps/MapsApp.cs`
-
-```csharp
-// The GPS: the map around the player, drawn by the World Map's phone camera while the phone is in hand, and how far
-// the destination marked on the big map is.
-public class MapsApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
-## NotesApp
-
-`Gameplay/Smartphone/Apps/NotesApp.cs`
-
-```csharp
-// Notes: a list of notes kept in the save, each one opened on its own page and written with the keyboard. While
-// writing, every game key waits (nothing else reacts to the letters): Enter or Esc finishes (B / A on a pad),
-// Shift + Enter breaks the line.
-public class NotesApp : PhoneApp
-{
-    // Esc while writing (or the frame it finished) only finishes: the pause menu stays shut
-    public static bool BlocksEscape { get; }
-
-    public override void OnOpen();
-    public override void OnClose();
-    public override bool OnBack();
-    // While writing the phone's own keys are off; these only come from a pad
-    public override bool OnNavigate(PhoneButton.Direction direction);
-    public override bool OnConfirm();
-}
-```
-
-## SnakeApp
-
-`Gameplay/Smartphone/Apps/SnakeApp.cs`
-
-```csharp
-// The snake game: eat the apples to grow, without hitting the walls or yourself; a little faster with each bite. While
-// playing the arrows steer (the app takes them from the phone) and confirm pauses. The best score stays in the game
-// settings. A green snake with scales and eyes on a checkered board; its pictures are in the Phone Icon Set.
-public class SnakeApp : PhoneApp
-{
-    public override void OnOpen();
-    // Put away or left: the game waits
-    public override void OnClose();
-    public override bool OnNavigate(PhoneButton.Direction direction);
-    public override bool OnConfirm();
-
-    private enum State
-    {
-        Ready = 0,
-        Playing = 1,
-        Paused = 2,
-        Over = 3
-    }
-}
-```
-
-## TaxiApp
-
-`Gameplay/Smartphone/Apps/TaxiApp.cs`
-
-```csharp
-// Calls a taxi to one of the map's destinations (TaxiDestination). Opened from Contacts. The price is the one of now,
-// from where the player is; it shows red when the money is not enough.
-public class TaxiApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
-## TowingApp
-
-`Gameplay/Smartphone/Apps/TowingApp.cs`
-
-```csharp
-// Calls the tow truck for one of the player's vehicles. Opened from Contacts. The price shows red when the money is
-// not enough.
-public class TowingApp : PhoneApp
-{
-    public override void OnOpen();
-}
-```
-
 ## PhoneApp
 
 `Gameplay/Smartphone/PhoneApp.cs`
@@ -2262,54 +1653,6 @@ public static class PhoneAppLibrary
     public static void Install(string app);
     // Stays owned: downloading it again is free
     public static void Uninstall(string app);
-}
-```
-
-## PhoneArt
-
-`Gameplay/Smartphone/PhoneArt.cs`
-
-```csharp
-// Pictures the phone draws in code, so the new apps work without image files: app icons, the slot machine's symbols,
-// coins, lights and rays. Each one is drawn once and kept. Any of them can be replaced by a sprite (Phone Icon Set,
-// Lucky Cat Settings).
-public static class PhoneArt
-{
-    public static Sprite StoreIcon { get; }
-    public static Sprite NotesIcon { get; }
-    public static Sprite LuckyCatIcon { get; }
-    // The happy cat: orange, eyes closed in a smile
-    public static Sprite Cat { get; }
-    // A bag of money: a tied sack, green, with a gold coin on it
-    public static Sprite Money { get; }
-    // A blue fish, swimming left, a shine on its back
-    public static Sprite Fish { get; }
-    public static Sprite Coin { get; }
-    // A small round light of the marquee: white center, soft edge (tinted when used)
-    public static Sprite Bulb { get; }
-    // A soft white circle fading out: glows behind things
-    public static Sprite Glow { get; }
-    // Light rays from the center, for the jackpot: turned in code
-    public static Sprite Rays { get; }
-    public static Sprite Sparkle { get; }
-    // The slot machine's background: deep purple to magenta, lighter in the middle
-    public static Sprite SlotBackground { get; }
-    // Dark at the top and bottom of a reel window, clear in the middle: the reel looks round
-    public static Sprite ReelShade { get; }
-    // A round toy capybara seen from the front: friendly eyes, the dark snout, a light belly. The propeller is added
-    // apart (Blade), so it can spin
-    public static Sprite Capybara { get; }
-    // One bar of the propeller: a black rod with see-through white blades. Squashed sideways in code it spins
-    public static Sprite Blade { get; }
-    // A piece of bamboo, light in the middle, with a node on top: drawn tiled along a stalk
-    public static Sprite Bamboo { get; }
-    // The thick ring at the open end of a stalk
-    public static Sprite BambooNode { get; }
-    public static Sprite Cloud { get; }
-    public static Sprite Sky { get; }
-    // Grass with darker stripes, drawn tiled and moved along: the ground passing by
-    public static Sprite Grass { get; }
-    public static Sprite CapyIcon { get; }
 }
 ```
 
@@ -2436,218 +1779,12 @@ public class PhoneController : MonoBehaviour
 }
 ```
 
-## PhoneIconSet
-
-`Gameplay/Smartphone/PhoneIconSet.cs`
-
-```csharp
-// Every picture of the phone in one place: drop a sprite in a slot to replace it. An empty slot uses the default
-// (the PNG in Resources/PhoneIcons for apps, the one drawn by the game for the rest). The phone reads the one at
-// Resources/PhoneIconSet.
-public class PhoneIconSet : ScriptableObject
-{
-    [Header("Apps")]
-    public List<PhoneIconSet.AppIcon> apps = new List<PhoneIconSet.AppIcon>();
-    [Header("Symbols (white on transparent, they are tinted)")]
-    [Tooltip("The back arrow of the title bar, pointing left.")]
-    public Sprite back;
-    [Tooltip("The arrow at the right of a list row, pointing right.")]
-    public Sprite rowArrow;
-    public Sprite search;
-    public Sprite flash;
-    public Sprite flipCamera;
-    [Header("Snake game (cells of 12 x 12, drawn larger is fine)")]
-    [Tooltip("The head, facing up: it turns with the snake.")]
-    public Sprite snakeHead;
-    [Tooltip("A piece of the body, along the snake from bottom to top.")]
-    public Sprite snakeBody;
-    public Sprite snakeApple;
-    [Header("Phone")]
-    [Tooltip("The body around the screen, 241 x 416 with the screen's opening in the middle (217 x 396).")]
-    public Sprite frame;
-    [Tooltip("The phone's own wallpaper in each theme, standing (about 217 x 396).")]
-    public Sprite wallpaperLight;
-    public Sprite wallpaperDark;
-
-    public static PhoneIconSet Instance { get; }
-
-    public Sprite IconOf(string appName);
-
-    [Serializable]
-    public struct AppIcon
-    {
-        [Tooltip("The app's name in the project: Maps, Contacts, Health, Bank, Camera, Gallery, Files, Configs, Taxi, Towing, Calculator, Phone, or the name of a mod's app.")]
-        public string app;
-        [Tooltip("Square, with its rounded corners already in the picture (transparent outside).")]
-        public Sprite icon;
-    }
-}
-```
-
-## PhoneUI
-
-`Gameplay/Smartphone/PhoneUI.cs`
-
-```csharp
-// Builds the pieces of an app screen from code, in the look of the phone: apps of the game and of mods can lay out a
-// screen without a prefab. Positions are in the units of the phone screen (216 x 396 standing, 396 x 216 lying down),
-// from its center.
-// The look of a modern phone, discreet and neutral (graphite accent, near white in the dark): rounded cards and buttons, a light and a dark theme
-// (Configs > Dark Mode). Changing the
-// theme recolors what is already on screen: every color of a palette is a role, and each role takes its new color.
-public static class PhoneUI
-{
-    public static readonly PhoneUI.Palette LightPalette;
-    public static readonly PhoneUI.Palette DarkPalette;
-    // The colors of the current theme. Read them when laying out: they change with the theme
-    public static Color Background;
-    public static Color Card;
-    public static Color ButtonColor;
-    public static Color Track;
-    public static Color Dock;
-    public static Color Accent;
-    // Text and symbols on the accent
-    public static Color OnAccent;
-    public static Color TextColor;
-    public static Color Dim;
-    public static readonly Color Red;
-    public static readonly Color Orange;
-    public static readonly Color Green;
-    // White that stays white in both themes (text over red, orange or a photo)
-    public static readonly Color White;
-    public const float ButtonSize = 46f;
-    public const float SelectedButtonSize = 50f;
-    public const float ButtonRadius = 13f;
-    public const float RowRadius = 10f;
-    public const float RowHeight = 44f;
-
-    // After the theme changed and the screen was recolored
-    public static event Action ThemeChanged;
-
-    // Dim as a rich text color: <color=#{PhoneUI.DimHex}>
-    public static string DimHex { get; }
-    public static bool DarkMode { get; private set; }
-    public static PhoneUI.Palette Current { get; private set; }
-    // A round sprite with soft edges, made once: notification badges, map markers, switch knobs
-    public static Sprite Circle { get; }
-    // Black fading down to clear: under the status bar on a wallpaper
-    public static Sprite TopShade { get; }
-    public static Sprite Solid { get; }
-    public static Sprite Rounded { get; }
-    public static Sprite Ring { get; }
-    // The back arrow of the title bar
-    public static Sprite Chevron { get; }
-    public static Sprite RowArrow { get; }
-    public static Sprite Magnifier { get; }
-    // Symbols with no drawing of their own: null leaves the button its text
-    public static Sprite FlashIcon { get; }
-    public static Sprite FlipCameraIcon { get; }
-    // The phone's own wallpaper, in the colors of the theme
-    public static Sprite Wallpaper { get; }
-
-    // The theme picked last time, kept in the game settings
-    public static void LoadTheme();
-    public static void SetDarkMode(bool dark, bool save = true);
-    // One of the 27 translations (language order of LocalizationManager) for the current language; English when that
-    // one is missing
-    public static string Text(string[] translations);
-    // The icon of an app by its name: its slot in the PhoneIconSet, else Resources/PhoneIcons/<name>.png
-    public static Sprite Icon(string appName);
-    // An app without a picture: a gray rounded square with its first letter
-    public static void PlaceholderIcon(global::UnityEngine.UI.Image image, string title);
-    // Covers the whole parent
-    public static global::UnityEngine.UI.Image Panel(Transform parent, Color color);
-    // A rounded block: a group of things, the dock
-    public static global::UnityEngine.UI.Image Block(Transform parent, Vector2 position, Vector2 size, float radius, Color color);
-    public static global::TMPro.TMP_Text Label(Transform parent, string text, Vector2 position, Vector2 size, float fontSize, global::TMPro.TextAlignmentOptions alignment = global::TMPro.TextAlignmentOptions.Center);
-    public static global::UnityEngine.UI.RawImage Picture(Transform parent, Vector2 position, Vector2 size);
-    // A rounded square button reached with the arrows, pressed with confirm. Its label is the text inside; a blue ring
-    // shows it is the selected one
-    public static PhoneButton Button(Transform parent, string label, Vector2 position, global::UnityEngine.Events.UnityAction onPressed, float fontSize = 10f);
-    public static global::TMPro.TMP_Text ButtonLabel(PhoneButton button);
-    // A round button with a symbol instead of text (arrows, flash...). The symbol is tinted blue; ButtonIcon gets it
-    public static PhoneButton IconButton(Transform parent, Vector2 position, Sprite icon, global::UnityEngine.Events.UnityAction onPressed, float size = 34f, string fallback = "");
-    public static global::UnityEngine.UI.Image ButtonIcon(PhoneButton button);
-    // A pill button of any size (Send, Call...): keeps its shape, the ring shows it is selected
-    public static PhoneButton WideButton(Transform parent, string label, Vector2 position, Vector2 size, global::UnityEngine.Events.UnityAction onPressed, float fontSize = 11f);
-    // A search field over a list, for the look of a phone: it does nothing
-    public static RectTransform SearchBar(Transform parent, Vector2 position, float width);
-    // A round dark button with the back arrow, for apps that cover the title bar (lying down, like the camera)
-    public static PhoneButton BackButton(Transform parent, Vector2 position);
-    // The red circle with a white number on an app icon. Hidden at 0
-    public static void SetBadge(Transform icon, int count);
-    // A bar from 0 to 1 with its name above, red when empty and green when full (needs, battery...)
-    public static global::UnityEngine.UI.Image Bar(Transform parent, string title, Vector2 position, float width);
-    public static void SetBar(global::UnityEngine.UI.Image fill, float value);
-    // An on and off switch at the right of a row (Settings)
-    public static RectTransform RowSwitch(PhoneButton row);
-    public static void SetSwitch(RectTransform toggle, bool on);
-    // An area that shows part of a long list. Rows go in the returned content, from its top down
-    public static RectTransform List(Transform parent, Vector2 position, Vector2 size);
-    // A wide rounded button of a list: a title on the left, a value on the right. The list follows it when it is
-    // selected
-    public static PhoneButton Row(RectTransform content, int index, string title, string value, global::UnityEngine.Events.UnityAction onPressed);
-    public static global::TMPro.TMP_Text RowValue(PhoneButton row);
-    // A small picture at the left of a row (a contact, an app); the title moves past it
-    public static global::UnityEngine.UI.Image RowIcon(PhoneButton row, Sprite sprite);
-    public static void ClearList(RectTransform content);
-    public static void Round(global::UnityEngine.UI.Image image, float radius, bool ring = false);
-    // A soft dark shadow under a text that sits on a picture (names on the home screen, the status bar)
-    public static void TextShadow(global::TMPro.TMP_Text text, bool on);
-
-    public struct Palette
-    {
-        public Color background;
-        public Color card;
-        public Color button;
-        public Color track;
-        public Color dock;
-        public Color accent;
-        public Color onAccent;
-        public Color text;
-        public Color dim;
-    }
-}
-```
-
-## PhotoAlbum
-
-`Gameplay/Smartphone/PhotoAlbum.cs`
-
-```csharp
-// The photos of the phone: JPG files in a Photos folder inside the save being played, so each save has its own and
-// Steam Cloud carries them with it. Next to the save file, not in it: the save itself stays as light as before, and a
-// Workshop upload of the save only takes its own files.
-// Everything here only touches that folder: mod apps may call it, and a path from outside is refused.
-public static class PhotoAlbum
-{
-    // A photo was deleted, with the path it had: the wallpaper stops using it
-    public static event Action<string> Deleted;
-
-    public static string Folder { get; }
-
-    // Newest first
-    public static List<string> List();
-    // Returns where it was saved, or null if it could not be
-    public static string Save(Texture2D photo);
-    // A new texture the caller destroys, or null
-    public static Texture2D Load(string path);
-    public static bool Delete(string path);
-    public static int DeleteAll();
-    public static long TotalBytes();
-    // Into the player's Steam screenshots, where they can share or upload it. False without Steam
-    public static bool SendToSteam(string path);
-    // Size of a folder and everything in it, 0 if it does not exist
-    public static long FolderBytes(string folder);
-    public static string FormatBytes(long bytes);
-}
-```
-
 ## Taxi
 
 `Gameplay/Taxi/Taxi.cs`
 
 ```csharp
+// The taxi service: price per meter, minimum price and the places it drives to.
 public class Taxi : MonoBehaviour
 {
     // The prices are the map's (Map Definition > Gameplay > Taxi). These fields are not used anymore
@@ -2671,6 +1808,7 @@ public class Taxi : MonoBehaviour
 `Gameplay/Taxi/TaxiDestination.cs`
 
 ```csharp
+// A place the taxi can take the player.
 public class TaxiDestination : MonoBehaviour
 {
     public TaxiDestination.DestinationTranslation title;
@@ -2711,6 +1849,7 @@ public class TaxiDestination : MonoBehaviour
 `Gameplay/Towing/Towing.cs`
 
 ```csharp
+// The towing service: towing the player's car to a destination, with its prices.
 public class Towing : MonoBehaviour
 {
     [Header("Vehicles")]
@@ -2766,6 +1905,7 @@ public class Towing : MonoBehaviour
 `Gameplay/Towing/TowingDestination.cs`
 
 ```csharp
+// A place where a towed car can be dropped.
 public class TowingDestination : MonoBehaviour
 {
     public TowingDestination.DestinationType destinationType;
@@ -2776,49 +1916,5 @@ public class TowingDestination : MonoBehaviour
         Vehicle = 0,
         Player = 1
     }
-}
-```
-
-## TowingEvents
-
-`Gameplay/Towing/TowingEvents.cs`
-
-```csharp
-public class TowingEvents : TowingVehicleEvents
-{
-}
-```
-
-## TowingVehicleEvents
-
-`Gameplay/Towing/TowingVehicleEvents.cs`
-
-```csharp
-public class TowingVehicleEvents : MonoBehaviour
-{
-    public global::UnityEngine.Events.UnityEvent onTowingCalled;
-
-    public virtual void OnTowingCalled();
-}
-```
-
-## VehiclePreviewCapture
-
-`Gameplay/Vehicle Picture/VehiclePreviewCapture.cs`
-
-```csharp
-public class VehiclePreviewCapture : MonoBehaviour
-{
-    public Transform clonePosition;
-    public Camera captureCamera;
-    public Light additionalDirectionalLight;
-    public int captureWidth = 512;
-    public int captureHeight = 512;
-
-    public static VehiclePreviewCapture Instance { get; private set; }
-
-    // Never throws: a failed picture (no main vehicle, disk error) used to stop half way, leaving the sun and the
-    // moon off and the capture busy for the rest of the session
-    public IEnumerator CaptureRoutine();
 }
 ```

@@ -5,13 +5,14 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: HeadlightPart, PaintUvAtlas, IDentOwner, PartWeight, VehicleGauge, GaugeMark, VehicleHeadlight, VehicleLights, VehiclePaint, VehiclePaintCanvas, VehiclePedal, VehiclePose, VehicleSprayStore, VehicleWindow, BrakeDiscTemperature, BrakePadsValues, VehicleBrakes, VehicleHandbrake, SpeedBlur, IVehicleNetworkState, VehicleCrash, VehicleCurbClimb, VehicleDatabase, VehicleMapPlacement, VehicleDefinition, VehicleManager, VehicleNetworkCollision, VehicleParts, VehicleSetup, VehicleSpawnPoint, VehicleStage, VehicleRoleRequirement, VehicleSpec, VehicleSystems, DifferentialReference, EngineDifferential, EngineClutch, EngineClutchDisc, EngineClutchPressurePlate, EngineGearbox, VehicleGearLever, VehicleGearShifter, VehicleShaftSpin, EngineAirCooling, EngineCooling, EngineOilCooler, EngineRadiator, IEngineCooler, EngineCoolingContext, EngineAlternator, EngineBattery, IVehicleStartCondition, VehicleIgnition, EngineCamshaft, EngineCore, EngineEffects, EngineFlywheel, EngineMath, EnginePowerUpgrade, EngineStage, EngineCoolingType, EngineLubricationType, FluidCircuitState, EngineRoleRequirement, FluidCircuitPart, CylinderRole, EngineSpec, EngineWear, ExhaustConnectorsSetup, ExhaustSoundSource, EngineCarburetor, EngineFuelFeed, EngineFuelInjection, EngineFuelPump, IEngineFuelSystem, EngineCombustion, VehicleFuelTank, IEnginePowerModifier, EngineSupercharger, EngineTurbo, EngineTurboBlowOff, EngineTurboWastegate, IEngineInduction, EngineLubrication, OilScrew, ParticlePivot, TrailerHitch, VehicleDoor, VehicleDoorDebugger, VehicleHeadMotion, VehicleSeat, RigTarget, RigLink, RigPoint, MotorcycleRig, EngineSteeringRack, SteeringRackScrewsReference, VehicleSteering, ShockAbsorberPartReference, ShockAbsorberValues, SpringValues, SetWheelUAPIValues, TireCompound, TireTracks, VehicleTire, WheelFollower
+Types: HeadlightPart, IDentOwner, PartWeight, VehicleGauge, GaugeMark, VehicleHeadlight, VehicleLights, VehiclePaint, VehiclePaintCanvas, VehiclePedal, VehiclePose, VehicleSprayStore, VehicleWindow, BrakeDiscTemperature, BrakePadsValues, VehicleBrakes, VehicleHandbrake, IVehicleNetworkState, VehicleCrash, VehicleCurbClimb, VehicleDatabase, VehicleMapPlacement, VehicleDefinition, VehicleManager, VehicleParts, VehicleSetup, VehicleSpawnPoint, VehicleStage, VehicleRoleRequirement, VehicleSpec, VehicleSystems, DifferentialReference, EngineDifferential, EngineClutch, EngineClutchDisc, EngineClutchPressurePlate, EngineGearbox, VehicleGearLever, VehicleGearShifter, VehicleShaftSpin, EngineAirCooling, EngineCooling, EngineOilCooler, EngineRadiator, IEngineCooler, EngineCoolingContext, EngineAlternator, EngineBattery, IVehicleStartCondition, VehicleIgnition, EngineCamshaft, EngineCore, EngineEffects, EngineFlywheel, EngineMath, EnginePowerUpgrade, EngineStage, EngineCoolingType, EngineLubricationType, FluidCircuitState, EngineRoleRequirement, FluidCircuitPart, CylinderRole, EngineSpec, EngineWear, ExhaustSoundSource, EngineCarburetor, EngineFuelFeed, EngineFuelInjection, EngineFuelPump, IEngineFuelSystem, EngineCombustion, VehicleFuelTank, IEnginePowerModifier, EngineSupercharger, EngineTurbo, EngineTurboBlowOff, EngineTurboWastegate, IEngineInduction, EngineLubrication, OilScrew, ParticlePivot, TrailerHitch, VehicleDoor, VehicleHeadMotion, VehicleSeat, RigTarget, RigLink, RigPoint, MotorcycleRig, EngineSteeringRack, SteeringRackScrewsReference, VehicleSteering, ShockAbsorberPartReference, ShockAbsorberValues, SpringValues, TireCompound, TireTracks, VehicleTire, WheelFollower
 
 ## HeadlightPart
 
 `Vehicles/Scripts/Body/HeadlightPart.cs`
 
 ```csharp
+// A headlight part: its light color and the emission it turns on.
 public class HeadlightPart : MonoBehaviour
 {
     public Color lightColor;
@@ -25,31 +26,6 @@ public class HeadlightPart : MonoBehaviour
     public void ToggleEmission(bool state);
     public void OnHeadlightMounted();
     public void OnHeadlightRemoved();
-}
-```
-
-## PaintUvAtlas
-
-`Vehicles/Scripts/Body/PaintUvAtlas.cs`
-
-```csharp
-// Makes a UV map just for the paint textures, in channel 3 of a copy of the mesh. The UVs of a model are made for its
-// own textures: stretched in places, past 1, or stacked. Here the triangles are grouped by the side they face and laid
-// flat from that side, so nothing stretches much and every part of the panel gets the same detail. Works on any model.
-public static class PaintUvAtlas
-{
-    public const int UvChannel = 3;
-
-    // The same model used by many vehicles is only worked out once. Several submeshes (materials) of one mesh share
-    // the map, each piece in its own place. Null: this mesh can't have one.
-    public static PaintUvAtlas.Layout Get(Mesh source, IList<int> submeshes);
-
-    public sealed class Layout
-    {
-        public Mesh mesh;
-        // How wide the whole texture is, in mesh units
-        public float side;
-    }
 }
 ```
 
@@ -76,6 +52,7 @@ public interface IDentOwner
 `Vehicles/Scripts/Body/PartWeight.cs`
 
 ```csharp
+// Adds a part's weight to the vehicle while it is mounted.
 public class PartWeight : MonoBehaviour
 {
     public float weight;
@@ -589,6 +566,7 @@ public class BrakeDiscTemperature : MonoBehaviour
 `Vehicles/Scripts/Brakes/BrakePadsValues.cs`
 
 ```csharp
+// Braking efficiency of a brake pad part.
 public class BrakePadsValues : MonoBehaviour
 {
     [Range(0f, 1f)]
@@ -667,36 +645,6 @@ public class VehicleHandbrake : MonoBehaviour, ISaveable, IPlayerInteractable, I
     public void NotInteract(MSLPPlayer player);
     public void ToggleFromNetwork();
     public void ApplyNetworkState(bool engaged);
-}
-```
-
-## SpeedBlur
-
-`Vehicles/Scripts/Camera/SpeedBlurFeature.cs`
-
-```csharp
-// Motion blur of the world outside at high speed, in the vehicle the player is in (driving or riding along). The vehicle
-// itself stays sharp: every pixel inside its box (from the depth) is left alone and kept out of the streaks, so the
-// cabin, the hood and the bike under the player never smear. The streaks come from how each pixel really moved on the
-// screen (URP's motion vectors), over a fixed shutter time, so they look the same at any frame rate: long at the edges
-// of the view, nothing in the middle when going straight. Post processing High and Ultra.
-public static class SpeedBlur
-{
-    // Graphics option (post processing High and Ultra)
-    public static bool Enabled { get; set; }
-    public static float Strength { get; }
-    // Seconds of motion the streaks show
-    public static float Shutter { get; }
-    public static VehicleManager Vehicle { get; private set; }
-    // Riding a bike: the wind in the eyes (no helmet yet)
-    public static bool OnBike { get; private set; }
-    // 0 to 1: how much of the wind effect shows (the darkened, smeared edges)
-    public static float Wind { get; }
-    // In the space of the vehicle's body
-    public static Bounds Box { get; }
-    public static Transform BoxSpace { get; }
-
-    public static void Tick();
 }
 ```
 
@@ -1073,25 +1021,6 @@ public class VehicleManager : MonoBehaviour
     public void SetEngineState(bool state, bool playStopEngineSound);
     // Neutral without clutch check (e.g. while cranking)
     public void ForceNeutral();
-}
-```
-
-## VehicleNetworkCollision
-
-`Vehicles/Scripts/Core/VehicleNetworkCollision.cs`
-
-```csharp
-// Car vs car online. A vehicle simulated on another machine is a kinematic copy here, moved by the network:
-// for the physics it has infinite mass, so hitting it was like hitting a wall and being hit by it was like being hit
-// by a train. Each machine only corrects its own simulated car: the hit is scaled to what two real masses would give.
-// The other car gets its own share on the machine that simulates it, where this car is the kinematic copy.
-//   impulse vs infinite mass = (1 + e) * m1 * v     impulse vs a real car = (1 + e) * m1 * m2 / (m1 + m2) * v
-// so the part to take back is m1 / (m1 + m2) of what the physics applied.
-[DisallowMultipleComponent]
-public class VehicleNetworkCollision : MonoBehaviour
-{
-    // On the GameObject of the vehicle's Rigidbody (where Unity sends the collisions)
-    public static void Attach(VehicleManager vehicle);
 }
 ```
 
@@ -1814,6 +1743,7 @@ public class VehicleSpawnPoint : MonoBehaviour
 `Vehicles/Scripts/Core/VehicleSpec.cs`
 
 ```csharp
+// What part of driving a requirement is for (drive, steer, brake).
 [Flags]
 public enum VehicleStage
 {
@@ -1823,6 +1753,7 @@ public enum VehicleStage
     Brake = 4  // The service brakes work (master cylinder, discs...). None listed = fixed brakes
 }
 
+// A part role the vehicle needs, how many, and for what.
 [Serializable]
 public struct VehicleRoleRequirement
 {
@@ -2005,6 +1936,7 @@ public class VehicleSystems : MonoBehaviour
 `Vehicles/Scripts/Drivetrain/Differential/DifferentialReference.cs`
 
 ```csharp
+// References between a differential and the wheels and drum brakes it drives.
 public class DifferentialReference : MonoBehaviour
 {
     public Transform rightDrumBrake;
@@ -2052,6 +1984,7 @@ public class EngineDifferential : MonoBehaviour
 `Vehicles/Scripts/Drivetrain/EngineClutch.cs`
 
 ```csharp
+// The clutch of the engine: how well it grips from the parts mounted.
 public class EngineClutch : MonoBehaviour
 {
     public VehicleManager vehicleManager;
@@ -2068,6 +2001,7 @@ public class EngineClutch : MonoBehaviour
 `Vehicles/Scripts/Drivetrain/EngineClutchDisc.cs`
 
 ```csharp
+// A clutch disc part: slip torque, temperature and grip by health.
 public class EngineClutchDisc : MonoBehaviour
 {
     public float damageMultipier;
@@ -2508,6 +2442,7 @@ public interface IEngineCooler
     void SetCoolingActive(bool active);
 }
 
+// Values used to compute engine cooling (speed airflow, RPM).
 public struct EngineCoolingContext
 {
     public VehicleSystems built;
@@ -2522,6 +2457,7 @@ public struct EngineCoolingContext
 `Vehicles/Scripts/Engine/Electrical/EngineAlternator.cs`
 
 ```csharp
+// The alternator part: charges the battery while the engine runs.
 public class EngineAlternator : MonoBehaviour
 {
     public float targetVoltage = 14.5f;
@@ -2538,6 +2474,7 @@ public class EngineAlternator : MonoBehaviour
 `Vehicles/Scripts/Engine/Electrical/EngineBattery.cs`
 
 ```csharp
+// The battery part: voltage, drain and whether it can crank the engine.
 public class EngineBattery : MonoBehaviour, ISaveable, IInteractable, IVehicleStartCondition, INetworkPartState
 {
     public float minVoltage = 9f;
@@ -2902,6 +2839,7 @@ public class EngineEffects : MonoBehaviour
 `Vehicles/Scripts/Engine/EngineFlywheel.cs`
 
 ```csharp
+// The flywheel part: engine inertia and losses.
 public class EngineFlywheel : MonoBehaviour
 {
     public float engineInertia = 0.25f;
@@ -2950,6 +2888,7 @@ public class EnginePowerUpgrade : MonoBehaviour, IEnginePowerModifier
 `Vehicles/Scripts/Engine/EngineSpec.cs`
 
 ```csharp
+// Whether an engine requirement is needed to crank, to run, or both.
 [Flags]
 public enum EngineStage
 {
@@ -2983,6 +2922,7 @@ public enum FluidCircuitState
     NoFlow = 3  // A 'stops flow' part is missing / broken: nothing moves the fluid
 }
 
+// A part role the engine needs, how many, and for what.
 [Serializable]
 public struct EngineRoleRequirement
 {
@@ -3022,6 +2962,7 @@ public struct FluidCircuitPart
     public int Amount { get; }
 }
 
+// A part role needed once per cylinder.
 [Serializable]
 public struct CylinderRole
 {
@@ -3284,22 +3225,12 @@ public class EngineWear : MonoBehaviour, IVehicleStartCondition
 }
 ```
 
-## ExhaustConnectorsSetup
-
-`Vehicles/Scripts/Engine/Exhaust/ExhaustConnectorsSetup.cs`
-
-```csharp
-// Fills the exhaust connections of the Valente parts, and checks that every inlet of the project has a matching outlet.
-public static class ExhaustConnectorsSetup
-{
-}
-```
-
 ## ExhaustSoundSource
 
 `Vehicles/Scripts/Engine/Exhaust/ExhaustSoundSource.cs`
 
 ```csharp
+// An exhaust part's sound: idle and running clips, bangs and crackles.
 public class ExhaustSoundSource : MonoBehaviour
 {
     public Transform runningSoundPosition;
@@ -3689,6 +3620,7 @@ public class EngineTurbo : MonoBehaviour, IEngineInduction
 `Vehicles/Scripts/Engine/Induction/EngineTurboBlowOff.cs`
 
 ```csharp
+// The turbo blow-off valve part, with its adjustable pressure.
 public class EngineTurboBlowOff : MonoBehaviour, ISaveable, IPlayerInteractable, INetworkPartState
 {
     [HideIf("isScrew")]
@@ -3719,6 +3651,7 @@ public class EngineTurboBlowOff : MonoBehaviour, ISaveable, IPlayerInteractable,
 `Vehicles/Scripts/Engine/Induction/EngineTurboWastegate.cs`
 
 ```csharp
+// The turbo wastegate part, with its adjustable pressure.
 public class EngineTurboWastegate : MonoBehaviour, ISaveable, IPlayerInteractable, INetworkPartState
 {
     [HideIf("isScrew")]
@@ -3832,6 +3765,7 @@ public class EngineLubrication : MonoBehaviour, ISaveable, IFluidStore
 `Vehicles/Scripts/Engine/Lubrication/OilScrew.cs`
 
 ```csharp
+// The oil drain plug: removing it empties the engine oil.
 public class OilScrew : MonoBehaviour
 {
     [SerializeField]
@@ -3926,16 +3860,6 @@ public class VehicleDoor : MonoBehaviour, ISaveable, IPlayerInteractable, IUsabl
     public bool CanReceiveNetworkInteraction(MSLPPlayer player);
     public void GetNetworkPose(out Vector3 localPosition, out Quaternion localRotation);
     public void ApplyNetworkState(Vector3 localPosition, Quaternion localRotation, bool networkIsOpen, bool networkIsLocked);
-}
-```
-
-## VehicleDoorDebugger
-
-`Vehicles/Scripts/Interaction/VehicleDoorDebugger.cs`
-
-```csharp
-public class VehicleDoorDebugger : MonoBehaviour
-{
 }
 ```
 
@@ -4080,6 +4004,7 @@ public class RigPoint : MonoBehaviour
 `Vehicles/Scripts/Specific/Mobilete/MotorcycleRig.cs`
 
 ```csharp
+// Visual rig of a motorcycle.
 public class MotorcycleRig : MonoBehaviour
 {
     public SkinnedMeshRenderer motorcycleRenderer;
@@ -4116,6 +4041,7 @@ public class EngineSteeringRack : MonoBehaviour
 `Vehicles/Scripts/Steering/SteeringRackScrewsReference.cs`
 
 ```csharp
+// The bolts that hold a steering rack.
 public class SteeringRackScrewsReference : MonoBehaviour
 {
     public PartBolt rightScrew;
@@ -4153,6 +4079,7 @@ public class VehicleSteering : MonoBehaviour
 `Vehicles/Scripts/Suspension/Shock Absorber/ShockAbsorberPartReference.cs`
 
 ```csharp
+// Visual references of a shock absorber part.
 public class ShockAbsorberPartReference : MonoBehaviour
 {
     public Renderer downRendererToPaint;  // Sincronizar down com o up qnd pintar
@@ -4166,6 +4093,7 @@ public class ShockAbsorberPartReference : MonoBehaviour
 `Vehicles/Scripts/Suspension/ShockAbsorberValues.cs`
 
 ```csharp
+// Spring and damper values of a shock absorber part.
 public class ShockAbsorberValues : MonoBehaviour
 {
     public float springMaxForce;
@@ -4183,20 +4111,6 @@ public class ShockAbsorberValues : MonoBehaviour
 public class SpringValues : MonoBehaviour
 {
     public float springMaxLength;
-}
-```
-
-## SetWheelUAPIValues
-
-`Vehicles/Scripts/Wheels/SetWheelUAPIValues.cs`
-
-```csharp
-public class SetWheelUAPIValues : MonoBehaviour
-{
-    public static SetWheelUAPIValues Instance { get; private set; }
-
-    public void SetShockAbsorberValue(global::NWH.Common.Vehicles.WheelUAPI wc, ShockAbsorberValues currentShockAbsorber);
-    public void SetSpringValue(global::NWH.Common.Vehicles.WheelUAPI wc, SpringValues currentSpring);
 }
 ```
 

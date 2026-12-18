@@ -10,196 +10,55 @@ third-party package that My Sleeper changed a lot, so it does not match NWH's pu
 the NWH components stay on the vehicle prefab but are set through `VehicleSetup` (see `api/vehicles-scripts.md`):
 prefer the game's vehicle scripts and only read NWH values from code when they have no equivalent there.
 
-Types: NWH.Common.AssetInfo.AssetInfo, NWH.Common.Cameras.CameraChanger, NWH.Common.Cameras.CameraInsideVehicle, NWH.Common.Cameras.CameraMouseDrag, NWH.Common.Cameras.VehicleCamera, NWH.Common.CoM.IMassAffector, NWH.Common.CoM.MassAffector, NWH.Common.CoM.VariableCenterOfMass, NWH.Common.FloatingOrigin.FloatingOrigin, NWH.Common.Input.InputManagerSceneInputProvider, NWH.Common.Input.InputProvider, NWH.Common.Input.InputSystemSceneInputProvider, NWH.Common.Input.InputUtils, NWH.Common.Input.MobileInputButton, NWH.Common.Input.MobileSceneInputProvider, NWH.Common.Input.SceneInputProviderBase, NWH.Common.SceneManagement.VehicleChanger, NWH.Common.Utility.AnimationCurveExtensions, NWH.Common.Utility.ArrayExtensions, NWH.Common.Utility.GameObjectExtensions, NWH.Common.Utility.GeomUtility, NWH.Common.MathUtility, NWH.Common.Utility.PIDController, NWH.Common.Utility.QuaternionExtensions, NWH.Common.Utility.UnitConverter, NWH.Common.Vehicles.FollowVehicleState, NWH.Common.Vehicles.FrictionPreset, NWH.Common.Vehicles.ShowInSettings, NWH.Common.Vehicles.ShowInTelemetry, NWH.Common.Vehicles.Vehicle, NWH.Common.Vehicles.VehicleReflectionProbe, NWH.Common.Vehicles.WheelColliderUAPI, NWH.Common.Vehicles.WheelUAPI, NWH.VehiclePhysics2.Input.ForceFeedbackSettings, NWH.VehiclePhysics2.Input.SteeringWheelInputProvider, NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizard, NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset, NWH.VehiclePhysics2.Tests.VehicleSetupWizardTest, NWH.VehiclePhysics2.Brakes, NWH.VehiclePhysics2.Damage.DamageHandler, NWH.VehiclePhysics2.Effects.Effect, NWH.VehiclePhysics2.Effects.EffectManager, NWH.VehiclePhysics2.Effects.ExhaustFlash, NWH.VehiclePhysics2.Effects.ExhaustSmoke, NWH.VehiclePhysics2.Effects.LightsMananger, NWH.VehiclePhysics2.Effects.LightSource, NWH.VehiclePhysics2.Effects.VehicleLight, NWH.VehiclePhysics2.Effects.SkidmarkDestroy, NWH.VehiclePhysics2.Effects.SkidmarkGenerator, NWH.VehiclePhysics2.Effects.SkidmarkManager, NWH.VehiclePhysics2.Effects.SkidmarkRect, NWH.VehiclePhysics2.Effects.SurfaceParticleManager, NWH.VehiclePhysics2.Effects.SurfaceParticleSystem, NWH.VehiclePhysics2.GroundDetection.GroundDetection, NWH.VehiclePhysics2.GroundDetection.GroundDetectionPreset, NWH.VehiclePhysics2.GroundDetection.SurfaceMap, NWH.VehiclePhysics2.GroundDetection.SurfacePreset, NWH.VehiclePhysics2.VehicleGUI.SteeringWheel, NWH.VehiclePhysics2.Input.InputManagerVehicleInputProvider, NWH.VehiclePhysics2.Input.InputSystemVehicleInputProvider, NWH.VehiclePhysics2.Input.MobileVehicleInputProvider, NWH.VehiclePhysics2.Input.VehicleInputHandler, NWH.VehiclePhysics2.Input.VehicleInputProviderBase, NWH.VehiclePhysics2.Input.VehicleInputStates, NWH.VehiclePhysics2.ManagerVehicleComponent, NWH.VehiclePhysics2.Modules.ModuleManager, NWH.VehiclePhysics2.Modules.ModuleWrapper, NWH.VehiclePhysics2.Modules.ABS.ABSModule, NWH.VehiclePhysics2.Modules.ABS.ABSModuleWrapper, NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModule, NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModuleWrapper, NWH.VehiclePhysics2.Modules.Aerodynamics.DownforcePoint, NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModule, NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModuleWrapper, NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModule, NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModuleWrapper, NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModule, NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModuleWrapper, NWH.VehiclePhysics2.Modules.ESC.ESCModule, NWH.VehiclePhysics2.Modules.ESC.ESCModuleWrapper, NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModule, NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModuleWrapper, NWH.VehiclePhysics2.Modules.Fuel.FuelModule, NWH.VehiclePhysics2.Modules.Fuel.FuelModuleWrapper, NWH.VehiclePhysics2.Modules.Metrics.MetricsModule, NWH.VehiclePhysics2.Modules.Metrics.MetricsModuleWrapper, NWH.VehiclePhysics2.Modules.ModuleTemplate.ModuleTemplate, NWH.VehiclePhysics2.Modules.ModuleTemplate.ModuleTemplateWrapper, NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModule, NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModuleWrapper, NWH.VehiclePhysics2.Modules.NOSModule, NWH.VehiclePhysics2.Modules.NOS.NOSModuleWrapper, NWH.VehiclePhysics2.Modules.NOS.NOSSoundComponent, NWH.VehiclePhysics2.Modules.Rigging.Bone, NWH.VehiclePhysics2.Modules.Rigging.RiggingModule, NWH.VehiclePhysics2.Modules.Rigging.RiggingModuleWrapper, NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModule, NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModuleWrapper, NWH.VehiclePhysics2.Modules.TCS.TCSModule, NWH.VehiclePhysics2.Modules.TCS.TCSModuleWrapper, NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModuleWrapper, NWH.VehiclePhysics2.Modules.Trailer.TrailerModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerModuleWrapper, NWH.VehiclePhysics2.Powertrain.ClutchComponent, NWH.VehiclePhysics2.Powertrain.DifferentialComponent, NWH.VehiclePhysics2.Powertrain.EngineComponent, NWH.VehiclePhysics2.Powertrain.Powertrain, NWH.VehiclePhysics2.Powertrain.PowertrainComponent, NWH.VehiclePhysics2.Powertrain.TransmissionComponent, NWH.VehiclePhysics2.Powertrain.TransmissionGearingProfile, NWH.VehiclePhysics2.Powertrain.WheelComponent, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroup, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroupSelector, NWH.VehiclePhysics2.Sound.SoundComponents.BlinkerComponent, NWH.VehiclePhysics2.Sound.SoundComponents.AirBrakeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.CrashComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineFanComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineRunningComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineStartStopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ExhaustPopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.GearChangeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.HornComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ReverseBeepComponent, NWH.VehiclePhysics2.Sound.SoundComponents.SoundComponent, NWH.VehiclePhysics2.Sound.SoundManager, NWH.VehiclePhysics2.Sound.SoundComponents.SuspensionBumpComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TransmissionWhineComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboFlutterComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboWhistleComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelSkidComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelTireNoiseComponent, NWH.VehiclePhysics2.LOD, NWH.VehiclePhysics2.StateDefinition, NWH.VehiclePhysics2.StateSettings, NWH.VehiclePhysics2.Steering, NWH.VehiclePhysics2.VehicleComponent, NWH.VehiclePhysics2.VehicleController, NWH.WheelController3D.CamberController, NWH.WheelController3D.Damper, NWH.WheelController3D.Friction, NWH.WheelController3D.GroundDetectionBase, NWH.WheelController3D.Spring, NWH.WheelController3D.StandardGroundDetection, NWH.WheelController3D.TyreWear, NWH.WheelController3D.Wheel, NWH.WheelController3D.WheelController, NWH.WheelController3D.WheelControllerManager, NWH.WheelController3D.WheelControllerUtility, NWH.WheelController3D.WheelHit
+Types: NWH.Common.CoM.IMassAffector, NWH.Common.CoM.MassAffector, NWH.Common.CoM.VariableCenterOfMass, NWH.Common.Input.InputProvider, NWH.Common.Utility.PIDController, NWH.Common.Utility.UnitConverter, NWH.Common.Vehicles.FrictionPreset, NWH.Common.Vehicles.Vehicle, NWH.Common.Vehicles.WheelColliderUAPI, NWH.Common.Vehicles.WheelUAPI, NWH.VehiclePhysics2.Input.ForceFeedbackSettings, NWH.VehiclePhysics2.Input.SteeringWheelInputProvider, NWH.VehiclePhysics2.Brakes, NWH.VehiclePhysics2.Damage.DamageHandler, NWH.VehiclePhysics2.Effects.Effect, NWH.VehiclePhysics2.Effects.EffectManager, NWH.VehiclePhysics2.Effects.ExhaustFlash, NWH.VehiclePhysics2.Effects.ExhaustSmoke, NWH.VehiclePhysics2.Effects.LightsMananger, NWH.VehiclePhysics2.Effects.LightSource, NWH.VehiclePhysics2.Effects.VehicleLight, NWH.VehiclePhysics2.Effects.SkidmarkGenerator, NWH.VehiclePhysics2.Effects.SkidmarkManager, NWH.VehiclePhysics2.Effects.SurfaceParticleManager, NWH.VehiclePhysics2.Effects.SurfaceParticleSystem, NWH.VehiclePhysics2.GroundDetection.GroundDetection, NWH.VehiclePhysics2.GroundDetection.GroundDetectionPreset, NWH.VehiclePhysics2.GroundDetection.SurfaceMap, NWH.VehiclePhysics2.GroundDetection.SurfacePreset, NWH.VehiclePhysics2.VehicleGUI.SteeringWheel, NWH.VehiclePhysics2.Input.VehicleInputHandler, NWH.VehiclePhysics2.Input.VehicleInputProviderBase, NWH.VehiclePhysics2.Input.VehicleInputStates, NWH.VehiclePhysics2.ManagerVehicleComponent, NWH.VehiclePhysics2.Modules.ABS.ABSModule, NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModule, NWH.VehiclePhysics2.Modules.Aerodynamics.DownforcePoint, NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModule, NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModule, NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModule, NWH.VehiclePhysics2.Modules.ESC.ESCModule, NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModule, NWH.VehiclePhysics2.Modules.Fuel.FuelModule, NWH.VehiclePhysics2.Modules.Metrics.MetricsModule, NWH.VehiclePhysics2.Modules.ModuleTemplate.ModuleTemplateWrapper, NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModule, NWH.VehiclePhysics2.Modules.NOSModule, NWH.VehiclePhysics2.Modules.NOS.NOSSoundComponent, NWH.VehiclePhysics2.Modules.Rigging.Bone, NWH.VehiclePhysics2.Modules.Rigging.RiggingModule, NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModule, NWH.VehiclePhysics2.Modules.TCS.TCSModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModule, NWH.VehiclePhysics2.Modules.Trailer.TrailerModule, NWH.VehiclePhysics2.Powertrain.ClutchComponent, NWH.VehiclePhysics2.Powertrain.DifferentialComponent, NWH.VehiclePhysics2.Powertrain.EngineComponent, NWH.VehiclePhysics2.Powertrain.Powertrain, NWH.VehiclePhysics2.Powertrain.PowertrainComponent, NWH.VehiclePhysics2.Powertrain.TransmissionComponent, NWH.VehiclePhysics2.Powertrain.TransmissionGearingProfile, NWH.VehiclePhysics2.Powertrain.WheelComponent, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroup, NWH.VehiclePhysics2.Powertrain.Wheel.WheelGroupSelector, NWH.VehiclePhysics2.Sound.SoundComponents.BlinkerComponent, NWH.VehiclePhysics2.Sound.SoundComponents.AirBrakeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.CrashComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineFanComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineRunningComponent, NWH.VehiclePhysics2.Sound.SoundComponents.EngineStartStopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ExhaustPopComponent, NWH.VehiclePhysics2.Sound.SoundComponents.GearChangeComponent, NWH.VehiclePhysics2.Sound.SoundComponents.HornComponent, NWH.VehiclePhysics2.Sound.SoundComponents.ReverseBeepComponent, NWH.VehiclePhysics2.Sound.SoundComponents.SoundComponent, NWH.VehiclePhysics2.Sound.SoundManager, NWH.VehiclePhysics2.Sound.SoundComponents.SuspensionBumpComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TransmissionWhineComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboFlutterComponent, NWH.VehiclePhysics2.Sound.SoundComponents.TurboWhistleComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelSkidComponent, NWH.VehiclePhysics2.Sound.SoundComponents.WheelTireNoiseComponent, NWH.VehiclePhysics2.StateDefinition, NWH.VehiclePhysics2.StateSettings, NWH.VehiclePhysics2.Steering, NWH.VehiclePhysics2.VehicleComponent, NWH.VehiclePhysics2.VehicleController, NWH.WheelController3D.CamberController, NWH.WheelController3D.Damper, NWH.WheelController3D.Friction, NWH.WheelController3D.GroundDetectionBase, NWH.WheelController3D.Spring, NWH.WheelController3D.StandardGroundDetection, NWH.WheelController3D.TyreWear, NWH.WheelController3D.Wheel, NWH.WheelController3D.WheelController, NWH.WheelController3D.WheelControllerManager, NWH.WheelController3D.WheelHit
 
-## NWH.Common.AssetInfo.AssetInfo
+## AssetInfo
 
 `Vehicles/NWH/Common/Scripts/AssetInfo/AssetInfo.cs`
 
 ```csharp
 namespace NWH.Common.AssetInfo
 {
-    // [CreateAssetMenu(fileName = "AssetInfo", menuName = "NWH/AssetInfo", order = 0)]
-    public class AssetInfo : ScriptableObject
-    {
-        public string assetName = "Asset";
-        public string version = "1.0";
-        public string upgradeNotesURL;
-        public string changelogURL;
-        public string quickStartURL;
-        public string documentationURL;
-        public string discordURL = "https://discord.gg/59CQGEJ";
-        public string forumURL;
-        public string emailURL = "mailto:arescec@gmail.com";
-        public string assetURL = "https://assetstore.unity.com/packages/tools/physics/nwh-vehicle-physics-2-166252";
-    }
 }
 ```
 
-## NWH.Common.Cameras.CameraChanger
+## CameraChanger
 
 `Vehicles/NWH/Common/Scripts/Camera/CameraChanger.cs`
 
 ```csharp
 namespace NWH.Common.Cameras
 {
-    //     Switches between the camera objects that are children to this object and contain camera tag,
-    //     in order they appear in the hierarchy or in order they are added to the vehicle cameras list.
-    public class CameraChanger : MonoBehaviour
-    {
-        //     If true vehicleCameras list will be filled through cameraTag.
-        [Tooltip("    If true vehicleCameras list will be filled through cameraTag.")]
-        public bool autoFindCameras = true;
-        //     Index of the camera from vehicle cameras list that will be active first.
-        [Tooltip("    Index of the camera from vehicle cameras list that will be active first.")]
-        public int currentCameraIndex;
-        //     List of cameras that the changer will cycle through. Leave empty if you want cameras to be automatically detected.
-        //     To be detected cameras need to have camera tag and be children of the object this script is attached to.
-        [global::UnityEngine.Serialization.FormerlySerializedAs("vehicleCameras")]
-        [Tooltip("List of cameras that the changer will cycle through. Leave empty if you want cameras to be automatically detected. To be detected cameras need to have camera tag and be children of the object this script is attached to.")]
-        public List<GameObject> cameras = new List<GameObject>();
-
-        //     Activates next camera in order the camera scripts are attached to the camera object.
-        public void NextCamera();
-        public void PreviousCamera();
-    }
 }
 ```
 
-## NWH.Common.Cameras.CameraInsideVehicle
+## CameraInsideVehicle
 
 `Vehicles/NWH/Common/Scripts/Camera/CameraInsideVehicle.cs`
 
 ```csharp
 namespace NWH.Common.Cameras
 {
-    //     Empty component that should be attached to the cameras that are inside the vehicle if interior sound change is to
-    //     be used.
-    public class CameraInsideVehicle : MonoBehaviour
-    {
-        //     Is the camera inside vehicle?
-        [Tooltip("    Is the camera inside vehicle?")]
-        public bool isInsideVehicle = true;
-    }
 }
 ```
 
-## NWH.Common.Cameras.CameraMouseDrag
+## CameraMouseDrag
 
 `Vehicles/NWH/Common/Scripts/Camera/CameraMouseDrag.cs`
 
 ```csharp
 namespace NWH.Common.Cameras
 {
-    //     Camera that can be dragged with the mouse.
-    public class CameraMouseDrag : global::NWH.Common.Cameras.VehicleCamera
-    {
-        // Camera POV type. First person camera will invert controls.
-        // Zoom is not available in 1st person.
-        [Tooltip("Camera POV type. First person camera will invert controls.\r\nZoom is not available in 1st person.")]
-        public global::NWH.Common.Cameras.CameraMouseDrag.POVType povType = global::NWH.Common.Cameras.CameraMouseDrag.POVType.ThirdPerson;
-        //     Can the camera be rotated by the user?
-        [Tooltip("    Can the camera be rotated by the user?")]
-        public bool allowRotation = true;
-        //     Can the camera be panned by the user?
-        [Tooltip("    Can the camera be panned by the user?")]
-        public bool allowPanning = true;
-        //     Distance from target at which camera will be positioned. Might vary depending on smoothing.
-        [Range(0f, 100f)]
-        [Tooltip("    Distance from target at which camera will be positioned. Might vary depending on smoothing.")]
-        public float distance = 5f;
-        //     If true the camera will rotate with the vehicle along the X and Y axis.
-        [global::UnityEngine.Serialization.FormerlySerializedAs("followTargetsRotation")]
-        [Tooltip("    If true the camera will rotate with the vehicle along the X and Y axis.")]
-        public bool followTargetPitchAndYaw = true;
-        //     If true the camera will rotate with the vehicle along the Z axis.
-        [Tooltip("    If true the camera will rotate with the vehicle along the Z axis.")]
-        public bool followTargetRoll;
-        //     Maximum distance that will be reached when zooming out.
-        [Range(0f, 100f)]
-        [Tooltip("    Maximum distance that will be reached when zooming out.")]
-        public float maxDistance = 13f;
-        //     Minimum distance that will be reached when zooming in.
-        [Range(0f, 100f)]
-        [Tooltip("    Minimum distance that will be reached when zooming in.")]
-        public float minDistance = 3f;
-        //     Sensitivity of the middle mouse button / wheel.
-        [Range(0f, 15f)]
-        [Tooltip("    Sensitivity of the middle mouse button / wheel.")]
-        public float zoomSensitivity = 1f;
-        //     Smoothing of the camera rotation.
-        [Range(0f, 1f)]
-        [Tooltip("    Smoothing of the camera rotation.")]
-        public float rotationSmoothing = 0.02f;
-        //     Maximum vertical angle the camera can achieve.
-        [Range(-90f, 90f)]
-        [Tooltip("    Maximum vertical angle the camera can achieve.")]
-        public float verticalMaxAngle = 80f;
-        //     Minimum vertical angle the camera can achieve.
-        [Range(-90f, 90f)]
-        [Tooltip("    Minimum vertical angle the camera can achieve.")]
-        public float verticalMinAngle = -40f;
-        //     Sensitivity of rotation input.
-        [Tooltip("    Sensitivity of rotation input.")]
-        public Vector2 rotationSensitivity = new Vector2(3f, 3f);
-        //     Sensitivity of panning input.
-        [Tooltip("    Sensitivity of panning input.")]
-        public Vector2 panningSensitivity = new Vector2(0.06f, 0.06f);
-        //     Initial rotation around the X axis (up/down)
-        [Tooltip("    Initial rotation around the X axis (up/down)")]
-        public float initXRotation;
-        //     Initial rotation around the Y axis (left/right)
-        [Tooltip("    Initial rotation around the Y axis (left/right)")]
-        public float initYRotation;
-        //     Look position offset from the target center.
-        [Tooltip("    Look position offset from the target center.")]
-        public Vector3 targetPositionOffset;
-        // Should camera movement on acceleration be used?
-        [Tooltip("Should camera movement on acceleration be used?")]
-        public bool useShake = true;
-        //     Maximum head movement from the initial position.
-        [Range(0f, 1f)]
-        [Tooltip("    Maximum head movement from the initial position.")]
-        public float shakeMaxOffset = 0.2f;
-        //     How much will the head move around for the given g-force.
-        [Range(0f, 1f)]
-        [Tooltip("    How much will the head move around for the given g-force.")]
-        public float shakeIntensity = 0.125f;
-        //     Smoothing of the head movement.
-        [Range(0f, 1f)]
-        [Tooltip("    Smoothing of the head movement.")]
-        public float shakeSmoothing = 0.3f;
-        //     Movement intensity per axis. Set to 0 to disable movement on that axis or negative to reverse it.
-        [Tooltip("    Movement intensity per axis. Set to 0 to disable movement on that axis or negative to reverse it.")]
-        public Vector3 shakeAxisIntensity = new Vector3(1f, 0.5f, 1f);
-
-        public void OnDrawGizmosSelected();
-        public float ClampAngle(float angle, float min, float max);
-
-        public enum POVType
-        {
-            FirstPerson = 0,
-            ThirdPerson = 1
-        }
-    }
 }
 ```
 
-## NWH.Common.Cameras.VehicleCamera
+## VehicleCamera
 
 `Vehicles/NWH/Common/Scripts/Camera/VehicleCamera.cs`
 
 ```csharp
 namespace NWH.Common.Cameras
 {
-    public class VehicleCamera : MonoBehaviour
-    {
-        //     Transform that this script is targeting. Can be left empty if head movement is not being used.
-        [Tooltip("Transform that this script is targeting. Can be left empty if head movement is not being used.")]
-        public Transform target;
-
-        public virtual void Awake();
-    }
 }
 ```
 
@@ -231,6 +90,7 @@ namespace NWH.Common.CoM
 ```csharp
 namespace NWH.Common.CoM
 {
+    // Adds its mass to the vehicle's center of mass calculation.
     public class MassAffector : MonoBehaviour, global::NWH.Common.CoM.IMassAffector
     {
         public float mass = 100f;
@@ -315,47 +175,23 @@ namespace NWH.Common.CoM
 }
 ```
 
-## NWH.Common.FloatingOrigin.FloatingOrigin
+## FloatingOrigin
 
 `Vehicles/NWH/Common/Scripts/FloatingOrigin/FloatingOrigin.cs`
 
 ```csharp
 namespace NWH.Common.FloatingOrigin
 {
-    //     Moves scene objects back to origin when the Camera.main is further than distanceThreshold from world origin
-    //     [0,0,0].
-    //     Works only on current scene.
-    public class FloatingOrigin : MonoBehaviour
-    {
-        public static global::NWH.Common.FloatingOrigin.FloatingOrigin Instance;
-        public float distanceThreshold = 500f;
-        public global::UnityEngine.Events.UnityEvent onBeforeJump = new global::UnityEngine.Events.UnityEvent();
-        public global::UnityEngine.Events.UnityEvent onAfterJump = new global::UnityEngine.Events.UnityEvent();
-
-        public Vector3 TotalOffset { get; }
-    }
 }
 ```
 
-## NWH.Common.Input.InputManagerSceneInputProvider
+## InputManagerSceneInputProvider
 
 `Vehicles/NWH/Common/Scripts/Input/InputManager/InputManagerSceneInputProvider.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    public class InputManagerSceneInputProvider : global::NWH.Common.Input.SceneInputProviderBase
-    {
-        public override bool ChangeCamera();
-        public override Vector2 CameraRotation();
-        public override Vector2 CameraPanning();
-        public override bool CameraRotationModifier();
-        public override bool CameraPanningModifier();
-        public override float CameraZoom();
-        public override bool ChangeVehicle();
-        public override Vector2 CharacterMovement();
-        public override bool ToggleGUI();
-    }
 }
 ```
 
@@ -397,332 +233,113 @@ namespace NWH.Common.Input
 }
 ```
 
-## NWH.Common.Input.InputSystemSceneInputProvider
+## InputSystemSceneInputProvider
 
 `Vehicles/NWH/Common/Scripts/Input/InputSystem/InputSystemSceneInputProvider.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    public class InputSystemSceneInputProvider : global::NWH.Common.Input.SceneInputProviderBase
-    {
-        public override void Awake();
-        public override bool ChangeCamera();
-        public override Vector2 CameraRotation();
-        public override Vector2 CameraPanning();
-        public override bool CameraRotationModifier();
-        public override bool CameraPanningModifier();
-        public override float CameraZoom();
-        public override bool ChangeVehicle();
-        public override Vector2 CharacterMovement();
-        public override bool ToggleGUI();
-    }
 }
 ```
 
-## NWH.Common.Input.InputUtils
+## InputUtils
 
 `Vehicles/NWH/Common/Scripts/Input/InputUtils.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    public class InputUtils
-    {
-        //     Tries to get the button value through input manager, if not falls back to hardcoded default value.
-        public static bool TryGetButton(string buttonName, KeyCode altKey, bool showWarning = true);
-        //     Tries to get the button value through input manager, if not falls back to hardcoded default value.
-        public static bool TryGetButtonDown(string buttonName, KeyCode altKey, bool showWarning = true);
-        //     Tries to get the axis value through input manager, if not returns 0.
-        public static float TryGetAxis(string axisName, bool showWarning = true);
-        //     Tries to get the axis value through input manager, if not returns 0.
-        public static float TryGetAxisRaw(string axisName, bool showWarning = true);
-    }
 }
 ```
 
-## NWH.Common.Input.MobileInputButton
+## MobileInputButton
 
 `Vehicles/NWH/Common/Scripts/Input/MobileInput/MobileInputButton.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    //     Adds clicked and pressed flags to the standard Unity UI Button.
-    public class MobileInputButton : global::UnityEngine.UI.Button
-    {
-        public bool hasBeenClicked;
-        public bool isPressed;
-
-        public override void OnPointerDown(global::UnityEngine.EventSystems.PointerEventData eventData);
-    }
 }
 ```
 
-## NWH.Common.Input.MobileSceneInputProvider
+## MobileSceneInputProvider
 
 `Vehicles/NWH/Common/Scripts/Input/MobileInput/MobileSceneInputProvider.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    //     Class for handling mobile user input via touch screen and sensors.
-    public class MobileSceneInputProvider : global::NWH.Common.Input.SceneInputProviderBase
-    {
-        public global::NWH.Common.Input.MobileInputButton changeCameraButton;
-        public global::NWH.Common.Input.MobileInputButton changeVehicleButton;
-
-        public override bool ChangeCamera();
-        public override bool ChangeVehicle();
-        public override Vector2 CharacterMovement();
-        public override bool ToggleGUI();
-        public override Vector2 CameraRotation();
-        public override Vector2 CameraPanning();
-        public override bool CameraRotationModifier();
-        public override bool CameraPanningModifier();
-        public override float CameraZoom();
-    }
 }
 ```
 
-## NWH.Common.Input.SceneInputProviderBase
+## SceneInputProviderBase
 
 `Vehicles/NWH/Common/Scripts/Input/SceneInputProviderBase.cs`
 
 ```csharp
 namespace NWH.Common.Input
 {
-    //     InputProvider for scene and camera related behavior.
-    public abstract class SceneInputProviderBase : global::NWH.Common.Input.InputProvider
-    {
-        //     If true a button press will be required to unlock camera rotation.
-        [Tooltip("    If true a button press will be required to unlock camera rotation.")]
-        public bool requireCameraRotationModifier;
-        //     If true a button press will be required to unlock camera panning.
-        [Tooltip("    If true a button press will be required to unlock camera panning.")]
-        public bool requireCameraPanningModifier;
-
-        protected SceneInputProviderBase();
-
-        // Common camera bindings
-        public virtual bool ChangeCamera();
-        public virtual Vector2 CameraRotation();
-        public virtual Vector2 CameraPanning();
-        public virtual bool CameraRotationModifier();
-        public virtual bool CameraPanningModifier();
-        public virtual float CameraZoom();
-        // Common scene bindings
-        public virtual bool ChangeVehicle();
-        public virtual Vector2 CharacterMovement();
-        public virtual bool ToggleGUI();
-    }
 }
 ```
 
-## NWH.Common.SceneManagement.VehicleChanger
+## VehicleChanger
 
 `Vehicles/NWH/Common/Scripts/Scene/VehicleChanger.cs`
 
 ```csharp
 namespace NWH.Common.SceneManagement
 {
-    public class VehicleChanger : MonoBehaviour
-    {
-        //     Index of the current vehicle in vehicles list.
-        [Tooltip("    Index of the current vehicle in vehicles list.")]
-        public int activeVehicleIndex;
-        //     Should the vehicles that the player is currently not using be put to sleep to improve performance?
-        [Tooltip("    Should the vehicles that the player is currently not using be put to sleep to improve performance?")]
-        public bool putOtherVehiclesToSleep = true;
-        //     List of all of the vehicles that can be selected and driven in the scene.
-        [Tooltip("List of all of the vehicles that can be selected and driven in the scene. If set to 0 script will try to auto-find all the vehicles in the scene with a tag define by VehiclesTag parameter.")]
-        public List<global::NWH.Common.Vehicles.Vehicle> vehicles = new List<global::NWH.Common.Vehicles.Vehicle>();
-        //     Is vehicle changing character based? When true changing vehicles will require getting close to them
-        //     to be able to enter, opposed to pressing a button to switch between vehicles.
-        [Tooltip("Is vehicle changing character based? When true changing vehicles will require getting close to them\r\nto be able to enter, opposed to pressing a button to switch between vehicles.")]
-        public bool characterBased;
-        //     Game object representing a character. Can also be another vehicle.
-        [Tooltip("    Game object representing a character. Can also be another vehicle.")]
-        public GameObject characterObject;
-        //     Maximum distance at which the character will be able to enter the vehicle.
-        [Range(0.2f, 3f)]
-        [Tooltip("    Maximum distance at which the character will be able to enter the vehicle.")]
-        public float enterDistance = 2f;
-        //     Tag of the object representing the point from which the enter distance will be measured. Useful if you want to
-        //     enable you character to enter only when near the door.
-        [Tooltip("Tag of the object representing the point from which the enter distance will be measured. Useful if you want to enable you character to enter only when near the door.")]
-        public string enterExitTag = "EnterExitPoint";
-        //     Maximum speed at which the character will be able to enter / exit the vehicle.
-        [Tooltip("    Maximum speed at which the character will be able to enter / exit the vehicle.")]
-        public float maxEnterExitVehicleSpeed = 2f;
-        // When the location is Near, the player can enter the vehicle.
-        [Tooltip("When the location is Near, the player can enter the vehicle.")]
-        public global::NWH.Common.SceneManagement.VehicleChanger.CharacterLocation location;
-        // Should the player start inside the vehicle?
-        [Tooltip("Should the player start inside the vehicle?")]
-        public bool startInVehicle;
-        public global::UnityEngine.Events.UnityEvent onVehicleChanged = new global::UnityEngine.Events.UnityEvent();
-        public global::UnityEngine.Events.UnityEvent onDeactivateAll = new global::UnityEngine.Events.UnityEvent();
-
-        public static global::NWH.Common.SceneManagement.VehicleChanger Instance { get; private set; }
-        public static global::NWH.Common.Vehicles.Vehicle ActiveVehicle { get; }
-
-        public void EnterVehicle(global::NWH.Common.Vehicles.Vehicle v);
-        public void ExitVehicle(global::NWH.Common.Vehicles.Vehicle v);
-        public void RegisterVehicle(global::NWH.Common.Vehicles.Vehicle v);
-        public void DeregisterVehicle(global::NWH.Common.Vehicles.Vehicle v);
-        //     Changes vehicle to requested vehicle.
-        // <param name="index">Index of a vehicle in Vehicles list.</param>
-        public void ChangeVehicle(int index);
-        //     Changes vehicle to a vehicle with the requested name if there is such a vehicle.
-        public void ChangeVehicle(global::NWH.Common.Vehicles.Vehicle ac);
-        //     Changes vehicle to a next vehicle on the Vehicles list.
-        public void NextVehicle();
-        public void PreviousVehicle();
-        public void DeactivateAllExceptActive();
-        public void DeactivateAllIncludingActive();
-
-        public enum CharacterLocation
-        {
-            OutOfRange = 0,
-            Near = 1,
-            Inside = 2
-        }
-    }
 }
 ```
 
-## NWH.Common.Utility.AnimationCurveExtensions
+## AnimationCurveExtensions
 
 `Vehicles/NWH/Common/Scripts/Utility/AnimationCurveExtensions.cs`
 
 ```csharp
 namespace NWH.Common.Utility
 {
-    public static class AnimationCurveExtensions
-    {
-        //     Smooths out scripting-generated AnimationCurve.
-        //     Runs only in editor.
-        public static AnimationCurve MakeSmooth(this AnimationCurve inCurve);
-        //     Generates array from an AnimationCurve.
-        public static float[] GenerateCurveArray(this AnimationCurve self, int resolution = 256);
-    }
 }
 ```
 
-## NWH.Common.Utility.ArrayExtensions
+## ArrayExtensions
 
 `Vehicles/NWH/Common/Scripts/Utility/ArrayExtensions.cs`
 
 ```csharp
 namespace NWH.Common.Utility
 {
-    public static class ArrayExtensions
-    {
-        public static void Fill<T>(this T[] destinationArray, params T[] value);
-    }
 }
 ```
 
-## NWH.Common.Utility.GameObjectExtensions
+## GameObjectExtensions
 
 `Vehicles/NWH/Common/Scripts/Utility/GameObjectExtensions.cs`
 
 ```csharp
 namespace NWH.Common.Utility
 {
-    public static class GameObjectExtensions
-    {
-        public static Bounds FindBoundsIncludeChildren(this GameObject gameObject);
-        // Equal to GetComponentInParent but with option to include inactive in search.
-        // <param name="transform"></param>
-        // <param name="includeInactive"></param>
-        // <typeparam name="T"></typeparam>
-        // <returns></returns>
-        public static T GetComponentInParent<T>(this Transform transform, bool includeInactive = true) where T : Component;
-        // Searches for a component in children and parents (and self).
-        // <param name="transform"></param>
-        // <param name="includeInactive"></param>
-        // <typeparam name="T"></typeparam>
-        // <returns></returns>
-        public static T GetComponentInParentsOrChildren<T>(this Transform transform, bool includeInactive = true) where T : Component;
-    }
 }
 ```
 
-## NWH.Common.Utility.GeomUtility
+## GeomUtility
 
 `Vehicles/NWH/Common/Scripts/Utility/GeomUtility.cs`
 
 ```csharp
 namespace NWH.Common.Utility
 {
-    public static class GeomUtility
-    {
-        public static bool NearEqual(this Vector3 a, Vector3 b, float threshold = 0.01f);
-        public static bool Equal(this Quaternion a, Quaternion b);
-        public static Vector3 RoundedMax(this Vector3 v);
-        public static Vector3 NearestPointOnLine(Vector3 linePnt, Vector3 lineDir, Vector3 pnt);
-        // Calculate the distance between
-        // point pt and the segment p1 --> p2.
-        public static float FindDistanceToSegment(Vector3 pt, Vector3 p1, Vector3 p2);
-        public static float SquareDistance(Vector3 a, Vector3 b);
-        public static Vector3 LinePlaneIntersection(Vector3 planePoint, Vector3 planeNormal, Vector3 linePoint, Vector3 lineDirection);
-        public static Vector3 FindChordLine(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float chordPercent);
-        public static Vector3 FindSpanLine(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float spanPercent);
-        public static float FindArea(Vector3 A, Vector3 B, Vector3 C, Vector3 D);
-        public static Vector3 FindCenter(Vector3 a, Vector3 b, Vector3 c, Vector3 d);
-        public static float DistanceAlongNormal(Vector3 a, Vector3 b, Vector3 normal);
-        public static bool PointInTriangle(Vector3 A, Vector3 B, Vector3 C, Vector3 P, float dotThreshold = 0.001f);
-        public static bool PointIsInsideRect(Vector2 point);
-        public static bool NearlyEqual(this float a, float b, double epsilon);
-        public static float AreaFromThreePoints(Vector3 p1, Vector3 p2, Vector3 p3);
-        public static float AreaFromFourPoints(Vector3 p1, Vector3 p2, Vector3 p3, Vector3 p4);
-        //     Calculates area of a single triangle from it's three points.
-        public static float TriArea(Vector3 p1, Vector3 p2, Vector3 p3);
-        //     Calculates area of a complete mesh.
-        public static float MeshArea(Mesh mesh);
-        //     Calculates area of a mesh as viewed from the direction vector.
-        public static float ProjectedMeshArea(Mesh mesh, Vector3 direction);
-        public static float RectArea(Vector3 p1, Vector3 p2, Vector3 p3, Vector3 p4);
-        //     Find mesh center by averaging. Returns local center.
-        public static Vector3 FindMeshCenter(Mesh mesh);
-        public static float TriArea(Vector3 p1, Vector3 p2, Vector3 p3, Vector3 view);
-        public static float SignedVolumeOfTriangle(Vector3 p1, Vector3 p2, Vector3 p3);
-        public static float VolumeOfMesh(Mesh mesh);
-        public static Vector3 TransformPointUnscaled(this Transform transform, Vector3 position);
-        public static Vector3 InverseTransformPointUnscaled(this Transform transform, Vector3 position);
-        public static void ChangeLayersRecursively(this Transform trans, string name);
-        public static void ChangeObjectColor(GameObject gameObject, Color color);
-        public static void ChangeObjectAlpha(GameObject gameObject, float alpha);
-        public static Vector3 Vector3Abs(Vector3 v);
-        public static Vector3 Vector3RoundToInt(Vector3 v);
-        public static Vector3 Vector3OneOver(Vector3 v);
-        public static float RoundToStep(float value, float step);
-        public static float RoundToStep(int value, int step);
-        public static Vector3 RotatePointAroundPivot(Vector3 point, Vector3 pivot, Vector3 angles);
-        public static Vector3 QuadLerp(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float u, float v);
-        public static Vector3 Vector3Lerp(Vector3 v1, Vector3 v2, float value);
-        public static float QuaternionMagnitude(Quaternion q);
-    }
 }
 ```
 
-## NWH.Common.MathUtility
+## MathUtility
 
 `Vehicles/NWH/Common/Scripts/Utility/MathUtility.cs`
 
 ```csharp
 namespace NWH.Common
 {
-    public static class MathUtility
-    {
-        // Clamps the input value 'x' to the specified range '[-range, range]' and returns the signed remainder if 'x' is outside the range.
-        // <param name="x">The float value to be clamped.</param>
-        // <param name="range">The float value defining the range limits (-range, range).</param>
-        // <returns>The clamped value of 'x' within the specified range and the signed remainder if 'x' is outside the range.</returns>
-        public static void ClampWithRemainder(ref float x, in float range, out float remainder);
-    }
 }
 ```
 
@@ -773,21 +390,13 @@ namespace NWH.Common.Utility
 }
 ```
 
-## NWH.Common.Utility.QuaternionExtensions
+## QuaternionExtensions
 
 `Vehicles/NWH/Common/Scripts/Utility/QuaternionExtensions.cs`
 
 ```csharp
 namespace NWH.Common.Utility
 {
-    public static class QuaternionExtensions
-    {
-        // Thanks to Maeslezo (https://answers.unity.com/questions/261270/lerping-a-quaternion-the-long-way-around.html) for providing this piece of code.
-        public static Quaternion Lerp(Quaternion p, Quaternion q, float t, bool shortWay);
-        public static Quaternion Slerp(Quaternion p, Quaternion q, float t, bool shortWay);
-        public static Quaternion ScalarMultiply(Quaternion input, float scalar);
-        public static Quaternion Add(Quaternion p, Quaternion q);
-    }
 }
 ```
 
@@ -798,6 +407,7 @@ namespace NWH.Common.Utility
 ```csharp
 namespace NWH.Common.Utility
 {
+    // Converts units: speed, fuel economy, RPM and lengths.
     public static class UnitConverter
     {
         public static float Inch_To_Meter(float inch);
@@ -834,17 +444,13 @@ namespace NWH.Common.Utility
 }
 ```
 
-## NWH.Common.Vehicles.FollowVehicleState
+## FollowVehicleState
 
 `Vehicles/NWH/Common/Scripts/Vehicle/FollowVehicleState.cs`
 
 ```csharp
 namespace NWH.Common.Vehicles
 {
-    //     Enables the object when vehicle is awake, disables it when vehicle is sleeping.
-    public class FollowVehicleState : MonoBehaviour
-    {
-    }
 }
 ```
 
@@ -880,40 +486,23 @@ namespace NWH.Common.Vehicles
 }
 ```
 
-## NWH.Common.Vehicles.ShowInSettings
+## ShowInSettings
 
 `Vehicles/NWH/Common/Scripts/Vehicle/ShowInSettings.cs`
 
 ```csharp
 namespace NWH.Common.Vehicles
 {
-    [AttributeUsage(AttributeTargets.Field)]
-    public class ShowInSettings : Attribute
-    {
-        public string name;
-        public float min;
-        public float max = 1f;
-        public float step = 0.1f;
-
-        public ShowInSettings(string name);
-        public ShowInSettings(float min, float max, float step = 0.1f);
-        public ShowInSettings(string name, float min, float max, float step = 0.1f);
-        public ShowInSettings();
-    }
 }
 ```
 
-## NWH.Common.Vehicles.ShowInTelemetry
+## ShowInTelemetry
 
 `Vehicles/NWH/Common/Scripts/Vehicle/ShowInTelemetry.cs`
 
 ```csharp
 namespace NWH.Common.Vehicles
 {
-    [AttributeUsage(AttributeTargets.All)]
-    public class ShowInTelemetry : Attribute
-    {
-    }
 }
 ```
 
@@ -993,28 +582,13 @@ namespace NWH.Common.Vehicles
 }
 ```
 
-## NWH.Common.Vehicles.VehicleReflectionProbe
+## VehicleReflectionProbe
 
 `Vehicles/NWH/Common/Scripts/Vehicle/VehicleReflectionProbe.cs`
 
 ```csharp
 namespace NWH.Common.Vehicles
 {
-    //     Manages reflection probe for the vehicle and switches between probe types as needed.
-    [RequireComponent(typeof(ReflectionProbe))]
-    public class VehicleReflectionProbe : MonoBehaviour
-    {
-        public global::NWH.Common.Vehicles.VehicleReflectionProbe.ProbeType awakeProbeType = global::NWH.Common.Vehicles.VehicleReflectionProbe.ProbeType.Realtime;
-        public global::NWH.Common.Vehicles.VehicleReflectionProbe.ProbeType asleepProbeType;
-        public bool bakeOnStart = true;
-        public bool bakeOnSleep = true;
-
-        public enum ProbeType
-        {
-            Baked = 0,
-            Realtime = 1
-        }
-    }
 }
 ```
 
@@ -1025,6 +599,7 @@ namespace NWH.Common.Vehicles
 ```csharp
 namespace NWH.Common.Vehicles
 {
+    // Wheel API on top of Unity's WheelCollider.
     [RequireComponent(typeof(WheelCollider))]
     public class WheelColliderUAPI : global::NWH.Common.Vehicles.WheelUAPI
     {
@@ -1095,6 +670,7 @@ namespace NWH.Common.Vehicles
 ```csharp
 namespace NWH.Common.Vehicles
 {
+    // Common API of the wheels: torque, brakes, steering, RPM and grip.
     public abstract class WheelUAPI : MonoBehaviour
     {
         public bool CanSteerAngle;
@@ -1518,131 +1094,33 @@ namespace NWH.VehiclePhysics2.Input
 }
 ```
 
-## NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizard
+## VehicleSetupWizard
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/SetupWizard/VehicleSetupWizard.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.SetupWizard
 {
-    //     Script used to set up vehicle from a model.
-    //     Can be used through editor or called at run-time.
-    //     Requires model with separate wheels and Unity-correct scale, rotation and pivots.
-    public class VehicleSetupWizard : MonoBehaviour
-    {
-        public const float INIT_SPRING_LENGTH = 0.2f;
-        //     Should a default vehicle camera and camera changer be added?
-        [Tooltip("    Should a default vehicle camera and camera changer be added?")]
-        public bool addCamera = true;
-        public global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizard.WheelControllerType wheelControllerType;
-        //     Should character enter/exit points be added?
-        [Tooltip("    Should character enter/exit points be added?")]
-        public bool addCharacterEnterExitPoints = true;
-        //     Wheel GameObjects in order: front-left, front-right, rear-left, rear-right, etc.
-        [Tooltip("    Wheel GameObjects in order: front-left, front-right, rear-left, rear-right, etc.")]
-        public List<GameObject> wheelGameObjects = new List<GameObject>();
-        public bool removeWizardOnComplete = true;
-        public global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset preset;
-
-        //     Sets up a vehicle from scratch. Requires only a model with proper scale, rotation and pivots.
-        //     To adjust the settings to a certain preset, use RunConfiguration afterwards.
-        // <param name="targetGO">Root GameObject of the vehicle.</param>
-        // <param name="wheelGOs">Wheel GameObjects in order: front-left, front-right, rear-left, rear-right, etc.</param>
-        //     GameObject to which the body MeshCollider will be added. Leave null if it has already been set up.
-        //     It is not recommended to run the setup without any colliders being previously present as this will void inertia and
-        //     center of mass
-        //     calculations during the setup.
-        // <param name="addCollider">Should MeshCollider be added to bodyMeshGO?</param>
-        // <param name="addCamera">Should a default vehicle camera and camera changer be added?</param>
-        // <param name="addCharacterEnterExitPoints">Should character enter/exit points be added?</param>
-        // <returns>Returns newly created VehicleController if setup is successful or null if not.</returns>
-        [Obsolete]
-        public static global::NWH.VehiclePhysics2.VehicleController RunSetup(GameObject targetGO, List<GameObject> wheelGOs, global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizard.WheelControllerType wheelControllerType, bool addCamera = true, bool addCharacterEnterExitPoints = true);
-        // Configures vehicle to the given VehicleSetupWizardSettings.
-        // <param name="targetVC">Vehicle to configure.</param>
-        // <param name="preset">Settings with which to configure the vehicle.</param>
-        public static void RunConfiguration(global::NWH.VehiclePhysics2.VehicleController targetVC, global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset preset);
-
-        public enum WheelControllerType
-        {
-            WheelController3D = 0,
-            UnityWheelCollider = 1
-        }
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset
+## VehicleSetupWizardPreset
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/SetupWizard/VehicleSetupWizardPreset.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.SetupWizard
 {
-    //     A ScriptableObject representing a set of SurfaceMaps. Usually one per scene or project.
-    // [CreateAssetMenu(fileName = "NWH Vehicle Physics 2", menuName = "NWH/Vehicle Physics 2/Vehicle Setup Wizard Preset", order = 1)]
-    [Serializable]
-    public class VehicleSetupWizardPreset : ScriptableObject
-    {
-        // General
-        [Tooltip("General")]
-        public global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset.VehicleType vehicleType;
-        // Physical properties
-        [Tooltip("Physical properties")]
-        public float mass = 1500f;
-        public float width = 1.8f;
-        public float length = 4.5f;
-        public float height = 1.4f;
-        // Engine
-        [Range(10f, 600f)]
-        [Tooltip("Engine")]
-        public float enginePower = 110f;
-        public float engineMaxRPM = 6000f;
-        // Transmission
-        [Tooltip("Transmission")]
-        public float transmissionGearing = 1f;
-        // Drivetrain
-        [Tooltip("Drivetrain")]
-        public global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset.DrivetrainConfiguration drivetrainConfiguration = global::NWH.VehiclePhysics2.SetupWizard.VehicleSetupWizardPreset.DrivetrainConfiguration.RWD;
-        // Suspension
-        [global::UnityEngine.Serialization.FormerlySerializedAs("suspensionTravel")]
-        public float suspensionTravelCoeff = 1f;
-        [global::UnityEngine.Serialization.FormerlySerializedAs("suspensionStiffness")]
-        public float suspensionStiffnessCoeff = 1f;
-
-        public enum VehicleType
-        {
-            Car = 0,
-            SportsCar = 1,
-            OffRoad = 2,
-            MonsterTruck = 3,
-            SemiTruck = 4,
-            Trailer = 5,
-            Motorcycle = 6
-        }
-
-        public enum DrivetrainConfiguration
-        {
-            FWD = 0,
-            AWD = 1,
-            RWD = 2
-        }
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.Tests.VehicleSetupWizardTest
+## VehicleSetupWizardTest
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/SetupWizard/VehicleSetupWizardTest.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Tests
 {
-    //     Runs VehicleSetupWizard on StartEngine.
-    [Obsolete]
-    public class VehicleSetupWizardTest : MonoBehaviour
-    {
-    }
 }
 ```
 
@@ -1848,6 +1326,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // The vehicle's visual effects: exhaust flash and smoke, lights, skidmarks and surface particles.
     [Serializable]
     public class EffectManager : global::NWH.VehiclePhysics2.ManagerVehicleComponent
     {
@@ -1871,6 +1350,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // Flames from the exhaust on rev limiter and gear shifts.
     [Serializable]
     public class ExhaustFlash : global::NWH.VehiclePhysics2.Effects.Effect
     {
@@ -1906,6 +1386,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // Exhaust smoke, thicker when the engine works hard.
     [Serializable]
     public class ExhaustSmoke : global::NWH.VehiclePhysics2.Effects.Effect
     {
@@ -1943,6 +1424,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // The vehicle's lights: low and high beams, brake, reverse, tail lights and blinkers.
     [Serializable]
     public class LightsMananger : global::NWH.VehiclePhysics2.Effects.Effect
     {
@@ -2071,33 +1553,13 @@ namespace NWH.VehiclePhysics2.Effects
 }
 ```
 
-## NWH.VehiclePhysics2.Effects.SkidmarkDestroy
+## SkidmarkDestroy
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Effects/Skidmarks/SkidmarkDestroy.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
-    //     Destroys skidmark object when distance to the vehicle becomes greater then distance threshold.
-    [RequireComponent(typeof(MeshRenderer))]
-    public class SkidmarkDestroy : MonoBehaviour
-    {
-        //     Distance at which the GameObject will be destroyed.
-        [Tooltip("    Distance at which the GameObject will be destroyed.")]
-        public float distanceThreshold = 100f;
-        // Time after which the GameObject will be destroyed.
-        [Tooltip("Time after which the GameObject will be destroyed.")]
-        public float timeThreshold = 20f;
-        // True if the skidmark is still the currently active skidmark
-        [Tooltip("True if the skidmark is still the currently active skidmark")]
-        public bool skidmarkIsBeingUsed;
-        //     Transform to which the object belongs to.
-        [Tooltip("    Transform to which the object belongs to.")]
-        public Transform targetTransform;
-        // Set to true to trigger the fade out and destroy even with the next check.
-        [Tooltip("Set to true to trigger the fade out and destroy even with the next check.")]
-        public bool destroyFlag;
-    }
 }
 ```
 
@@ -2127,6 +1589,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // Draws tire marks on the ground.
     [Serializable]
     public class SkidmarkManager : global::NWH.VehiclePhysics2.Effects.Effect
     {
@@ -2184,25 +1647,13 @@ namespace NWH.VehiclePhysics2.Effects
 }
 ```
 
-## NWH.VehiclePhysics2.Effects.SkidmarkRect
+## SkidmarkRect
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Effects/Skidmarks/SkidmarkRect.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
-    //     One section (rectangle) of the skidmark.
-    [Serializable]
-    public struct SkidmarkRect
-    {
-        public Vector3 normal;
-        public Vector3 position;
-        public Vector3 forwardDirection;
-        public Vector3 rightDirection;
-        public float intensity;
-        public Color color;
-        public int surfaceMapIndex;
-    }
 }
 ```
 
@@ -2213,6 +1664,7 @@ namespace NWH.VehiclePhysics2.Effects
 ```csharp
 namespace NWH.VehiclePhysics2.Effects
 {
+    // Dust and particles thrown by the wheels on each surface.
     [Serializable]
     public class SurfaceParticleManager : global::NWH.VehiclePhysics2.Effects.Effect
     {
@@ -2550,183 +2002,33 @@ namespace NWH.VehiclePhysics2.VehicleGUI
 }
 ```
 
-## NWH.VehiclePhysics2.Input.InputManagerVehicleInputProvider
+## InputManagerVehicleInputProvider
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Input/InputProviders/InputManager/InputManagerVehicleInputProvider.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Input
 {
-    //     Class for handling desktop user input via mouse and keyboard through InputManager.
-    public class InputManagerVehicleInputProvider : global::NWH.VehiclePhysics2.Input.VehicleInputProviderBase
-    {
-        //     Should mouse be used for input?
-        [Tooltip("    Should mouse be used for input?")]
-        public bool mouseInput;
-        //     Names of input bindings for each individual gears. If you need to add more gears modify this and the corresponding
-        //     iterator in the
-        //     ShiftInto() function.
-        [Tooltip("Names of input bindings for each individual gears. If you need to add more gears modify this and the corresponding\r\niterator in the\r\nShiftInto() function.")]
-        [NonSerialized]
-        public string[] shiftInputNames = new string[] { "ShiftIntoR1", "ShiftInto0", "ShiftInto1", "ShiftInto2", "ShiftInto3", "ShiftInto4", "ShiftInto5", "ShiftInto6", "ShiftInto7", "ShiftInto8", "ShiftInto9" };
-
-        // *** VEHICLE BINDINGS ***
-        public override float Steering();
-        public override float Throttle();
-        public override float Brakes();
-        public override float Clutch();
-        public override float Handbrake();
-        public override bool EngineStartStop();
-        public override bool ExtraLights();
-        public override bool HighBeamLights();
-        public override bool HazardLights();
-        public override bool Horn();
-        public override bool LeftBlinker();
-        public override bool LowBeamLights();
-        public override bool RightBlinker();
-        public override bool ShiftDown();
-        //     Used for H-shifters and direct shifting into gear on non-sequential gearboxes.
-        public override int ShiftInto();
-        public override bool ShiftUp();
-        public override bool TrailerAttachDetach();
-        public override bool FlipOver();
-        public override bool Boost();
-        public override bool CruiseControl();
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.Input.InputSystemVehicleInputProvider
+## InputSystemVehicleInputProvider
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Input/InputProviders/InputSystem/InputSystemVehicleInputProvider.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Input
 {
-    //     Class for handling input through new InputSystem
-    public class InputSystemVehicleInputProvider : global::NWH.VehiclePhysics2.Input.VehicleInputProviderBase
-    {
-        //     Should mouse be used for input?
-        [Tooltip("    Should mouse be used for input?")]
-        public bool mouseInput;
-
-        public void Awake();
-        public void Update();
-        public void OnEnable();
-        public void OnDisable();
-        public override float Throttle();
-        public override float Brakes();
-        public override float Steering();
-        public override float Clutch();
-        public override float Handbrake();
-        public override bool EngineStartStop();
-        public override bool ExtraLights();
-        public override bool HighBeamLights();
-        public override bool HazardLights();
-        public override bool Horn();
-        public override bool LeftBlinker();
-        public override bool LowBeamLights();
-        public override bool RightBlinker();
-        public override bool ShiftDown();
-        public override bool ShiftUp();
-        public override void OnDestroy();
-        //     Used for H-shifters and direct shifting into gear on non-sequential gearboxes.
-        public override int ShiftInto();
-        public override bool TrailerAttachDetach();
-        public override bool FlipOver();
-        public override bool Boost();
-        public override bool CruiseControl();
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.Input.MobileVehicleInputProvider
+## MobileVehicleInputProvider
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Input/InputProviders/MobileInput/MobileVehicleInputProvider.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Input
 {
-    //     Class for handling mobile user input via touch screen and sensors.
-    [RequireComponent(typeof(global::NWH.Common.Input.MobileSceneInputProvider))]
-    public class MobileVehicleInputProvider : global::NWH.VehiclePhysics2.Input.VehicleInputProviderBase
-    {
-        public global::NWH.Common.Input.MobileInputButton boostButton;
-        public global::NWH.Common.Input.MobileInputButton brakeButton;
-        public global::NWH.Common.Input.MobileInputButton cruiseControlButton;
-        public global::NWH.Common.Input.MobileInputButton engineStartStopButton;
-        public global::NWH.Common.Input.MobileInputButton extraLightsButton;
-        public global::NWH.Common.Input.MobileInputButton flipOverButton;
-        public global::NWH.Common.Input.MobileInputButton handbrakeButton;
-        public global::NWH.Common.Input.MobileInputButton hazardLightsButton;
-        public global::NWH.Common.Input.MobileInputButton highBeamLightsButton;
-        public global::NWH.Common.Input.MobileInputButton hornButton;
-        public global::NWH.Common.Input.MobileInputButton leftBlinkerButton;
-        public global::NWH.Common.Input.MobileInputButton lowBeamLightsButton;
-        public global::NWH.Common.Input.MobileInputButton rightBlinkerButton;
-        public global::NWH.Common.Input.MobileInputButton shiftDownButton;
-        public global::NWH.Common.Input.MobileInputButton shiftUpButton;
-        public global::NWH.Common.Input.MobileInputButton steerLeftButton;
-        public global::NWH.Common.Input.MobileInputButton steerRightButton;
-        public global::NWH.Common.Input.MobileInputButton throttleButton;
-        //     Active steer devices.
-        [global::UnityEngine.Serialization.FormerlySerializedAs("horizontalInputType")]
-        [Tooltip("    Active steer devices.")]
-        public global::NWH.VehiclePhysics2.Input.MobileVehicleInputProvider.HorizontalAxisType steeringInputType = global::NWH.VehiclePhysics2.Input.MobileVehicleInputProvider.HorizontalAxisType.SteeringWheel;
-        //     Steering wheel script. Optional and not needed if SteeringWheel option is not used.
-        [Tooltip("    Steering wheel script. Optional and not needed if SteeringWheel option is not used.")]
-        public global::NWH.VehiclePhysics2.VehicleGUI.SteeringWheel steeringWheel;
-        //     Higher value will result in higher steer angle for same tilt.
-        [Tooltip("    Higher value will result in higher steer angle for same tilt.")]
-        public float tiltSensitivity = 1.5f;
-        public global::NWH.Common.Input.MobileInputButton trailerAttachDetachButton;
-        //     Active steer devices.
-        [Tooltip("    Active steer devices.")]
-        public global::NWH.VehiclePhysics2.Input.MobileVehicleInputProvider.VerticalAxisType verticalInputType = global::NWH.VehiclePhysics2.Input.MobileVehicleInputProvider.VerticalAxisType.Button;
-
-        public override void Awake();
-        public override bool EngineStartStop();
-        public override float Clutch();
-        public override bool ExtraLights();
-        public override bool HighBeamLights();
-        public override float Handbrake();
-        public override bool HazardLights();
-        public override float Steering();
-        public override bool Horn();
-        public override bool LeftBlinker();
-        public override bool LowBeamLights();
-        public override bool RightBlinker();
-        public override bool ShiftDown();
-        public override int ShiftInto();
-        public override bool ShiftUp();
-        public override bool TrailerAttachDetach();
-        public override float Throttle();
-        public override float Brakes();
-        public override bool FlipOver();
-        public override bool Boost();
-        public override bool CruiseControl();
-
-        //     Steer input device.
-        //     Accelerometer - uses sensors to get horizontal axis.
-        //     Steering Wheel - uses SteeringWheel script and steering wheel on-screen graphic that can be rotated by dragging.
-        //     Button - uses button to get horizontal axis.
-        public enum HorizontalAxisType
-        {
-            None = 0,
-            Accelerometer = 1,
-            SteeringWheel = 2,
-            Button = 3,
-            Screen = 4
-        }
-
-        public enum VerticalAxisType
-        {
-            None = 0,
-            Accelerometer = 1,
-            Button = 2,
-            Screen = 3
-        }
-    }
 }
 ```
 
@@ -2914,6 +2216,7 @@ namespace NWH.VehiclePhysics2.Input
 ```csharp
 namespace NWH.VehiclePhysics2
 {
+    // Base of the vehicle parts that manage a group of components.
     public abstract class ManagerVehicleComponent : global::NWH.VehiclePhysics2.VehicleComponent
     {
         [NonSerialized]
@@ -2939,45 +2242,23 @@ namespace NWH.VehiclePhysics2
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ModuleManager
+## ModuleManager
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/ModuleManager/ModuleManager.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules
 {
-    [Serializable]
-    public class ModuleManager : global::NWH.VehiclePhysics2.ManagerVehicleComponent
-    {
-        protected override void FillComponentList();
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ModuleWrapper
+## ModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/ModuleManager/ModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules
 {
-    //     Wrapper around modules.
-    //     Unity does not support polymorphic serializations (not counting the SerializeReference which in 2019.3 is not
-    //     production ready) so
-    //     the workaround is to wrap each module type in a MonoBehaviour wrapper.
-    [RequireComponent(typeof(global::NWH.VehiclePhysics2.VehicleController))]
-    [Serializable]
-    public abstract class ModuleWrapper : MonoBehaviour
-    {
-        protected ModuleWrapper();
-
-        //     Returns wrapper's module.
-        // <returns></returns>
-        public abstract global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        //     Sets wrapper's module.
-        // <param name="vehicleComponent"></param>
-        public abstract void SetModule(global::NWH.VehiclePhysics2.VehicleComponent vehicleComponent);
-    }
 }
 ```
 
@@ -3014,22 +2295,13 @@ namespace NWH.VehiclePhysics2.Modules.ABS
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ABS.ABSModuleWrapper
+## ABSModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/ABS/ABSModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.ABS
 {
-    //     MonoBehaviour wrapper for ABS module.
-    [Serializable]
-    public class ABSModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.ABS.ABSModule module = new global::NWH.VehiclePhysics2.Modules.ABS.ABSModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3089,22 +2361,13 @@ namespace NWH.VehiclePhysics2.Modules.Aerodynamics
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModuleWrapper
+## AerodynamicsModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Aerodynamics/AerodynamicsModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Aerodynamics
 {
-    //     MonoBehaviour wrapper for Aerodynamics module.
-    [Serializable]
-    public class AerodynamicsModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModule module = new global::NWH.VehiclePhysics2.Modules.Aerodynamics.AerodynamicsModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3158,22 +2421,13 @@ namespace NWH.VehiclePhysics2.Modules.AirSteer
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModuleWrapper
+## AirSteerModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/AirSteer/AirSteerModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.AirSteer
 {
-    //     MonoBehaviour wrapper for example module.
-    [Serializable]
-    public class AirSteerModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModule module = new global::NWH.VehiclePhysics2.Modules.AirSteer.AirSteerModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3214,22 +2468,13 @@ namespace NWH.VehiclePhysics2.Modules.ArcadeModule
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModuleWrapper
+## ArcadeModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Arcade/Scripts/ArcadeModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.ArcadeModule
 {
-    //     MonoBehaviour wrapper for example module.
-    [Serializable]
-    public class ArcadeModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModule module = new global::NWH.VehiclePhysics2.Modules.ArcadeModule.ArcadeModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3277,22 +2522,13 @@ namespace NWH.VehiclePhysics2.Modules.CruiseControl
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModuleWrapper
+## CruiseControlModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/CruiseControl/CruiseControlModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.CruiseControl
 {
-    //     MonoBehaviour wrapper for CruiseControl module.
-    [Serializable]
-    public class CruiseControlModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModule module = new global::NWH.VehiclePhysics2.Modules.CruiseControl.CruiseControlModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3323,22 +2559,13 @@ namespace NWH.VehiclePhysics2.Modules.ESC
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ESC.ESCModuleWrapper
+## ESCModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/ESC/ESCModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.ESC
 {
-    //     MonoBehaviour wrapper for Electronic Stability Control (ESC) module.
-    [Serializable]
-    public class ESCModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.ESC.ESCModule module = new global::NWH.VehiclePhysics2.Modules.ESC.ESCModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3393,22 +2620,13 @@ namespace NWH.VehiclePhysics2.Modules.FlipOver
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModuleWrapper
+## FlipOverModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/FlipOver/FlipOverModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.FlipOver
 {
-    //     MonoBehaviour wrapper for FlipOver module.
-    [Serializable]
-    public class FlipOverModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModule module = new global::NWH.VehiclePhysics2.Modules.FlipOver.FlipOverModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3467,22 +2685,13 @@ namespace NWH.VehiclePhysics2.Modules.Fuel
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Fuel.FuelModuleWrapper
+## FuelModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Fuel/FuelModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Fuel
 {
-    //     MonoBehaviour wrapper for Fuel module.
-    [Serializable]
-    public class FuelModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Fuel.FuelModule module = new global::NWH.VehiclePhysics2.Modules.Fuel.FuelModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3521,48 +2730,23 @@ namespace NWH.VehiclePhysics2.Modules.Metrics
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Metrics.MetricsModuleWrapper
+## MetricsModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Metrics/MetricsModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Metrics
 {
-    //     MonoBehaviour wrapper for Metrics module.
-    [Serializable]
-    public class MetricsModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Metrics.MetricsModule module = new global::NWH.VehiclePhysics2.Modules.Metrics.MetricsModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.ModuleTemplate.ModuleTemplate
+## ModuleTemplate
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/ModuleTemplate/ModuleTemplate.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.ModuleTemplate
 {
-    //     Empty module example / template.
-    [Serializable]
-    public class ModuleTemplate : global::NWH.VehiclePhysics2.VehicleComponent
-    {
-        //     Example float field.
-        [Range(0f, 1f)]
-        [Tooltip("    Example float field.")]
-        public float floatExample;
-        //     Example list field.
-        [Tooltip("    Example list field.")]
-        public List<int> listExample = new List<int>();
-
-        protected override void VC_Initialize();
-        public override void VC_Update();
-        public override void VC_FixedUpdate();
-    }
 }
 ```
 
@@ -3651,22 +2835,13 @@ namespace NWH.VehiclePhysics2.Modules.MotorcycleModule
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModuleWrapper
+## MotorcycleModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Motorcycle/Scripts/MotorcycleModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.MotorcycleModule
 {
-    //     MonoBehaviour wrapper for example module.
-    [Serializable]
-    public class MotorcycleModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModule module = new global::NWH.VehiclePhysics2.Modules.MotorcycleModule.MotorcycleModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3723,22 +2898,13 @@ namespace NWH.VehiclePhysics2.Modules
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.NOS.NOSModuleWrapper
+## NOSModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/NOS/NOSModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.NOS
 {
-    //     MonoBehaviour wrapper for NOS module.
-    [Serializable]
-    public class NOSModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.NOSModule module = new global::NWH.VehiclePhysics2.Modules.NOSModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3774,6 +2940,7 @@ namespace NWH.VehiclePhysics2.Modules.NOS
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Rigging
 {
+    // A rigging bone that follows or stretches toward a target.
     [Serializable]
     public class Bone
     {
@@ -3822,22 +2989,13 @@ namespace NWH.VehiclePhysics2.Modules.Rigging
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Rigging.RiggingModuleWrapper
+## RiggingModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Rigging/RiggingModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Rigging
 {
-    //     MonoBehaviour wrapper for Rigging module.
-    [Serializable]
-    public class RiggingModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Rigging.RiggingModule module = new global::NWH.VehiclePhysics2.Modules.Rigging.RiggingModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3875,22 +3033,13 @@ namespace NWH.VehiclePhysics2.Modules.SpeedLimiter
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModuleWrapper
+## SpeedLimiterModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/SpeedLimiter/SpeedLimiterModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.SpeedLimiter
 {
-    //     MonoBehaviour wrapper for SpeedLimiter module.
-    [Serializable]
-    public class SpeedLimiterModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModule module = new global::NWH.VehiclePhysics2.Modules.SpeedLimiter.SpeedLimiterModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -3925,22 +3074,13 @@ namespace NWH.VehiclePhysics2.Modules.TCS
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.TCS.TCSModuleWrapper
+## TCSModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/TCS/TCSModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.TCS
 {
-    //     MonoBehaviour wrapper for TCS module.
-    [Serializable]
-    public class TCSModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.TCS.TCSModule module = new global::NWH.VehiclePhysics2.Modules.TCS.TCSModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -4009,24 +3149,13 @@ namespace NWH.VehiclePhysics2.Modules.Trailer
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModuleWrapper
+## TrailerHitchModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Trailer/TrailerHitchModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Trailer
 {
-    //     MonoBehaviour wrapper for TrailerHitch module.
-    [Serializable]
-    public class TrailerHitchModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModule module = new global::NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public void OnTriggerEnter(Collider other);
-        public void OnTriggerStay(Collider other);
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -4037,6 +3166,7 @@ namespace NWH.VehiclePhysics2.Modules.Trailer
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Trailer
 {
+    // Makes a vehicle a trailer that attaches to a hitch.
     [Serializable]
     public class TrailerModule : global::NWH.VehiclePhysics2.VehicleComponent
     {
@@ -4076,22 +3206,13 @@ namespace NWH.VehiclePhysics2.Modules.Trailer
 }
 ```
 
-## NWH.VehiclePhysics2.Modules.Trailer.TrailerModuleWrapper
+## TrailerModuleWrapper
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/Modules/Trailer/TrailerModuleWrapper.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2.Modules.Trailer
 {
-    //     MonoBehaviour wrapper for Trailer module.
-    [Serializable]
-    public class TrailerModuleWrapper : global::NWH.VehiclePhysics2.Modules.ModuleWrapper
-    {
-        public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerModule module = new global::NWH.VehiclePhysics2.Modules.Trailer.TrailerModule();
-
-        public override global::NWH.VehiclePhysics2.VehicleComponent GetModule();
-        public override void SetModule(global::NWH.VehiclePhysics2.VehicleComponent module);
-    }
 }
 ```
 
@@ -4102,6 +3223,7 @@ namespace NWH.VehiclePhysics2.Modules.Trailer
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // The clutch: engagement RPM and slip.
     [Serializable]
     public class ClutchComponent : global::NWH.VehiclePhysics2.Powertrain.PowertrainComponent
     {
@@ -4172,6 +3294,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // A differential: how torque is split between its two outputs.
     [Serializable]
     public class DifferentialComponent : global::NWH.VehiclePhysics2.Powertrain.PowertrainComponent
     {
@@ -4268,6 +3391,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // The engine of the physics: power, RPM, idle, rev limiter, start and stop.
     [Serializable]
     public class EngineComponent : global::NWH.VehiclePhysics2.Powertrain.PowertrainComponent
     {
@@ -4489,6 +3613,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // Engine, clutch, transmission, differentials and wheels of a vehicle.
     [Serializable]
     public class Powertrain : global::NWH.VehiclePhysics2.ManagerVehicleComponent
     {
@@ -4528,6 +3653,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // Base of each powertrain part: torque, inertia and angular velocity in and out.
     [Serializable]
     public abstract class PowertrainComponent : global::NWH.VehiclePhysics2.VehicleComponent
     {
@@ -4597,6 +3723,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // The gearbox: gears, final ratio and shifting.
     [Serializable]
     public class TransmissionComponent : global::NWH.VehiclePhysics2.Powertrain.PowertrainComponent
     {
@@ -4808,6 +3935,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain
 {
+    // A wheel as part of the powertrain.
     [Serializable]
     public class WheelComponent : global::NWH.VehiclePhysics2.Powertrain.PowertrainComponent
     {
@@ -4846,6 +3974,7 @@ namespace NWH.VehiclePhysics2.Powertrain
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain.Wheel
 {
+    // An axle: its wheels, steering, braking, toe and caster.
     [Serializable]
     public class WheelGroup
     {
@@ -4921,6 +4050,7 @@ namespace NWH.VehiclePhysics2.Powertrain.Wheel
 ```csharp
 namespace NWH.VehiclePhysics2.Powertrain.Wheel
 {
+    // Picks a wheel group by index.
     [Serializable]
     public class WheelGroupSelector
     {
@@ -5228,6 +4358,7 @@ namespace NWH.VehiclePhysics2.Sound.SoundComponents
 ```csharp
 namespace NWH.VehiclePhysics2.Sound.SoundComponents
 {
+    // Beeps while reversing.
     [Serializable]
     public class ReverseBeepComponent : global::NWH.VehiclePhysics2.Sound.SoundComponents.SoundComponent
     {
@@ -5336,6 +4467,7 @@ namespace NWH.VehiclePhysics2.Sound.SoundComponents
 ```csharp
 namespace NWH.VehiclePhysics2.Sound
 {
+    // All the vehicle's sounds: engine, turbo, gear shifts, tires, suspension, horn, crashes.
     [Serializable]
     public class SoundManager : global::NWH.VehiclePhysics2.ManagerVehicleComponent
     {
@@ -5613,20 +4745,13 @@ namespace NWH.VehiclePhysics2.Sound.SoundComponents
 }
 ```
 
-## NWH.VehiclePhysics2.LOD
+## LOD
 
 `Vehicles/NWH/Vehicle Physics 2/Scripts/VehicleController/State/LODs/LOD.cs`
 
 ```csharp
 namespace NWH.VehiclePhysics2
 {
-    //     ScriptableObject representing settings for a single LOD.
-    // [CreateAssetMenu(fileName = "NWH Vehicle Physics 2", menuName = "NWH/Vehicle Physics 2/LOD", order = 1)]
-    [Serializable]
-    public class LOD : ScriptableObject
-    {
-        public float distance;
-    }
 }
 ```
 
@@ -6169,6 +5294,7 @@ namespace NWH.WheelController3D
 ```csharp
 namespace NWH.WheelController3D
 {
+    // The default way wheels find the ground.
     public class StandardGroundDetection : global::NWH.WheelController3D.GroundDetectionBase
     {
         // When true multiple casts are used at all times.
@@ -6357,6 +5483,7 @@ namespace NWH.WheelController3D
 ```csharp
 namespace NWH.WheelController3D
 {
+    // The wheel physics: spring, damper, friction, camber and load.
     [DisallowMultipleComponent]
     public class WheelController : global::NWH.Common.Vehicles.WheelUAPI
     {
@@ -6540,6 +5667,7 @@ namespace NWH.WheelController3D
 ```csharp
 namespace NWH.WheelController3D
 {
+    // Keeps the wheel controllers of a vehicle.
     public class WheelControllerManager : MonoBehaviour
     {
         [NonSerialized]
@@ -6553,27 +5681,13 @@ namespace NWH.WheelController3D
 }
 ```
 
-## NWH.WheelController3D.WheelControllerUtility
+## WheelControllerUtility
 
 `Vehicles/NWH/WheelController/Scripts/WheelControllerUtility.cs`
 
 ```csharp
 namespace NWH.WheelController3D
 {
-    public class WheelControllerUtility : MonoBehaviour
-    {
-        // Function under MIT license from: https://github.com/GlitchEnzo/UnityProceduralPrimitives/blob/master/Assets/Procedural%20Primitives/Scripts/Primitive.cs
-        // Creates a <see cref="Mesh"/> filled with vertices forming a cylinder.
-        // The values are as follows:
-        // Vertex Count    = slices * (stacks + 1) + 2
-        // Primitive Count = slices * (stacks + 1) * 2
-        // <param name="bottomRadius">Radius at the negative Y end. Value should be greater than or equal to 0.0f.</param>
-        // <param name="topRadius">Radius at the positive Y end. Value should be greater than or equal to 0.0f.</param>
-        // <param name="length">Length of the cylinder along the Y-axis.</param>
-        // <param name="slices">Number of slices about the Y axis.</param>
-        // <param name="stacks">Number of stacks along the Y axis.</param>
-        public static Mesh CreateWheelMesh(float radius, float length, bool topHalf);
-    }
 }
 ```
 

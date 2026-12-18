@@ -5,18 +5,20 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemIcons, ItemPaintMaterials, ItemsManager, ItemSway, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, CompatibleSlotsPreview, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, TrashBinResetItems, Wrench
+Types: ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemsManager, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, Wrench
 
 ## ItemSpawnEvent, InitialSpawnItem
 
 `Items/Core/Item/InitialSpawnItem.cs`
 
 ```csharp
+// Event raised with the item that a spawner just created.
 [Serializable]
 public class ItemSpawnEvent : global::UnityEngine.Events.UnityEvent<ItemBehaviour>
 {
 }
 
+// Spawns an item once, the first time a save is played (starter parts, tools), and keeps track of it.
 public class InitialSpawnItem : MonoBehaviour
 {
     public ItemData itemData;
@@ -25,7 +27,7 @@ public class InitialSpawnItem : MonoBehaviour
     public MountSlot slot;
     public ItemSpawnEvent OnSpawn;
     [SerializeField]
-    private string spawnerID = "75b287b442a5";
+    private string spawnerID = "ec9171eb4552";
 
     public string SpawnerID { get; }
     public ItemBehaviour SpawnedItem { get; private set; }
@@ -43,6 +45,7 @@ public class InitialSpawnItem : MonoBehaviour
 `Items/Core/Item/ItemBehaviour.cs`
 
 ```csharp
+// Every item in the world: holding, inventory, physics, renderers and its link to its ItemData, part and condition.
 public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
 {
     [HideInInspector]
@@ -193,6 +196,7 @@ public class ItemBundle : ScriptableObject
 `Items/Core/Item/ItemCrate.cs`
 
 ```csharp
+// A box that holds items and spawns them when opened.
 public class ItemCrate : MonoBehaviour, IPlayerInteractable
 {
     public ItemCrate.Containers[] containers;
@@ -223,6 +227,7 @@ public class ItemCrate : MonoBehaviour, IPlayerInteractable
 `Items/Core/Item/ItemData.cs`
 
 ```csharp
+// Where items appear: not spawned, near the player, or at fixed positions.
 public enum ItemSpawnType
 {
     DoNotSpawn = 0,  // Will not spawn automatically (requires custom script or shop purchase)
@@ -238,6 +243,7 @@ public enum ItemWaterBehaviour
     Sinks = 2
 }
 
+// A position and a rotation where an item can appear.
 [Serializable]
 public struct ItemSpawnLocation
 {
@@ -337,59 +343,12 @@ public class ItemData : ScriptableObject
 }
 ```
 
-## ItemIcons
-
-`Items/Core/Item/ItemIcons.cs`
-
-```csharp
-// Item pictures, with a see-through background.
-// - Get(ItemBehaviour): that very item as it looks now (the spray's color, a painted part, a package's pose): many
-//   items only get their look in play, from their scripts. Taken when first asked for, kept until Forget.
-// - Get(ItemData): the picture baked into the ItemData (My Sleeper > Items > Bake Item Icons), else one taken of the
-//   prefab, for anything that has no item in the world to photograph.
-// The photo is of a copy made only of the meshes, so none of the item's scripts run, far from everything else.
-public static class ItemIcons
-{
-    public const int DefaultSize = 256;
-
-    // Null when the item has no prefab or nothing drawn in it
-    public static Sprite Get(ItemData data);
-    public static Sprite Get(ItemBehaviour item);
-    // Its look may have changed (painted, or it just went into the inventory), or it left: the photo goes
-    public static void Forget(ItemBehaviour item);
-    // The item's own turn and zoom in its picture (ItemData.iconRotation / iconZoom)
-    public static Quaternion PoseOf(ItemData data);
-    public static float ZoomOf(ItemData data);
-    // A square picture with a see-through background. scene: where to build it (the Editor bakes in a preview scene,
-    // with only these lights); default = the active scene.
-    public static Texture2D Render(GameObject source, int size, Vector3 origin, global::UnityEngine.SceneManagement.Scene scene);
-    public static Texture2D Render(GameObject source, int size, Vector3 origin, global::UnityEngine.SceneManagement.Scene scene, Quaternion pose, float zoom, ItemData data = null);
-    // What a box (ItemCrate) holds instead of the box, when it holds one kind of thing (a set of rims, a pair of left
-    // and right headlights): that item's picture. A box of different things (a turbo kit) shows the box.
-    public static Sprite GetContents(ItemData box);
-}
-```
-
-## ItemPaintMaterials
-
-`Items/Core/Item/ItemPaintMaterials.cs`
-
-```csharp
-// The painted versions of item materials. One material per original material and color, shared by every item with
-// that color, so painting does not cost one material per item. Colors are rounded to 64 levels per channel: a can
-// slowly changing an item's color goes through a few dozen materials, instead of a new one every frame.
-public static class ItemPaintMaterials
-{
-    public static int KeyOf(Color color);
-    public static Material Get(Material source, int key);
-}
-```
-
 ## ItemsManager
 
 `Items/Core/Item/ItemsManager.cs`
 
 ```csharp
+// Keeps every item of the game: finds item types by unique name, spawns and removes items, and gives each one a unique number for saves and co-op.
 public class ItemsManager : MonoBehaviour
 {
     public List<ItemBundle> itemBundles = new List<ItemBundle>();
@@ -431,10 +390,13 @@ public class ItemsManager : MonoBehaviour
     public void RegisterScrew(PartBolt screw);
     public void UnregisterScrew(PartBolt screw);
     public void UnregisterSlot(MountSlot slot);
+    // The item with that unique number, or null.
     public ItemBehaviour FindItemByUID(int uid);
+    // Creates an item in the world and returns it. Leave uid at -1 for a new item.
     public ItemBehaviour SpawnItem(ItemData data, Vector3 position, Quaternion rotation, int uid = -1, bool applyPhysics = true);
     // By unique name, among the loaded items (the main vehicle's bundles included)
     public ItemData GetItemData(string uniqueName);
+    // Removes an item from the world.
     public void DespawnItem(ItemBehaviour item);
     // A UID for an item made from saved keys (SavedCarTransfer): its keys are written first, then SpawnItem with it
     public int TakeNewUID();
@@ -453,24 +415,12 @@ public class ItemsManager : MonoBehaviour
 }
 ```
 
-## ItemSway
-
-`Items/Core/Item/ItemSway.cs`
-
-```csharp
-public class ItemSway : MonoBehaviour
-{
-    public float amount = 0.1f;
-    public float maxAmount = 0.3f;
-    public float smoothAmount = 6f;
-}
-```
-
 ## SellItem
 
 `Items/Core/Item/SellItem.cs`
 
 ```csharp
+// Lets an item be sold, at a fixed price or at the price of its ItemData.
 public class SellItem : MonoBehaviour
 {
     [Header("Base Prices")]
@@ -530,6 +480,7 @@ public enum HostCondition
     HostOnSlot = 4  // the host part must sit in a slot with this saveID (e.g. a rim on the tire machine)
 }
 
+// A condition the part a slot belongs to must meet before something can be mounted on it.
 [Serializable]
 public struct HostRequirement
 {
@@ -614,6 +565,7 @@ public struct ActionCheck
     public string DescribeBlocker();
 }
 
+// Checks whether a part can be mounted, removed or used, from its blockers and requirements.
 public static class AssemblyRules
 {
     // Main entry point. Blockers run first because they are the common case
@@ -633,6 +585,7 @@ public static class AssemblyRules
 `Items/Core/Part/ChildSlots.cs`
 
 ```csharp
+// One mount slot of a part, with the id used to save what is mounted on it.
 [Serializable]
 public class ChildSlotEntry
 {
@@ -640,6 +593,7 @@ public class ChildSlotEntry
     public MountSlot slot;
 }
 
+// The mount slots that belong to a part (where other parts go when this one is mounted).
 public class ChildSlots : MonoBehaviour
 {
     public ChildSlots myParentPart;
@@ -651,28 +605,12 @@ public class ChildSlots : MonoBehaviour
 }
 ```
 
-## CompatibleSlotsPreview
-
-`Items/Core/Part/CompatibleSlotsPreview.cs`
-
-```csharp
-// While the player holds a part, shows the free slots it fits in
-public class CompatibleSlotsPreview : MonoBehaviour
-{
-    public MountablePart part;
-
-    public string SlotType { get; private set; }
-
-    public void Initialize();
-    public void UpdateSlots(bool state);
-}
-```
-
 ## ForgedEnginePart
 
 `Items/Core/Part/ForgedEnginePart.cs`
 
 ```csharp
+// Marks an engine part as forged (stronger).
 public class ForgedEnginePart : MonoBehaviour
 {
     public bool isForged;
@@ -684,6 +622,7 @@ public class ForgedEnginePart : MonoBehaviour
 `Items/Core/Part/HeadGasketPart.cs`
 
 ```csharp
+// Material of a head gasket.
 public enum HeadGasketMaterial
 {
     Fiber = 0,
@@ -702,6 +641,7 @@ public class HeadGasketPart : MonoBehaviour
 `Items/Core/Part/ItemCondition.cs`
 
 ```csharp
+// Wear and damage of an item or part: broken, seized, reconditioning and the broken mesh.
 public class ItemCondition : MonoBehaviour
 {
     [Range(0f, 1f)]
@@ -746,6 +686,7 @@ public class ItemCondition : MonoBehaviour
 `Items/Core/Part/MountablePart.cs`
 
 ```csharp
+// A part that mounts on a vehicle or on another part: its slots, bolts, blockers, requirements and mount events.
 [RequireComponent(typeof(ItemBehaviour))]
 public class MountablePart : MonoBehaviour
 {
@@ -843,6 +784,7 @@ public class MountablePart : MonoBehaviour
 `Items/Core/Part/MountSlot.cs`
 
 ```csharp
+// A place where a part mounts: slot type, the part on it, blockers, requirements and mount events.
 public class MountSlot : MonoBehaviour, IPlayerInteractable
 {
     public VehicleManager vehicleManager;
@@ -940,6 +882,7 @@ public class MountSlot : MonoBehaviour, IPlayerInteractable
 `Items/Core/Part/PartBolt.cs`
 
 ```csharp
+// A bolt that holds a part: size, tightening, thread direction and what it blocks while loose.
 public class PartBolt : MonoBehaviour, IPlayerInteractable
 {
     [Header("Rules")]
@@ -1269,6 +1212,7 @@ public class FloorJack : MonoBehaviour, IPlayerInteractable, INetworkPartState
 `Items/Objects/Food/Food.cs`
 
 ```csharp
+// Food and drinks: cooking states, spoiling, and how much energy, hunger and thirst they restore.
 public class Food : MonoBehaviour, ISaveable, IPlayerInteractable
 {
     // 0 = raw, 1 = cooked, 2 = burnt, 3 = spoiled
@@ -1345,6 +1289,7 @@ public class Gallons : FluidTank, IFluidSource
 `Items/Objects/Jack Stand/JackStand.cs`
 
 ```csharp
+// A jack stand that holds a lifted car up.
 public class JackStand : MonoBehaviour
 {
     public Transform upColliderTarget;
@@ -1362,6 +1307,7 @@ public class JackStand : MonoBehaviour
 `Items/Objects/KickItem.cs`
 
 ```csharp
+// Lets the player kick an item away.
 public class KickItem : MonoBehaviour
 {
     [SerializeField]
@@ -1380,6 +1326,7 @@ public class KickItem : MonoBehaviour
 `Items/Objects/Spray/Spray.cs`
 
 ```csharp
+// A spray can that paints or cleans while the player holds it.
 public class Spray : MonoBehaviour, IHeldItemBehavior
 {
     public AudioSource audioSource;
@@ -1398,16 +1345,6 @@ public class Spray : MonoBehaviour, IHeldItemBehavior
     public void DropSpray();
     public void OnItemHeld(MSLPPlayer player, bool isDragging);
     public void OnItemReleased(MSLPPlayer player);
-}
-```
-
-## TrashBinResetItems
-
-`Items/Objects/TrashBinResetItems.cs`
-
-```csharp
-public class TrashBinResetItems : MonoBehaviour
-{
 }
 ```
 

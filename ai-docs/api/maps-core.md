@@ -147,6 +147,7 @@ public class MapDefinition : ScriptableObject
 `Maps/Core/MapRules.cs`
 
 ```csharp
+// Whether the map's clock runs or stays at a fixed hour.
 public enum MapTimeMode
 {
     // Normal day and night cycle
@@ -157,6 +158,7 @@ public enum MapTimeMode
     Fixed = 1
 }
 
+// The map's clock: speed, start day and hour, or a fixed hour.
 [Serializable]
 public class MapTimeRules
 {
@@ -181,6 +183,7 @@ public class MapTimeRules
     public float Speed { get; }
 }
 
+// Ready-made weather for a map, or Custom.
 public enum MapWeatherPreset
 {
     // Rain now and then, nothing special
@@ -224,6 +227,7 @@ public class WeatherProfile
     public static WeatherProfile For(MapWeatherPreset preset);
 }
 
+// The map's weather: a preset or a custom profile.
 [Serializable]
 public class MapWeatherRules
 {
@@ -248,6 +252,7 @@ public class MapSkyRules
     public float fogDistance = 1f;
 }
 
+// The money the map uses.
 public enum MapCurrency
 {
     Real = 0,
@@ -258,6 +263,7 @@ public enum MapCurrency
     Custom = 5
 }
 
+// The map's economy: currency, starting money and the taxi and tow truck prices.
 [Serializable]
 public class MapEconomyRules
 {
@@ -329,6 +335,7 @@ public class MapPlayerRules
     public float hospitalHours = 6f;
 }
 
+// Everything a map sets for its game: clock, weather, sky, economy and player. Also formats money in the map's currency.
 public static class MapRules
 {
     // Rules of the loaded map (the normal game when there is none, like in the main menu)

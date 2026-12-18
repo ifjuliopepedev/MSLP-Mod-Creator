@@ -5,54 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: IHumanImpactTarget, HumanImpactSensor, HumanRagdoll, HumanRagdollPart, NPCHumanAI, NPCHumanAudioController, NetworkPedestrian, NPCHumanManager, NPCHumanSpline, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPCVoiceBank, NPCVoices, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.ObstacleSteering, NPC.Vehicle.Overtake, NPC.Vehicle.PathTracker, NPC.Vehicle.VehicleAI, NPCBodyMaterials, NPC.Vehicle.NPCForcedInduction, NPC.Vehicle.ParkedPhysics, NPC.Vehicle.NPCVehicleNetState, NPC.Vehicle.VehiclePhysics, NPC.Vehicle.NetworkParkedCar, NPC.Vehicle.MSLPParkedCarsMessage, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.SplinePath, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.NetworkTrafficCar, NPC.Vehicle.TrafficSpawner, NPC.Vehicle.IgnoredObstacle, NPC.Vehicle.PlayerAheadStop, Subtitles, VoiceSubtitles
-
-## IHumanImpactTarget, HumanImpactSensor
-
-`NPCs/Humans/HumanImpactSensor.cs`
-
-```csharp
-// Who a HumanImpactSensor tells about a hit
-public interface IHumanImpactTarget
-{
-    // How this person is walking or running
-    Vector3 BodyVelocity { get; }
-    // Two people closing faster than this (m/s) both fall
-    float BumpSpeed { get; }
-    // Moving with it, so it can't be a hit
-    bool IsStandingOn(Rigidbody body);
-    // hit = how hard, speed = how fast it came (m/s)
-    void TakeHit(float hit, float speed, Vector3 contact, Vector3 velocity);
-    // Ran into someone: falls with this speed
-    void TakeBump(Vector3 contact, Vector3 push);
-}
-
-// Feels what hits a person, from the feet to the head. Anything with physics counts the same way: a car, a box, a
-// tyre, another body flying in. A walking capsule can't do this: an NPC's floats over the curbs, so low things pass
-// under it. The strength of a hit comes from the mass and speed of what came in; the target decides what it does.
-// Created by its owner (no prefab setup). A car standing still or a person walking into something does nothing.
-// Online, the machine that simulates what came in feels it: the copies of people have sensors too, and copies of cars
-// are ignored. That is where the hit is exact, with no delay: the person falls there at once and the owner is told.
-// People running into each other: each sensor only knocks down its own person, so both fall.
-[DisallowMultipleComponent]
-public class HumanImpactSensor : MonoBehaviour
-{
-    // kg. A body gets only its share of a hit: a 5 kg box can't pass on what a car does.
-    public const float BODY_MASS = 70f;
-    // Height of the middle of the body (m)
-    public const float CENTER_HEIGHT = 0.95f;
-    // Not "Ignore Raycast": the players' cars exclude that layer on their Rigidbody and would never touch the sensor.
-    // No interaction or camera mask has this one, so it doesn't get in the way of aiming either.
-    public const string LAYER = "Humans NPC";
-
-    public static HumanImpactSensor Create(Transform owner, IHumanImpactTarget target);
-    public void SetActive(bool active);
-    // How a shove moves someone who stays on their feet
-    public static Vector3 ShoveFor(float hit, Vector3 velocity);
-    // How a hit throws a body
-    public static Vector3 PushFor(float hit, Vector3 velocity, bool flies, float maxSpeed);
-}
-```
+Types: HumanRagdoll, NPCHumanAI, NPCHumanManager, NPCHumanSpline, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.ObstacleSteering, NPC.Vehicle.Overtake, NPC.Vehicle.PathTracker, NPC.Vehicle.VehicleAI, NPC.Vehicle.NPCForcedInduction, NPC.Vehicle.ParkedPhysics, NPC.Vehicle.VehiclePhysics, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.SplinePath, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.TrafficSpawner, NPC.Vehicle.IgnoredObstacle, NPC.Vehicle.PlayerAheadStop
 
 ## HumanRagdoll
 
@@ -116,23 +69,6 @@ public class HumanRagdoll : MonoBehaviour
     // at scale squared, and no settling meanwhile (slow is not still). Only here: the world and the other machines' copies
     // of the body keep their time.
     public void SetTimeScale(float scale);
-}
-```
-
-## HumanRagdollPart
-
-`NPCs/Humans/HumanRagdollPart.cs`
-
-```csharp
-// On each bone of a ragdoll: the physics tell the bone what it touches, this passes it on to the HumanRagdoll.
-// Added by HumanRagdoll when it builds the body.
-[DisallowMultipleComponent]
-public class HumanRagdollPart : MonoBehaviour
-{
-    public HumanRagdoll Ragdoll { get; }
-
-    // drags: this part scrapes along the ground when the body slides (the torso, not the limbs)
-    public void Setup(HumanRagdoll ragdoll, bool drags);
 }
 ```
 
@@ -411,49 +347,12 @@ public class NPCHumanAI : MonoBehaviour, IHumanImpactTarget
 }
 ```
 
-## NPCHumanAudioController
-
-`NPCs/Humans/NPCHumanAudioController.cs`
-
-```csharp
-// Core voice output of a human NPC. What it says comes from the map/mod voice banks (see NPCVoices).
-public class NPCHumanAudioController : MonoBehaviour
-{
-    public NPCHumanAI ai;
-    public AudioSource voiceSource;
-    [Tooltip("Lets map scripts play ambient lines (greetings, comments) on this NPC. Scripted lines always play.")]
-    public bool allowAmbientVoice = true;
-
-    public bool IsSpeaking { get; }
-
-    // Says a line by id (e.g. "greeting"). Ambient lines respect allowAmbientVoice and never talk over another line.
-    // False when the NPC can't speak now or no bank/resolver has that line.
-    public bool Speak(string lineId, bool ambient = false);
-    // Plays a clip directly (no bank). Still reported through NPCVoices.LineSpoken.
-    public void PlayVoiceAudio(AudioClip clip);
-}
-```
-
-## NetworkPedestrian, NPCHumanManager
+## NPCHumanManager
 
 `NPCs/Humans/NPCHumanManager.cs`
 
 ```csharp
-// One pedestrian as the host sends it to clients (~60 bytes: MSLPMirrorPlayer packs several per message)
-public struct NetworkPedestrian
-{
-    public int id;
-    public byte mode;
-    public byte behavior;
-    public byte body;
-    public bool umbrella;
-    // Where the body is: a person on the ground lies away from its root
-    public Vector3 position;
-    public Quaternion rotation;
-    public Vector3 velocity;
-    public HumanLook look;
-}
-
+// Spawns and recycles the pedestrians around the player.
 public class NPCHumanManager : MonoBehaviour
 {
     public NPCHumanManager.AnimationClips animationClips;
@@ -693,83 +592,6 @@ public class PedestrianRules : ScriptableObject
 }
 ```
 
-## NPCVoiceBank
-
-`NPCs/Humans/Voice/NPCVoiceBank.cs`
-
-```csharp
-// Voice lines of a map (or mod), looked up by id: "greeting", "pizza_received"...
-// The same id can appear several times with different hour windows (good morning / afternoon / night).
-// Assigned in the MapContent of the map scene, or registered from code with NPCVoices.Register.
-public class NPCVoiceBank : ScriptableObject
-{
-    public List<NPCVoiceBank.VoiceLine> lines = new List<NPCVoiceBank.VoiceLine>();
-    [Tooltip("Subtitles of these lines: a CSV with the clip name, then one column per language in the game's order (EN, PT, ES...). Empty = no subtitles.")]
-    public TextAsset subtitles;
-
-    public bool TryGetClip(string lineId, NPCHumanAI.Gender gender, int hour, out AudioClip clip, out float volume);
-    // The subtitle of a clip in this language. Empty cells use English
-    public bool TryGetSubtitle(string clipName, int language, out string text);
-
-    [Serializable]
-    public class VoiceLine
-    {
-        [Tooltip("Id requested by scripts, e.g. \"greeting\". Not case sensitive.")]
-        public string id;
-        [Tooltip("Game hour window. Start == End = any time. Wraps past midnight (18 -> 6).")]
-        [Range(0f, 24f)]
-        public int startHour;
-        [Range(0f, 24f)]
-        public int endHour;
-        [Range(0f, 1f)]
-        public float volume = 1f;
-        public List<AudioClip> maleClips = new List<AudioClip>();
-        public List<AudioClip> femaleClips = new List<AudioClip>();
-        [Tooltip("Used when the list of the NPC's gender is empty (sounds that aren't a voice, etc).")]
-        public List<AudioClip> sharedClips = new List<AudioClip>();
-        // Avoids repeating the same clip twice in a row
-        [NonSerialized]
-        public int lastIndex = -1;
-
-        public bool Matches(string lineId, int hour);
-        public List<AudioClip> ClipsFor(NPCHumanAI.Gender gender);
-    }
-}
-```
-
-## NPCVoices
-
-`NPCs/Humans/Voice/NPCVoices.cs`
-
-```csharp
-// Core registry of NPC voices. The core never knows what is said: maps and mods provide lines
-// (NPCVoiceBank assets or code resolvers) and scripts ask NPCs to speak by id.
-public static class NPCVoices
-{
-    // Fired for every line an NPC says (bank, resolver or direct clip). lineId is null for direct clips.
-    // Use it for subtitles, reactions, mods...
-    public static event Action<NPCHumanAI, string, AudioClip> LineSpoken;
-
-    // Called by MSLPManager when the map loads
-    public static void SetMapBanks(IEnumerable<NPCVoiceBank> banks);
-    // Extra banks (mods, scene objects). Checked before the map banks, so they can override lines.
-    public static void Register(NPCVoiceBank bank);
-    public static void Unregister(NPCVoiceBank bank);
-    // Resolvers run before any bank: the last registered wins
-    public static void RegisterResolver(NPCVoices.LineResolver resolver);
-    public static void UnregisterResolver(NPCVoices.LineResolver resolver);
-    public static bool HasLine(string lineId, NPCHumanAI.Gender gender);
-    public static bool TryGetClip(NPCHumanAI npc, string lineId, out AudioClip clip, out float volume);
-    // For bodies that aren't an NPC (players): banks only, the resolvers answer about an NPC
-    public static bool TryGetClip(NPCHumanAI.Gender gender, string lineId, out AudioClip clip, out float volume);
-    // Subtitle of a clip from the banks of the map and mods, same order as the clips
-    public static bool TryGetSubtitle(string clipName, int language, out string text);
-
-    // Code alternative to a bank: return a clip for this NPC/line, or null to pass
-    public delegate AudioClip LineResolver(NPCHumanAI npc, string lineId);
-}
-```
-
 ## NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle
 
 `NPCs/Vehicles/AI/DriverStyle.cs`
@@ -777,6 +599,7 @@ public static class NPCVoices
 ```csharp
 namespace NPC.Vehicle
 {
+    // How a driver handles a stop sign.
     public enum StopSignBehavior
     {
         FullStop = 0,
@@ -874,6 +697,7 @@ namespace NPC.Vehicle
 ```csharp
 namespace NPC.Vehicle
 {
+    // Steers an AI car around obstacles and other cars ahead.
     [AddComponentMenu("NPC/Vehicle/ObstacleSteering")]
     public class ObstacleSteering : MonoBehaviour
     {
@@ -1338,23 +1162,6 @@ namespace NPC.Vehicle
 }
 ```
 
-## NPCBodyMaterials
-
-`NPCs/Vehicles/Physics/NPCBodyMaterials.cs`
-
-```csharp
-// The paint of traffic and parked cars: the same Car Paint shader as the player's car, with a fixed look chosen when
-// the car appears. Colors and wear go in steps, so cars that look alike share one material instead of one copy each.
-public static class NPCBodyMaterials
-{
-    // Null when the template is missing: the caller keeps the old way
-    // body and root: where the bottom and the roof of this model are, so rust and dirt climb from the ground
-    public static Material Get(Material source, Color color, float rust, Renderer body, Transform root);
-    // The wear tier of a new car, as the number that goes through the network and into Get
-    public static float RandomWear();
-}
-```
-
 ## NPC.Vehicle.NPCForcedInduction
 
 `NPCs/Vehicles/Physics/NPCForcedInduction.cs`
@@ -1450,23 +1257,13 @@ namespace NPC.Vehicle
 }
 ```
 
-## NPC.Vehicle.NPCVehicleNetState, NPC.Vehicle.VehiclePhysics
+## NPC.Vehicle.VehiclePhysics
 
 `NPCs/Vehicles/Physics/VehiclePhysics.cs`
 
 ```csharp
 namespace NPC.Vehicle
 {
-    // What the host sends of an NPC car besides its transform, so a client's copy sounds and looks the same
-    public struct NPCVehicleNetState
-    {
-        public ushort rpm;
-        public sbyte steer;  // wheel angle in degrees
-        public byte throttle;  // 0..255
-        public byte brake;  // 0..255
-        public byte flags;
-        public byte horn;  // goes up each honk
-    }
 
     // NPC vehicle physics: wheels, engine, gearbox, brakes, audio. Receives inputs from VehicleAI.
     [AddComponentMenu("NPC/Vehicle/VehiclePhysics")]
@@ -1810,33 +1607,15 @@ namespace NPC.Vehicle
 }
 ```
 
-## NPC.Vehicle.NetworkParkedCar, NPC.Vehicle.MSLPParkedCarsMessage, NPC.Vehicle.ParkedSpawner
+## NPC.Vehicle.ParkedSpawner
 
 `NPCs/Vehicles/Traffic/ParkedSpawner.cs`
 
 ```csharp
 namespace NPC.Vehicle
 {
-    // One parked car as the host sends it
-    public struct NetworkParkedCar
-    {
-        public int slot;
-        public int prefab;
-        public Vector3 position;
-        public Quaternion rotation;
-        public Color color;
-        public float rust;
-    }
 
-    // Host -> clients. full = every car of this spawner (slots not listed are empty).
-    public struct MSLPParkedCarsMessage
-    {
-        public int spawnerKey;
-        public bool full;
-        public global::NPC.Vehicle.NetworkParkedCar[] cars;
-        public int[] removedSlots;
-    }
-
+    // Spawns parked cars around the player and removes them when far.
     [AddComponentMenu("NPC/Vehicle/ParkedSpawner")]
     public class ParkedSpawner : MonoBehaviour
     {
@@ -2273,6 +2052,7 @@ namespace NPC.Vehicle
         }
     }
 
+    // How often a traffic or parked car appears.
     public enum VehicleRarity
     {
         Common = 0,
@@ -2293,28 +2073,15 @@ namespace NPC.Vehicle
 }
 ```
 
-## NPC.Vehicle.NetworkTrafficCar, NPC.Vehicle.TrafficSpawner
+## NPC.Vehicle.TrafficSpawner
 
 `NPCs/Vehicles/Traffic/TrafficSpawner.cs`
 
 ```csharp
 namespace NPC.Vehicle
 {
-    // One traffic car as the host sends it to clients
-    public struct NetworkTrafficCar
-    {
-        public int id;
-        // VehiclePhysics.NetworkNameHash of the prefab name (4 bytes instead of the name in every packet)
-        public int prefab;
-        public Vector3 position;
-        public Quaternion rotation;
-        public Vector3 velocity;
-        public Color color;
-        public float rust;
-        // Engine, steering, lights, horn: the copy sounds and looks like the host's car
-        public global::NPC.Vehicle.NPCVehicleNetState state;
-    }
 
+    // Spawns and recycles the traffic cars around the player.
     [AddComponentMenu("NPC/Vehicle/TrafficSpawner")]
     public class TrafficSpawner : MonoBehaviour
     {
@@ -2438,38 +2205,5 @@ namespace NPC.Vehicle
         [Header("Debug")]
         public bool playerInFront;
     }
-}
-```
-
-## Subtitles
-
-`NPCs/Voice/Subtitles.cs`
-
-```csharp
-// The line at the bottom of the screen with what someone is saying: the speaker's name in color, then the text, on a
-// dark box that fits it. One at a time: a new line replaces the one showing. Off in Options (Accessibility).
-public static class Subtitles
-{
-    public static bool Enabled { get; }
-
-    // Shows the line for duration seconds (unscaled), replacing the one showing
-    public static void Show(string speaker, string text, float duration, global::UnityEngine.Object source = null);
-    // Takes the line down now, if it is still the one this source showed (null: whatever is showing)
-    public static void Hide(global::UnityEngine.Object source = null);
-}
-```
-
-## VoiceSubtitles
-
-`NPCs/Voice/VoiceSubtitles.cs`
-
-```csharp
-// Subtitles for every line an NPC says (NPCVoices.LineSpoken), found by the clip's name in the subtitles CSV of the
-// voice banks of the map (NPCVoiceBank.subtitles). A clip with no row plays without a subtitle. Shown only to a
-// player close enough to hear it. Nothing to place in a scene.
-public static class VoiceSubtitles
-{
-    // The text of a clip in the player's language
-    public static string TextOf(string clipName);
 }
 ```

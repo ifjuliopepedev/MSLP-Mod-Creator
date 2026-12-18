@@ -5,7 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: FakeLightSource, FakeLightVolume, LightController, LightQuality, ObjectsLightController, RendererFlicker
+Types: FakeLightSource, FakeLightVolume, LightController, ObjectsLightController, RendererFlicker
 
 ## FakeLightSource
 
@@ -81,62 +81,12 @@ public class LightController : MonoBehaviour
 }
 ```
 
-## LightQuality
-
-`Lighting/LightQuality.cs`
-
-```csharp
-// Street lights by graphics level. The fake light (My Sleeper/Fake Light) lights every lamp at every distance, so
-// near and far lamps share one look. Real URP lights are only spawned for the few closest lamps that cast shadows,
-// and fade in per lamp over the fake one.
-public static class LightQuality
-{
-    // Distance over which a shadowed lamp's real light fades in near the edge of the shadow radius
-    public const float CROSSFADE = 20f;
-
-    // Meters around the player where shadowed lamps can switch to a real light. 0 = fake lights only.
-    public static float RealLightRadius { get; }
-    // Set by the shadow options: what the street lights would cast. Only the closest few really do.
-    public static LightShadows ShadowType { get; private set; }
-    // Vehicle lights drawn per frame (FakeLightSource), the nearest ones
-    public static int VehicleLightLimit { get; private set; }
-    // Water reflections option: off, the lights still reach the rain but leave no glint on the water
-    public static bool GlintsEnabled { get; set; }
-
-    public static void Apply(int levelIndex);
-    // Distant fake lights follow the world draw-distance option, without extending real lights or their shadows
-    public static void SetDrawDistance(float normalizedDistance);
-    public static void SetShadows(LightShadows type);
-    // Post processing High and Ultra: halo fog on the street lights and mist on the vehicle lights
-    public static void SetFog(bool enabled);
-    // Called by SkyController: 0 in dry weather, ramping up as storm clouds gather and precipitation increases
-    public static void SetHaloFogWeather(float amount);
-    // Debug multiplier over every material's own fog density (halo-fog-max command)
-    public static float SetHaloFogMaximum(float amount);
-    // How much of a shadowed lamp's real light may show at this distance from the camera
-    public static float RealLightWeight(float distance);
-    // The same math as Hash in MSLPFakeLight.shader: one random value per light position
-    public static float Hash(Vector3 center);
-    // The same as the shader: 1 +- variation * 0.6
-    public static float Variation(float random, float amount);
-    // The same math as Flicker in MSLPFakeLight.shader
-    public static float Flicker(float random, float amount, float speed);
-    // Flat, from the camera: the same distance the fake light shader fades by
-    public static float FlatDistanceToViewer(Vector3 position, Vector3 fallback);
-    public static bool IsNear(float distance);
-    public static void SetNear(LightController light, bool near);
-    // Every frame, only for the few lights around the camera
-    public static void UpdateNearLights();
-    public static void Register(LightController light);
-    public static void Unregister(LightController light);
-}
-```
-
 ## ObjectsLightController
 
 `Lighting/ObjectsLightController.cs`
 
 ```csharp
+// Turns lights and their emissive materials on and off, by the clock or by code.
 public class ObjectsLightController : MonoBehaviour
 {
     public GameObject[] lights;
