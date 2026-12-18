@@ -16,15 +16,21 @@ Types: Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, Fluid
 // skips the time. On the bed's model, with its collider on the Interactable layer.
 public class Bed : MonoBehaviour, IInteractable
 {
+    // Fewest and most hours the player can sleep
     public const int MinHours = 1;
     public const int MaxHours = 8;
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
 
+    // The local player aims at the bed (interact opens the sleep menu)
     public void Interact();
+    // The local player stopped aiming at it
     public void NotInteract();
+    // Saves the game
     public void SaveGame();
     // The more tired, the longer one sleeps. Debug mode, or maps without energy: any hours, it only passes time.
     public bool CanSleep(int hours);
+    // Sleeps that many hours: time skips and energy comes back
     public void Sleep(int hours);
 }
 ```
@@ -47,16 +53,21 @@ public class CarWashGun : MonoBehaviour, IHeldItemBehavior
     [Header("References")]
     [Tooltip("Where the hose connects. It leaves along this object's blue arrow (Z).")]
     public Transform hoseAttach;
+    // Water jet
     public ParticleSystem water;
     [Tooltip("Played where the water lands, for the player holding the gun.")]
     public ParticleSystem splash;
+    // Sound while spraying
     public AudioSource flowSound;
 
+    // Where the hose connects
     public Transform HoseAttach { get; }
 
     // Another player's gun: only the look of it, the cleaning arrives as the spots they clean
     public void ApplyNetworkFlow(bool flowing);
+    // Taken in hand
     public void OnItemHeld(MSLPPlayer player, bool isDragging);
+    // Put down: stops the water
     public void OnItemReleased(MSLPPlayer player);
 }
 ```
@@ -69,7 +80,9 @@ public class CarWashGun : MonoBehaviour, IHeldItemBehavior
 // A pressure washer machine in the map. The gun is an item that spawns on its slot, so the hose finds it when the game runs.
 public class CarWashStation : MonoBehaviour
 {
+    // Where the gun hangs
     public MountSlot gunSlot;
+    // The hose from the station to the gun
     public HoseRenderer hose;
 }
 ```
@@ -95,10 +108,15 @@ public class FluidFiller : MonoBehaviour, IPlayerInteractable
 
     public IFluidContainer Target { get; }
 
+    // Co-op: a filler by its network key, or null
     public static FluidFiller FindByNetworkKey(int itemUid, string path);
+    // The local player pours into it from the held container
     public void Interact();
+    // A player pours into it from the held container
     public void Interact(MSLPPlayer player);
+    // The local player stopped pouring
     public void NotInteract();
+    // A player stopped pouring
     public void NotInteract(MSLPPlayer player);
 }
 ```
@@ -111,24 +129,34 @@ public class FluidFiller : MonoBehaviour, IPlayerInteractable
 // Liters of one fluid. The level is kept as 0..1 of the capacity. VehicleFuelTank and Gallons build on this.
 public abstract class FluidTank : MonoBehaviour, ISaveable, IFluidContainer
 {
+    // What it holds
     public FluidType fluid;
+    // How much it holds (L)
     public float capacityLiters;
     [Range(0f, 1f)]
     public float amount;
 
     protected FluidTank();
 
+    // What it holds
     public FluidType Fluid { get; }
+    // How much it holds (L)
     public virtual float CapacityLiters { get; }
+    // Liters inside
     public float Liters { get; }
+    // Quality of the fluid, 0 to 1
     public virtual float Quality { get; }
+    // It can be filled or poured now
     public abstract bool IsOpen { get; }
     // The cap the player works through the filler's own collider, so both share one aim point
     public virtual CapInteract FillerCap { get; }
     protected float SafeCapacity { get; }
 
+    // Adds (or removes, with a negative amount) liters; returns how many went in or out
     public virtual float AddLiters(float liters, float quality);
+    // Saves the level
     public abstract void Save();
+    // Restores the level
     public abstract void Load();
 }
 ```
@@ -151,11 +179,13 @@ public enum FluidType
 // Helpers for fluid types: whether one is a fuel, adding liters, showing a level indicator.
 public static class FluidTypes
 {
+    // Gasoline or diesel
     public static bool IsFuel(FluidType fluid);
     // Changes a 0..1 level by liters. Returns the liters that actually moved.
     public static float AddLiters(ref float amount, float capacityLiters, float liters);
     // Level slider of a fluid (amount 0..1). Oil also shows its quality as a color.
     public static void ShowLevel(FluidType fluid, float amount01, float quality = 1f);
+    // Hides the level indicator of a fluid
     public static void HideLevel(FluidType fluid);
 }
 ```
@@ -228,15 +258,23 @@ public interface IFluidStore
 [RequireComponent(typeof(FluidFiller))]
 public class PartFluidPort : MonoBehaviour, IFluidContainer
 {
+    // What goes in here
     public FluidType fluid = FluidType.Oil;
+    // Cap that must be off to fill (empty = always open)
     public CapInteract cap;
 
+    // What goes in here
     public FluidType Fluid { get; }
+    // How much the part holds (L)
     public float CapacityLiters { get; }
+    // Liters in the part
     public float Liters { get; }
+    // Quality of the fluid in the part, 0 to 1
     public float Quality { get; }
+    // The cap is off (or there is none)
     public bool IsOpen { get; }
 
+    // Adds (or removes) liters to the part
     public float AddLiters(float liters, float quality);
 }
 ```
@@ -250,25 +288,38 @@ public class PartFluidPort : MonoBehaviour, IFluidContainer
 // Goes back on its pump when carried too far.
 public class GasPumpHandle : MonoBehaviour, IFluidSource
 {
+    // The station that sets the price
     public GasStation gasStation;
+    // Goes back to the pump when this far from it (m)
     public float distanceToReset = 4f;
+    // Can't be picked up for a moment
     public bool disableForWhile;
+    // What it pours
     [Header("Fuel")]
     public FluidType fluid;
     [Tooltip("How fast the nozzle pours (L/s).")]
     public float litersPerSecond = 2f;
 
+    // Pouring sound
     public AudioSource AudioSource { get; private set; }
+    // Price of a liter
     public float PricePerLiter { get; }
+    // What it pours
     public FluidType Fluid { get; }
+    // Fuel from the pump is always full quality
     public float Quality { get; }
+    // Pouring speed (L/s)
     public float LitersPerSecond { get; }
+    // Always can pour
     public bool CanPour { get; }
 
     // As much as this player can still pay for
     public float AvailableLiters(MSLPPlayer player);
+    // Adds the cost of these liters to the bill
     public void TakeLiters(float liters);
+    // Sound on while pouring
     public void SetFlowing(bool flowing);
+    // A new bill starts
     public void OnPourStarted();
     // The fuel is paid when the pouring ends
     public void OnPourEnded(MSLPPlayer player);
@@ -283,7 +334,9 @@ public class GasPumpHandle : MonoBehaviour, IFluidSource
 // A gas station: its pumps and its fuel price.
 public class GasStation : MonoBehaviour
 {
+    // The station's pumps
     public GasStation.Pumps[] pumps;
+    // Price of a liter
     public float fuelPrice = 6f;
 
     public void SetFuelPrice();  // A cada 3 dias?
@@ -291,8 +344,11 @@ public class GasStation : MonoBehaviour
     [Serializable]
     public class Pumps
     {
+        // Where the handle hangs
         public MountSlot pumpSlot;
+        // Where the hose leaves the pump
         public Transform hosePumpTarget;
+        // Where the hose meets the handle (local)
         public Vector3 hosePosition = new Vector3(0.011318f, -0.1339f, -0.0372f);
     }
 }
@@ -307,20 +363,30 @@ public class GasStation : MonoBehaviour
 // Online every machine sees the same state (MSLPNetworkCaps): the host validates what needs an open cap.
 public class CapInteract : MonoBehaviour, IPlayerInteractable
 {
+    // The cap's renderer
     public Renderer cap;
     public AudioClip enableCap;
+    // Sounds of the cap going on and off
     public AudioClip disableCap;
+    // The cap is off
     public bool capRemoved;
+    // Collider aimed at to take the cap off
     public Collider myCollider;
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
 
+    // Every cap in the world
     public static List<CapInteract> All { get; }
 
+    // The local player takes the cap off or puts it on
     public void Interact();
+    // A player takes the cap off or puts it on
     public void Interact(MSLPPlayer player);
     // Shows the state without sending it (also used for states coming from the network)
     public void ApplyNetworkState(bool removed, bool playAudio);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
 }
 ```
@@ -333,9 +399,12 @@ public class CapInteract : MonoBehaviour, IPlayerInteractable
 // A door, hood or lid that swings on a hinge when the player pushes or pulls it, with sounds, limits and locking.
 public class HingedInteractable : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding, INetworkDoor
 {
+    // Opening sound
     [Header("Audio")]
     public AudioClip openClip;
+    // Closing (latching) sound
     public AudioClip closeClip;
+    // Squeaks while it swings, one picked at random
     public AudioClip[] squeakyClip;
     [Tooltip("Chance per second of a squeak while the door swings fast.")]
     [Range(0f, 5f)]
@@ -343,14 +412,19 @@ public class HingedInteractable : MonoBehaviour, ISaveable, IPlayerInteractable,
     [Tooltip("3D sound: full volume up close, silent at this distance (meters).")]
     [Min(1f)]
     public float audioMaxDistance = 10f;
+    // Doors that must be closed before this one moves
     [Header("Requirements")]
     public HingedInteractable[] needClosedToInteract;
+    // Doors that must be open before this one moves
     public HingedInteractable[] needOpenToInteract;
+    // Sliding doors that must be closed before this one moves
     public SlidingInteractable[] slidingNeedClosedToInteract;
     [Tooltip("Players can't open or close it: only NPCs passing through (job customers' houses).")]
     public bool blockPlayer;
+    // The hinge
     [Header("Physics Settings")]
     public HingeJoint doorJoint;
+    // Widest opening (degrees)
     public float angleLimit = 90f;
     [Tooltip("Initial push force applied by the motor.")]
     public float pushForce = 10f;
@@ -359,12 +433,15 @@ public class HingedInteractable : MonoBehaviour, ISaveable, IPlayerInteractable,
     [Header("Lock Settings")]
     [Tooltip("The door latches when slammed and needs a click to unlatch.")]
     public bool canLock = true;
+    // Open now
     public bool isOpen;
+    // Locked: can't be opened
     public bool isLocked;
     [Header("Save")]
     [Tooltip("Generated automatically in the editor (unique per scene object). Empty = legacy key by GameObject name.")]
     [ReadOnly]
     public string saveId;
+    // Renderer outlined while aimed
     [Header("Visuals")]
     public Renderer rendererToOutline;
     // Read by the Inspector buttons only. Outside UNITY_EDITOR too: a build needs the same serialized layout
@@ -375,21 +452,32 @@ public class HingedInteractable : MonoBehaviour, ISaveable, IPlayerInteractable,
     [HideInInspector]
     public bool closedPoseSaved;
 
+    // Co-op: id of the door on the network
     public string NetworkId { get; }
 
+    // Saves open / locked (called by the game when saving)
     public void Save();
+    // Restores open / locked (called by the game when loading)
     public void Load();
+    // The local player pushes or pulls it
     public void Interact();
+    // A player pushes or pulls it
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
+    // It can move now (not locked, the doors it depends on are right)
     public bool CanInteract();
     // An NPC passing through (host only): called every frame it should move, like a held button
     public void NPCPush(bool open);
+    // Co-op: writes its angle and state
     public void CaptureNetworkState(out float amount, out bool open, out bool locked);
+    // Co-op: takes the state sent by another machine
     public void ApplyNetworkState(float amount, bool open, bool locked, bool instant);
     // Only a player's input comes this way
     public void ApplyNetworkInput(sbyte input);
+    // Co-op: a push from another player
     public void ApplyNetworkPush(Vector3 point, Vector3 velocity);
 }
 ```
@@ -425,14 +513,20 @@ public interface IPlayerInteractable : IInteractable
 // its own mode (Click or Hold) and its own events, so one object can react to several inputs.
 public class InteractableEvent : MonoBehaviour, IInteractable
 {
+    // Renderer outlined while aimed
     [Header("Visual")]
     public Renderer rendererToOutline;
+    // Crosshair shown while aimed
     public int crosshairIndex = 5;
+    // Off: does nothing
     [Header("Interaction")]
     public bool canInteract = true;
+    // What happens on each input (key, click or hold)
     public List<InteractableEvent.InteractionAction> interactions = new List<InteractableEvent.InteractionAction>();
+    // The player started aiming at it
     [Header("Hover Events")]
     public global::UnityEngine.Events.UnityEvent OnHoverEnter;
+    // The player stopped aiming at it
     public global::UnityEngine.Events.UnityEvent OnHoverExit;
 
     // Called every frame while the player is looking at this object
@@ -441,8 +535,11 @@ public class InteractableEvent : MonoBehaviour, IInteractable
     public void NotInteract();
     //  Handy to call from UnityEvents or other scripts
     public void SetCanInteract(bool value);
+    // Turns an interaction on, by index
     public void EnableAction(int index);
+    // Turns an interaction off, by index
     public void DisableAction(int index);
+    // Lets every once-only interaction run again
     public void ResetInteractions();
 
     public enum InteractionInput
@@ -473,10 +570,13 @@ public class InteractableEvent : MonoBehaviour, IInteractable
         public string label;
         [Tooltip("Shown next to the crosshair with its key, e.g. \"Ring the bell\". Empty = \"Use\" in the player's language.")]
         public string hint;
+        // This interaction is on
         public bool isEnabled = true;
+        // The game input that triggers it (CustomKey = customKey)
         public InteractableEvent.InteractionInput input;
         [Tooltip("Used when Input is set to CustomKey.")]
         public KeyCode customKey = KeyCode.E;
+        // Click or Hold
         public InteractableEvent.InteractionMode mode;
         [Tooltip("Hold mode: seconds the input must be Axis == 1 until completion. 0 = completes instantly on press.")]
         public float holdDuration = 1f;
@@ -490,12 +590,16 @@ public class InteractableEvent : MonoBehaviour, IInteractable
         public global::UnityEngine.Events.UnityEvent OnHoldStart = new global::UnityEngine.Events.UnityEvent();
         [Tooltip("Fires every frame while holding, with progress from 0 to 1. Sends 0 on cancel/release (useful to reset a fill bar).")]
         public InteractableEvent.FloatEvent OnHolding = new InteractableEvent.FloatEvent();
+        // The hold reached holdDuration
         public global::UnityEngine.Events.UnityEvent OnHoldComplete = new global::UnityEngine.Events.UnityEvent();
+        // The hold was let go early
         public global::UnityEngine.Events.UnityEvent OnHoldCancel = new global::UnityEngine.Events.UnityEvent();
         // General
         public global::UnityEngine.Events.UnityEvent OnRelease = new global::UnityEngine.Events.UnityEvent();
 
+        // The input is held now
         public bool IsPressing { get; }
+        // How far the hold is, 0 to 1
         public float HoldProgress { get; }
         // Can this interaction still react to the player? (an ongoing press always counts)
         public bool IsAvailable { get; }
@@ -504,6 +608,7 @@ public class InteractableEvent : MonoBehaviour, IInteractable
         public void Tick();
         // Cancels an ongoing press (looked away, disabled...)
         public void Cancel();
+        // Lets a once-only interaction run again
         public void ResetOnce();
         // Its key next to the crosshair, and the circle while a hold fills
         public void ShowHint();
@@ -523,8 +628,10 @@ public class InteractableEvent : MonoBehaviour, IInteractable
 // mod forgot it or changed it by mistake. Objects that are physical bodies keep their layer.
 public static class InteractableLayer
 {
+    // The Interactable layer
     public const int Index = 6;
 
+    // Moves an object to the Interactable layer (when it has a collider and no rigidbody)
     public static void Ensure(GameObject target);
 }
 ```
@@ -549,15 +656,24 @@ public interface IUsableWhileHolding
 // A wall switch that turns a group of lights on and off, and saves its state.
 public class LightSwitch : MonoBehaviour, ISaveable, IInteractable, IUsableWhileHolding
 {
+    // Lights it turns on and off
     public ObjectsLightController[] lightController;
+    // Switch mesh: [0] off, [1] on
     public Mesh[] meshes;
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
+    // The switch's mesh filter
     public MeshFilter _meshFilter;
+    // On
     public bool isEnabled;
 
+    // Saves on / off (called by the game when saving)
     public void Save();
+    // Restores on / off (called by the game when loading)
     public void Load();
+    // The local player aims at it (a click switches it)
     public void Interact();
+    // The local player stopped aiming at it
     public void NotInteract();
 }
 ```
@@ -570,8 +686,10 @@ public class LightSwitch : MonoBehaviour, ISaveable, IInteractable, IUsableWhile
 // Short random ids for scene objects that save their own state (doors, sliders...)
 public static class SaveIdUtility
 {
+    // Length of a save id
     public const int ID_LENGTH = 6;
 
+    // A new random save id
     public static string NewId();
     // Call from OnValidate. Prefab assets stay empty so every scene instance gets its own id,
     // duplicated objects (Ctrl+D, copy/paste) get a new one.
@@ -588,17 +706,22 @@ public static class SaveIdUtility
 [RequireComponent(typeof(AudioSource))]
 public class SlidingInteractable : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding, INetworkDoor
 {
+    // Doors that must be closed before this one moves
     [Header("Requirements")]
     public HingedInteractable[] needClosedToInteract;
+    // Doors that must be open before this one moves
     public HingedInteractable[] needOpenToInteract;
     [Tooltip("Players can't open or close it: only NPCs passing through (job customers' houses).")]
     public bool blockPlayer;
+    // The part that slides
     [Header("Moving Part")]
     public GameObject movingPart;
     [Tooltip("Optional. Forced to kinematic and moved with MovePosition (pushes the player/cars instead of being pushed).")]
     public Rigidbody movingRb;
+    // Local position when open
     [Header("Positions (Local)")]
     public Vector3 openPosition;
+    // Local position when closed
     public Vector3 closedPosition;
     [Header("Movement")]
     [Tooltip("Enabled: hold the mouse button to move. Disabled: one click runs the whole travel (motorized gates).")]
@@ -622,10 +745,14 @@ public class SlidingInteractable : MonoBehaviour, ISaveable, IPlayerInteractable
     public bool stopWhenBlocked;
     [Tooltip("Usually only the player and vehicle layers.")]
     public LayerMask blockingLayers = new LayerMask { value = 640 };
+    // Plays the slide loop
     [Header("Audio Settings")]
     public AudioSource slideAudioSource;
+    // Plays the slam
     public AudioSource slamAudioSource;
+    // Loop while it slides
     public AudioClip slideLoopClip;
+    // Hit at the end of its travel
     public AudioClip slamClip;
     [Range(0f, 1f)]
     public float slideVolume = 1f;
@@ -645,27 +772,41 @@ public class SlidingInteractable : MonoBehaviour, ISaveable, IPlayerInteractable
     [Tooltip("Generated automatically in the editor (unique per scene object). Empty = legacy key by GameObject name.")]
     [ReadOnly]
     public string saveId;
+    // Renderer outlined while aimed
     [Header("Visuals")]
     public Renderer rendererToOutline;
+    // Open now
     [Header("State")]
     public bool isOpen;
 
+    // Sliding now
     public bool IsMoving { get; }
+    // How open, 0 to 1
     public float OpenAmount01 { get; }
+    // Co-op: id on the network
     public string NetworkId { get; }
 
+    // Saves its position (called by the game when saving)
     public void Save();
+    // Restores its position (called by the game when loading)
     public void Load();
+    // The local player moves it
     public void Interact();
+    // A player moves it
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
+    // It can move now
     public bool CanInteract();
     // An NPC passing through (host only): runs to the open or closed end
     public void NPCPush(bool open);
     // -1 close, 0 release, 1 open
     public void SetInput(float value, bool propagate = false);
+    // Co-op: writes its position and state
     public void CaptureNetworkState(out float amount, out bool open, out bool locked);
+    // Co-op: takes the state sent by another machine
     public void ApplyNetworkState(float amount, bool open, bool locked, bool instant);
     // Only a player's input comes this way
     public void ApplyNetworkInput(sbyte input);
@@ -694,15 +835,20 @@ public class Inventory : MonoBehaviour
     [Min(1f)]
     private int capacity = 12;
 
+    // The local player's inventory panel
     public static Inventory Instance { get; private set; }
+    // How many slots
     public int SlotCount { get; }
+    // What is in it
     public PlayerInventory State { get; }
 
     // In front of the player: through the host in a session, else here
     public void DropItem(ItemBehaviour item);
     // Compatibility entry point; ownership is recorded in the player's model.
     public void SendToInventory(ItemBehaviour itemBehaviour);
+    // Co-op client: asks the host to drop an item from the inventory
     public bool TryRequestNetworkDrop(ItemBehaviour item, Vector3 worldPosition);
+    // No free slot
     public bool InventoryIsFull();
 }
 ```
@@ -715,28 +861,37 @@ public class Inventory : MonoBehaviour
 // Runtime inventory ownership for one player. The Inventory component is only the local UI.
 public sealed class PlayerInventory
 {
+    // Slots of an inventory
     public const int DefaultCapacity = 12;
 
+    // An item went in
     public event Action<ItemBehaviour> ItemAdded;
+    // An item came out
     public event Action<ItemBehaviour> ItemRemoved;
 
     public PlayerInventory(MSLPPlayer owner, int capacity);
 
+    // How many slots
     public int Capacity { get; }
+    // The items inside
     public IReadOnlyList<ItemBehaviour> Items { get; }
+    // No free slot
     public bool IsFull { get; }
 
     // Whether TryAddItem would take it right now (the key hints only offer what works). A closed crate stays out: the
     // same key held opens it (ItemCrate).
     public bool CanAdd(ItemBehaviour item);
+    // Puts an item in; false when full or not allowed
     public bool TryAddItem(ItemBehaviour item);
     // Save files from the original single-player inventory have no owner ID; the
     // ItemsManager assigns those items to the current local player during restoration.
     public bool RestoreItem(ItemBehaviour item);
+    // Takes an item out and drops it at a place
     public bool TryDropItem(ItemBehaviour item, Vector3 worldPosition);
     // The storage transform lives inside the player object. Before that object is destroyed (player left),
     // move the items out: they stay hidden and keep their owner, so RestoreItem gives them back on the next join.
     public void ReleaseItemsToWorld();
+    // Writes the owner's id on every item inside
     public void UpdateOwnerIdentity();
 }
 ```
@@ -752,12 +907,16 @@ public class MapIconType : ScriptableObject
 {
     [Tooltip("Used to filter the map (e.g. \"pizza\", \"gas\"). Case-insensitive. Empty = the name of this asset.")]
     public string id;
+    // Icon picture
     public Sprite sprite;
+    // Listed in the big map's legend
     public bool showInLegend = true;
     [Tooltip("On the phone, stays on the edge pointing the way when out of view (a delivery, a race). Off: shown only when in view, so the phone is not crowded.")]
     public bool keepOnEdge;
+    // Legend name by language
     public MinimapIcon.Legend legend = new MinimapIcon.Legend();
 
+    // Id used to filter icons (the asset name when empty)
     public string Id { get; }
 }
 ```
@@ -775,7 +934,9 @@ public class MinimapIcon : MonoBehaviour
 {
     [Tooltip("The icon shown on the map. Drag the sprite here.")]
     public Sprite sprite;
+    // Legend name by language
     public MinimapIcon.Legend legend;
+    // Listed in the big map's legend
     public bool showInLegend = true;
     [Tooltip("Optional. Groups places on the map: the legend shows one line per id, and jobs can filter the map to a given id (e.g. \"gas\", \"store\"). Empty = grouped by the legend name. Case-insensitive.")]
     public string iconId;
@@ -786,21 +947,30 @@ public class MinimapIcon : MonoBehaviour
     [Tooltip("Color the icon is drawn in. White keeps the sprite's own colors.")]
     public Color tint = new Color(1f, 1f, 1f, 1f);
 
+    // On the phone, stays on the edge pointing the way when out of view
     public bool KeepOnEdge { get; }
+    // Id used to filter icons
     public string Id { get; }
+    // Listed in the big map's legend
     public bool ShowInLegend { get; }
+    // Legend name by language
     public MinimapIcon.Legend LegendNames { get; }
+    // Icon picture
     public Sprite Sprite { get; }
     // One legend line per id. Without an id the map groups them by name
     public string LegendKey { get; }
     // What the big map needs to find the icon under the cursor
     public bool CanShow { get; }
+    // Where the icon is in the world
     public Vector3 MapPosition { get; }
+    // Size on the big map
     public float BigMapSize { get; }
 
+    // Color of the icon
     public void SetTint(Color color);
     // Called by the map filter. Hides the icon only: the object it marks is left alone
     public void SetVisible(bool visible);
+    // Shows it above the others (mouse over it)
     public void SetHovered(bool hovered);
 
     [Serializable]
@@ -826,8 +996,10 @@ public class MinimapIcon : MonoBehaviour
         public string japanese;
         [TextArea]
         public string korean;
+        // Names in the other 17 languages
         public MoreLanguages more;
 
+        // The name in a language (English when empty)
         public string Get(int languageIndex);
     }
 }
@@ -847,23 +1019,36 @@ public class WorldMap : MonoBehaviour
     // The phone map is tilted like a GPS and turns with the player, so what is ahead takes most of the screen. It
     // moves away the faster the player goes, to see the next turn in time
     public const float ICON_HEIGHT = 121f;
+    // Prefab of a legend line
     public GameObject legendPrefab;
+    // Parent of the legend lines
     public Transform legendParent;
+    // The player's arrow
     public Transform playerIcon;
     [Tooltip("Where the big map can be moved to. A baked map sets its own.")]
     public Vector2 xLimit;
     [Tooltip("Where the big map can be moved to. A baked map sets its own.")]
     public Vector2 zLimit;
+    // The big map panel
     public GameObject worldMapUI;
+    // The big map is open
     public bool isShowingBigMap;
+    // The phone's map app is open
     public bool isPhoneMap;
+    // Makes the map camera follow the player (or a target)
     public CopyPosRos targetFollow;
+    // Camera of the phone map
     public Camera minimapCamera;
+    // Camera of the big map
     public Camera bigMapCamera;
+    // Texture the phone map is drawn into
     public RenderTexture gpsRT;
 
+    // Null on a map without a world map
     public static WorldMap Instance { get; private set; }
+    // A destination is marked
     public bool HasDestination { get; }
+    // The marked destination
     public Vector3 Destination { get; }
     // Flat, in meters, from the player (or the car they drive)
     public float DistanceToDestination { get; }
@@ -874,15 +1059,23 @@ public class WorldMap : MonoBehaviour
 
     // Also for jobs and mods: a place to go, shown on both maps
     public void SetDestination(Vector3 position);
+    // Removes the destination mark
     public void ClearDestination();
     // Called by the WorldMapSetup of the map scene as it loads. An empty area is a map made by hand: the limits set here
     public void SetMap(Rect area);
+    // Adds an icon (icons do it themselves)
     public void RegisterIcon(MinimapIcon icon);
+    // Removes an icon
     public void UnregisterIcon(MinimapIcon icon);
+    // Shows only the icons with these ids
     public void ShowOnlyIds(params string[] iconIds);
+    // Hides the icons with these ids
     public void ShowAllExceptIds(params string[] iconIds);
+    // Shows every icon again
     public void ShowAllIcons();
+    // Draws the phone map (on) or stops (off)
     public void SetRT(bool enable);
+    // The map follows this transform (null = the player)
     public void SetTarget(Transform target);
 
     private enum IconFilterMode
@@ -919,6 +1112,7 @@ public class WorldMapSetup : MonoBehaviour
 [AddComponentMenu("My Sleeper/World Map Shape")]
 public class WorldMapShape : MonoBehaviour
 {
+    // How this shape is drawn on the map
     public WorldMapShape.Kind kind;
 
     public enum Kind
@@ -951,11 +1145,14 @@ public class Computer : MonoBehaviour, IInteractable
     [Tooltip("When it can be used, if it doesn't open a Store (a store uses its own hours).")]
     public OpeningHours hours = new OpeningHours();
 
+    // What the computer shows when used (a store's site)
     public IComputerApp App { get; }
     // A computer of a store is open when the store is
     public bool IsOpen { get; }
 
+    // The local player uses the computer
     public void Interact();
+    // The local player stopped aiming at it
     public void NotInteract();
 }
 ```
@@ -980,23 +1177,31 @@ public abstract class SiteComputer : MonoBehaviour
     protected const float HeaderHeight = 104f;
     // Width of the page inside the browser
     protected const float PageWidth = 1692f;
+    // Look of the site being shown
     protected WebsiteTheme Site;
+    // The page's scroll view
     protected global::UnityEngine.UI.ScrollRect Scroll;
 
     protected SiteComputer();
 
+    // The site is on screen
     protected bool IsOpen { get; }
+    // Path shown in the address bar
     protected virtual string AddressPath { get; }
     protected virtual ValueTuple<InputDevices.MenuButton, string>[] Hints { get; }
+    // "Leave the computer" in the current language
     protected static string LeaveText { get; }
 
     // One screen per thing it shows (a store, the depot), made the first time, in the theme of the computer that opens
     // it (none: a plain site). False when it can't (no Game Menu, another panel open).
     protected static bool OpenScreen<T>(object key, WebsiteTheme theme, Action<T> setup) where T : SiteComputer;
+    // Forgets this screen when destroyed
     protected virtual void OnDestroy();
+    // Builds the page under the header, from top
     protected abstract void BuildBody(RectTransform page, float top);
     // Called a few times a second while open: money, counts, buttons
     protected virtual void RefreshBody();
+    // Every frame while open (tab keys...)
     protected virtual void UpdateBody();
     // Built each time it opens: what it shows may have changed
     protected virtual void OnEnable();
@@ -1007,9 +1212,13 @@ public abstract class SiteComputer : MonoBehaviour
     // A 90s raised (or pressed) edge: light on the top and left, dark on the bottom and right. The kit's rounded outline
     // can't be square: with no radius it drew only dots in the corners
     protected static void RetroBevel(RectTransform target, bool raised);
+    // A text in the site's style
     protected global::TMPro.TextMeshProUGUI SiteText(Transform parent, string value, float size, bool title, Color color, global::TMPro.TextAlignmentOptions align = global::TMPro.TextAlignmentOptions.MidlineLeft);
+    // Shows a short message at the bottom
     protected void ShowToast(string text);
+    // Closes the site
     protected void Close();
+    // Text as an address part ("Engine Parts" -> "engine-parts")
     protected static string Slug(string text);
     // A full-width strip at a height from the top of its parent
     protected static global::UnityEngine.UI.Image Block(string name, RectTransform parent, Color color, float top, float height);
@@ -1029,11 +1238,15 @@ public abstract class SiteComputer : MonoBehaviour
 // look of the computer that opened it. Buying is the Store's: at its delivery point, or by the host online.
 public class StoreComputer : SiteComputer
 {
+    // Address of the open tab
     protected override string AddressPath { get; }
     protected override ValueTuple<InputDevices.MenuButton, string>[] Hints { get; }
 
+    // Opens a store's site on screen
     public static bool Open(Store store, WebsiteTheme theme);
+    // Switches tabs with the tab keys
     protected override void UpdateBody();
+    // Builds the tabs and products
     protected override void BuildBody(RectTransform page, float top);
     // "Buy" or "No money", as the wallet allows
     protected override void RefreshBody();
@@ -1105,8 +1318,11 @@ public class WebsiteTheme : ScriptableObject
     [Tooltip("Lines between parts of the page, buttons that can't be used.")]
     public Color line = new Color(0.9254902f, 0.933333337f, 0.9411765f, 1f);
 
+    // Desktop color (a dark accent when not set)
     public Color Wallpaper { get; }
+    // Tagline in the current language
     public string Tagline { get; }
+    // Notice in the current language
     public string Notice { get; }
 
     // A plain site, for a computer left without a theme
@@ -1187,8 +1403,11 @@ public static class ItemCategories
 {
     public readonly struct Info
     {
+        // The category
         public readonly ItemCategory category;
+        // Its name in English, Portuguese and Spanish
         public readonly string english, portuguese, spanish;
+        // The group it is listed under
         public readonly string group;
 
         public Info(ItemCategory category, string group, string english, string portuguese, string spanish)
@@ -1201,6 +1420,7 @@ public static class ItemCategories
         }
     }
 
+    // Every category with its names
     public static readonly IReadOnlyList<Info> All = new[]
     {
         new Info(ItemCategory.Engine, "Engine and Car Parts", "ENGINE", "MOTOR", "MOTOR"),
@@ -1246,6 +1466,7 @@ public static class ItemCategories
         new Info(ItemCategory.Misc, "Shop and Everyday", "OTHERS", "OUTROS", "OTROS"),
     };
 
+    // The info of a category
     public static bool TryGet(ItemCategory category, out Info info)
     {
         foreach (Info i in All)
@@ -1302,6 +1523,7 @@ public class StoreMenu : MonoBehaviour
     public StoreMenuProduct productTemplate;
     [Tooltip("Optional: goes back to the top when the tab changes.")]
     public global::UnityEngine.UI.ScrollRect scroll;
+    // Store name text
     [Header("Texts (optional)")]
     public global::TMPro.TMP_Text storeName;
     [Tooltip("The player's money.")]
@@ -1310,19 +1532,26 @@ public class StoreMenu : MonoBehaviour
     public global::TMPro.TMP_Text emptyText;
     [Tooltip("After buying: \"… is on the counter\", or not enough money.")]
     public global::TMPro.TMP_Text messageText;
+    // Closes the menu
     [Header("Buttons (optional)")]
     public global::UnityEngine.UI.Button closeButton;
 
+    // The store shown
     public Store Store { get; }
+    // Index of the open tab
     public int CurrentTab { get; }
+    // The menu is on screen
     public bool IsOpen { get; }
 
     // Opens the menu (from an Interactable Event, a button or a script). Does nothing while another menu is up
     public void Open();
+    // Opens the menu of a store
     public void Open(Store from);
+    // Closes the menu
     public void Close();
     // Draws everything again: the store's name, its tabs and the open tab's products
     public void Rebuild();
+    // Opens a tab by index
     public void ShowTab(int index);
     // Buys one. Offline it appears at the store's counter now; online the host makes it
     public bool Buy(StoreOffer offer);
@@ -1355,7 +1584,9 @@ public class StoreShelf : MonoBehaviour, IInteractable
     // The store's own product for the item, so online purchases find it at the host too
     public StoreOffer Offer { get; }
 
+    // The local player buys the product on the shelf
     public void Interact();
+    // The local player stopped aiming at it
     public void NotInteract();
 }
 ```
@@ -1378,6 +1609,7 @@ public class OpeningHours
     [Range(0f, 23f)]
     public float closes = 18f;
 
+    // Open at the current game hour
     public bool IsOpen { get; }
 
     // hour: 0 to 24 of the game's day (work timed in open hours checks the minutes that went by)
@@ -1394,6 +1626,7 @@ public class OpeningHours
 [Serializable]
 public class SiteText
 {
+    // Text in each language (empty ones use English)
     public string english;
     public string portuguese;
     public string spanish;
@@ -1404,11 +1637,13 @@ public class SiteText
     public string chineseSimplified;
     public string japanese;
     public string korean;
+    // Text in the other 17 languages
     public MoreLanguages more;
 
     public SiteText();
     public SiteText(string en, string pt, string es);
 
+    // No text at all
     public bool IsEmpty { get; }
 
     // In the language in use
@@ -1427,7 +1662,9 @@ public static class StandardStores
 {
     public sealed class Kind
     {
+        // Kind of store
         public readonly string name;
+        // What it sells
         public readonly ItemCategory[] categories;
 
         public Kind(string name, params ItemCategory[] categories)
@@ -1437,6 +1674,7 @@ public static class StandardStores
         }
     }
 
+    // The usual kinds of store and their categories
     public static readonly IReadOnlyList<Kind> All = new[]
     {
         new Kind("Auto Parts", ItemCategory.Engine, ItemCategory.Valves, ItemCategory.Intake, ItemCategory.Exhaust,
@@ -1474,24 +1712,33 @@ public class Store : MonoBehaviour, IComputerApp
     // The products changed (an item bundle or a mod was loaded): menus showing this store draw again
     public event Action ProductsChanged;
 
+    // Id of the store (from its definition)
     public string StoreID { get; }
+    // Open now (opening hours)
     public bool IsOpen { get; }
+    // Where bought items appear
     public Vector3 DeliveryPosition { get; }
     // Everything it sells now: what it always sells, then every loaded item of the categories it sells
     public IReadOnlyList<StoreOffer> Products { get; }
     // Its tabs, in order: one category each
     public IReadOnlyList<ItemCategory> Tabs { get; }
+    // Name shown to the player
     public string StoreName { get; }
     // Every store of the loaded scenes, also the ones still disabled (switched off by distance until the player gets close)
     public static IReadOnlyList<Store> All { get; }
 
+    // Name of a category tab in the current language
     public static string TabName(ItemCategory category);
+    // The products of one category
     public List<StoreOffer> ProductsIn(ItemCategory category);
+    // A store by id, or null
     public static Store Find(string storeID);
+    // The product of an item, or null
     public StoreOffer FindProduct(string itemUniqueName);
     // The local player buys one. Offline it appears at the delivery point now; online the host is asked (a local copy
     // would be an item the host can't find). False when it can't be bought (no money, nothing to buy).
     public bool Buy(StoreOffer offer);
+    // Opens this store's site on a computer
     public bool OpenOn(Computer computer);
 }
 ```
@@ -1520,6 +1767,7 @@ public class StoreDefinition : ScriptableObject
     [Tooltip("Items only this store sells, or sells whatever their category. They need a category and a price (the item's Store section).")]
     public List<ItemData> alwaysSold = new List<ItemData>();
 
+    // The store sells that category
     public bool Sells(ItemCategory category);
 }
 ```
@@ -1555,6 +1803,7 @@ public class StoreOffer
     // The item's name in the language in use
     public string DisplayName { get; }
 
+    // Sold on that map (no list = every map)
     public bool ForMap(string map);
 }
 ```
@@ -1573,6 +1822,7 @@ public class StoresDoorController : MonoBehaviour
     [Tooltip("When Store is empty: the doors follow this computer's hours. Both empty: always open.")]
     public Computer computer;
     public GameObject openDoor;
+    // Door shown when the store is open / closed
     public GameObject closeDoor;
 }
 ```
@@ -1588,6 +1838,7 @@ public class StoresDoorController : MonoBehaviour
 // Every Phone Button inside is reachable with the arrows, nothing to link by hand.
 public class PhoneApp : ModMonoBehaviour
 {
+    // Icon on the home screen
     [Header("Home Screen")]
     public Sprite icon;
     // The game's 27 languages, in LocalizationManager's order
@@ -1613,6 +1864,7 @@ public class PhoneApp : ModMonoBehaviour
     [Tooltip("What the Store says about it, by language (same order as the names). Empty ones use English.")]
     public string[] storeDescriptions = new string[27];
 
+    // The phone
     public PhoneController Phone { get; }
     public string DisplayName { get; }
     // Comes with the phone, or got from the Store and downloaded
@@ -1628,7 +1880,9 @@ public class PhoneApp : ModMonoBehaviour
     public virtual bool OnNavigate(PhoneButton.Direction direction);
     // Confirm was pressed. Return true to take it: the selected button is then not pressed
     public virtual bool OnConfirm();
+    // Closes this app (back to the home screen)
     protected void Close();
+    // Plays a sound on the phone
     protected void PlaySound(AudioClip clip);
 }
 ```
@@ -1647,9 +1901,13 @@ public static class PhoneAppLibrary
 
     // Once the save is loaded (the phone does it before making its home screen)
     public static void Load();
+    // The player bought this Store app
     public static bool IsOwned(string app);
+    // The Store app is downloaded
     public static bool IsInstalled(string app);
+    // Marks a Store app as bought
     public static void SetOwned(string app);
+    // Marks a Store app as bought and downloaded
     public static void Install(string app);
     // Stays owned: downloading it again is free
     public static void Uninstall(string app);
@@ -1663,30 +1921,46 @@ public static class PhoneAppLibrary
 ```csharp
 public class PhoneButton : MonoBehaviour
 {
+    // Button selected with the up arrow (first active one). Empty = found by position
     [Header("Navegação Direcional")]
     public PhoneButton[] upButtonTarget;
+    // Button selected with the down arrow
     public PhoneButton[] downButtonTarget;
+    // Button selected with the right arrow
     public PhoneButton[] rightButtonTarget;
+    // Button selected with the left arrow
     public PhoneButton[] leftButtonTarget;
+    // Confirm was pressed on this button
     [Header("Eventos")]
     public global::UnityEngine.Events.UnityEvent OnSelected;
     [Header("Tamanhos")]
     [Tooltip("Square size while selected and not. Both 0: the size is left alone (a wide row), the highlight shows it.")]
     public float selectedSize;
+    // Scale when not selected
     public float deselectedSize;
     [Tooltip("Optional. Turns this color while selected and back to its own after.")]
     public global::UnityEngine.UI.Graphic highlight;
+    // Color of the selection
     public Color highlightColor = new Color(1f, 1f, 1f, 0.28f);
+    // The button's rect
     public RectTransform rectTransform;
 
+    // Selected now
     public bool isSelected { get; private set; }
 
+    // Called when the selection leaves this button
     public void SetOnNavigated(Action callback);
+    // Removes that callback
     public void ClearOnNavigated();
+    // The targets of a direction
     public PhoneButton[] GetTargets(PhoneButton.Direction dir);
+    // Selects this button
     public void Select();
+    // Deselects this button
     public void Deselect();
+    // Deselects it even when hidden
     public void ForceDeselect();
+    // Presses it (runs OnSelected)
     public void Confirm();
 
     public enum Direction
@@ -1717,13 +1991,20 @@ public class PhoneController : MonoBehaviour
     [Header("Apps")]
     [Tooltip("Apps of the game, prefabs or objects already on the screen. Maps add theirs on the Map Content, mods with RegisterApp.")]
     public List<PhoneApp> apps = new List<PhoneApp>();
+    // Phone taken out
     [Header("Sounds (empty = silent)")]
     public AudioClip openSound;
+    // Phone put away
     public AudioClip closeSound;
+    // Selection moved
     public AudioClip navigateSound;
+    // Button pressed
     public AudioClip confirmSound;
+    // Back pressed
     public AudioClip backSound;
+    // Camera shutter
     public AudioClip shutterSound;
+    // Notification
     public AudioClip notificationSound;
     [Tooltip("Money in or out (the bank). Empty = Resources/PhoneSounds/Bank_Notification.")]
     public AudioClip bankSound;
@@ -1735,7 +2016,9 @@ public class PhoneController : MonoBehaviour
     [HideInInspector]
     public bool isShowing;
 
+    // The phone (null when the map has none)
     public static PhoneController Instance { get; private set; }
+    // The open app, or null on the home screen
     public PhoneApp CurrentApp { get; private set; }
     // The screen's own picture: Configs puts the wallpaper in it
     public global::UnityEngine.UI.Image ScreenImage { get; private set; }
@@ -1747,7 +2030,9 @@ public class PhoneController : MonoBehaviour
     // From a mod, or any code: the app shows on the home screen of every session from now on.
     // A prefab is made on the screen when the phone starts; an object already there is used as it is.
     public static void RegisterApp(PhoneApp app);
+    // Removes an app added with RegisterApp
     public static void UnregisterApp(PhoneApp app);
+    // Opens an app
     public void OpenApp(PhoneApp app);
     // Back to the home screen
     public void CloseApp();
@@ -1762,19 +2047,26 @@ public class PhoneController : MonoBehaviour
     // The same with its own sound (null = silent)
     public void Notify(PhoneApp app, int count, AudioClip sound);
     public void Notify<T>(int count = 1) where T : PhoneApp;
+    // Number on an app's icon (unread notifications)
     public int BadgeOf(PhoneApp app);
     // One icon per app, in the order of the apps. The picture is Resources/PhoneIcons/<name>.png, else the app's own
     // icon, else its first letter
     public void RebuildHome();
+    // Adds a button to the arrow navigation (buttons do it themselves)
     public void RegisterButton(PhoneButton button);
+    // Removes a button
     public void UnregisterButton(PhoneButton button);
+    // Cleans the button list
     public void ResetButtons();
+    // Takes out (true) or puts away the phone
     public void ShowPhone(bool state);
     // The home screen
     public void SetMain();
+    // Redraws the day of the week on the phone
     public void UpdateDay();
     // Short day name of the game, in the player's language (statement lines, photos)
     public static string DayName(int day);
+    // Plays a sound on the phone
     public void PlaySound(AudioClip clip);
 }
 ```
@@ -1796,9 +2088,12 @@ public class Taxi : MonoBehaviour
     [HideInInspector]
     public List<TaxiDestination> destinations = new List<TaxiDestination>();
 
+    // Null on a map without a taxi
     public static Taxi Instance { get; private set; }
 
+    // Takes the local player to a destination and charges the fare
     public void CallTaxi(TaxiDestination destination);
+    // Fare between two places at the current hour
     public float ComputePrice(Vector3 origin, Vector3 destination);
 }
 ```
@@ -1811,9 +2106,12 @@ public class Taxi : MonoBehaviour
 // A place the taxi can take the player.
 public class TaxiDestination : MonoBehaviour
 {
+    // Name by language
     public TaxiDestination.DestinationTranslation title;
+    // Where the player gets off
     public Transform destination;
 
+    // The name in the current language
     public string GetTitle();
 
     [Serializable]
@@ -1839,6 +2137,7 @@ public class TaxiDestination : MonoBehaviour
         public string japanese = "Japanese";
         [TextArea]
         public string korean = "Korean";
+        // Name in the other 17 languages
         public MoreLanguages more;
     }
 }
@@ -1852,10 +2151,13 @@ public class TaxiDestination : MonoBehaviour
 // The towing service: towing the player's car to a destination, with its prices.
 public class Towing : MonoBehaviour
 {
+    // Vehicles the service tows
     [Header("Vehicles")]
     public List<Towing.VehicleToTow> vehiclesToTow = new List<Towing.VehicleToTow>();
+    // Where vehicles are dropped
     [Header("Tow Destination")]
     public List<TowingDestination> towTargets = new List<TowingDestination>();
+    // Where the player is taken
     public TowingDestination playerArrivalPosition;
     // The prices are the map's (Map Definition > Gameplay > Tow Truck). These three are not used anymore
     [HideInInspector]
@@ -1864,9 +2166,11 @@ public class Towing : MonoBehaviour
     public float maxPrice = 950f;
     [HideInInspector]
     public float minPrice = 20f;
+    // Price multiplier at night and late at night
     [Header("Economy")]
     public float nightMultiplier = 1.5f;
     public float lateNightMultiplier = 2f;
+    // Shortest and longest wait (game hours) and longest tow (m)
     [Header("Time")]
     public float minHoursToTow = 0.5f;
     public float maxHoursToTow = 3f;
@@ -1876,13 +2180,17 @@ public class Towing : MonoBehaviour
     public float loosePartsRadius = 6f;
     [Tooltip("Where they are left at the destination: this far from the vehicle (m), at least and at most.")]
     public float dropMinDistance = 2.5f;
+    // Loose parts this close to the car go with it (m)
     public float dropMaxDistance = 4.5f;
 
+    // Null on a map without the service
     public static Towing Instance { get; private set; }
 
     // Vehicles spawned or taken away during play (vehicle spawner): read when the phone's towing app opens
     public void RefreshVehicles();
+    // Price to tow a vehicle now
     public float ComputePrice(Towing.VehicleToTow vt);
+    // Calls the tow truck for a vehicle
     public void RequestTow(Towing.VehicleToTow vt);
     // Host: a client called the tow truck for an unoccupied vehicle
     public void ServerTow(VehicleManager vehicle);
@@ -1890,11 +2198,14 @@ public class Towing : MonoBehaviour
     [Serializable]
     public class VehicleToTow
     {
+        // The vehicle that can be towed
         public VehicleManager vehicleManager;
         // The price is the map's (Map Definition > Gameplay > Tow Truck). Not used anymore
         [HideInInspector]
         public float pricePerMeter = 0.5f;
+        // Price of the last tow
         public float totalTowingPrice;
+        // The vehicle was towed
         public global::UnityEngine.Events.UnityEvent onTow;
     }
 }
@@ -1908,7 +2219,9 @@ public class Towing : MonoBehaviour
 // A place where a towed car can be dropped.
 public class TowingDestination : MonoBehaviour
 {
+    // Kind of place (garage, street...)
     public TowingDestination.DestinationType destinationType;
+    // Higher is picked first
     public int priority;
 
     public enum DestinationType

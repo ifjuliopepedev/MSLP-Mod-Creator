@@ -10,7 +10,7 @@ public class ObjectsLightController : MonoBehaviour
     #region Fields
     public GameObject[] lights;
     public Renderer _renderer;
-    [Tooltip("Renderers adicionais que devem trocar o mesmo slot de material que o Renderer principal.")]
+    [Tooltip("Other renderers that swap the same material slot as the main Renderer.")]
     public Renderer[] additionalRenderers;
     public Material onMat;
     public Material offMat;

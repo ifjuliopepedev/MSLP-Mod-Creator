@@ -21,21 +21,29 @@ public class ItemSpawnEvent : global::UnityEngine.Events.UnityEvent<ItemBehaviou
 // Spawns an item once, the first time a save is played (starter parts, tools), and keeps track of it.
 public class InitialSpawnItem : MonoBehaviour
 {
+    // The item to spawn
     public ItemData itemData;
     [Tooltip("Unique name of the item, for items this scene must not reference directly (a vehicle's parts). Used when Item Data is empty.")]
     public string itemID;
+    // Mounts the spawned item in this slot (empty = loose)
     public MountSlot slot;
+    // The item was spawned
     public ItemSpawnEvent OnSpawn;
     [SerializeField]
-    private string spawnerID = "ec9171eb4552";
+    private string spawnerID = "ae2efd9e0df1";
 
+    // Unique id of this spawner, used to remember it already spawned
     public string SpawnerID { get; }
+    // The item it spawned, or null
     public ItemBehaviour SpawnedItem { get; private set; }
     // Stays true even if the spawned item is later sold/destroyed (SpawnedItem becomes null)
     public bool HasDelivered { get; private set; }
 
+    // Spawns the item now (once per save)
     public void SpawnItem();
+    // Records an item as this spawner's (used when the save loads)
     public void NotifySpawned(ItemBehaviour item);
+    // Gives the spawner a new random id (editor)
     public void GenerateNewID();
 }
 ```
@@ -59,114 +67,181 @@ public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
     public bool canGet = true;
     [ReadOnly]
     public bool inInventory;
+    // The item's rigidbody (destroyed while it is mounted as a part)
     [Header("Components")]
     public Rigidbody myRigidbody;
+    // Set when the item is a car part
     public MountablePart mountablePart;
+    // Wear and damage, when the item has them
     public ItemCondition condition;
+    // Main renderer (outline, paint, hiding)
     public Renderer myRenderer;
+    // Main mesh (swapped for the broken mesh)
     public MeshFilter myMeshFilter;
     [SerializeField]
     private Renderer[] additionalRenderer;
+    // Every collider of the item (filled by the game)
     public List<Collider> _colliders = new List<Collider>();
+    // Every renderer of the item (filled by the game)
     public List<Renderer> _renderers = new List<Renderer>();
 
+    // The item got its data and UID (after spawn or load)
     public event Action OnInitialize;
     public event Action OnGet;
     public event Action OnDrag;
+    // The player picked it up, started dragging it, or dropped it
     public event Action OnDrop;
 
     // Compatibility views for existing single-player gameplay scripts. Ownership lives on PlayerHands.
     public static ItemBehaviour CurrentItem { get; }
+    // How fast the mouse wheel turns a held item
     public static float ScrollRotationSpeed { get; set; }
+    // Mouse state of the last frame for the local player (see InputState)
     public static int LastMouseState { get; set; }
     public static bool CanDrop { get; set; }
+    // The local player is holding an item
     public static bool IsHolding { get; }
     public static bool IsHittingSomething { get; set; }
+    // The local player aims at an item
     public static bool IsHittingItem { get; }
+    // Time until which the local player can't pick anything up
     public static float PickupCooldownUntil { get; }
+    // What this item is (its ItemData asset)
     [Header("Data")]
     public ItemData Data { get; private set; }
+    // Name in the world and in the save: "<uniqueName>_<UID>"
     public string UniqueName { get; private set; }
+    // Its rigidbody is moving
     public bool IsMoving { get; private set; }
+    // Changed since the last save
     public bool IsDirty { get; private set; }
     // Unique number given by ItemsManager
     public int UID { get; private set; }
+    // The player holding or dragging it now, or null
     public MSLPPlayer Holder { get; }
     // Who held or dragged it last (still set after a drop / throw): sales pay this player
     public MSLPPlayer LastHolder { get; private set; }
+    // Id of the player whose inventory has it (empty = not in an inventory)
     public string InventoryOwnerId { get; private set; }
     // Who this item belongs to (PlayerIdentity). Empty = the save's owner: in Offline and co-op everything is the host's.
     // The Online World sets it for the things each player brings from their own save.
     public string OwnerID { get; set; }
+    // Being removed: leave it alone
     public bool IsDespawning { get; private set; }
     // Online, for an item a client drives itself for a while (a creeper it rides):
     // on that client the host's poses do not move it; on the host it follows the client's poses and is
     // still passed on to the other clients (RemoteDrivenVelocity is what they extrapolate with).
     public bool SimulatedByThisClient { get; set; }
+    // Co-op: another player moves it (set by the network code)
     public bool DrivenByRemoteClient { get; set; }
+    // Co-op: velocity sent by the player moving it
     public Vector3 RemoteDrivenVelocity { get; set; }
+    // Other renderers that follow the main one
     public Renderer[] AdditionalRenderers { get; }
     // Dragged only: the item's own setting, or a part bent or dented past use (a rim, a body panel). Junk can't be held,
     // so it can't be mounted either: it goes to the junkyard.
     public bool OnlyDrag { get; }
     public bool IsWrecked { get; }
+    // Its current color
     public Color ItemColor { get; }
 
+    // Flags it as being removed
     public void MarkDespawning();
+    // Fills the empty references and sets the item layer (editor setup)
     public void CallValidate();
+    // The UniqueName an item of that data and UID gets
     public static string UniqueNameFor(ItemData data, int uid);
     // Every key this item saves starts with this (GetUniqueID)
     public static string SavePrefixFor(ItemData data, int uid);
+    // Gives the item its data and UID. Called by ItemsManager when it spawns
     public void Initialize(ItemData newData, int uid, bool applyPhysics = false);
+    // Remembers where it lies, to put it back if it falls out of the world
     public void RememberRest();
+    // Saves position, color and state (called by the game when saving)
     public void Save();
+    // Restores its saved state (called by the game when loading)
     public void Load();
+    // Prefix of its save keys ("ITEM.<UniqueName>")
     public string GetUniqueID();
+    // Marks it as changed, so it is saved
     public void SetDirty(bool value);
+    // Puts it in (id) or takes it out of (empty) a player's inventory
     public void SetInventoryOwner(string playerId);
+    // Debug: resets the position used to tell if it moved
     public void SetRigidbodyLastPositionDebug();
+    // Slow check of the item (called by CallTicks)
     public void Tick();
+    // The local player interacts with it (pick up, drag, use)
     public void Interact();
+    // A player interacts with it (pick up, drag, use)
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
     // Gameplay validation shared by local pickup and the server's network request.
     // UI state is checked by CanGetItem above and remains local to each machine.
     public bool CanGetItemByNetwork(MSLPPlayer player);
+    // Primary button for the local player on this item: 0 none, 1 pressed, 2 held
     public int MouseInputState();
+    // Primary button for a player on this item: 0 none, 1 pressed, 2 held
     public int MouseInputState(MSLPPlayer player);
+    // The local player starts dragging it
     public void DragItem();
+    // A player starts dragging it (heavy items, physics kept)
     public void DragItem(MSLPPlayer player);
+    // The local player takes it in hand
     public void GetItem();
+    // A player takes it in hand
     public void GetItem(MSLPPlayer player);
+    // Drops it from whoever holds it. addForce throws it, keepPos leaves it where it is
+    // A player drops it. addForce throws it (forceDirection, default the view), keepPos leaves it where it is
     public void DropItem(bool applyGravity, bool addForce = false, bool keepPos = false, float dropForce = 80f, bool disableWhenDrop = false);
     public void DropItem(MSLPPlayer player, bool applyGravity, bool addForce = false, bool keepPos = false, float dropForce = 80f, bool disableWhenDrop = false, Vector3? forceDirection = default);
+    // Co-op: puts it where another machine dropped it
     public void ApplyNetworkDropState(Vector3 position, Quaternion rotation, Vector3 velocity, Vector3 angularVelocity);
+    // Co-op: freezes it on a client that does not simulate it
     public void SetNetworkClientKinematic();
+    // Makes the local player drop what they hold
     public static void ForceDrop(bool applyGravity = true, bool disableWhenDrop = false);
+    // Drops that item from whoever holds it
     public static void ForceDrop(ItemBehaviour item, bool applyGravity = true, bool disableWhenDrop = false);
+    // Makes a player drop what they hold
     public static void ForceDrop(MSLPPlayer player, bool applyGravity = true, bool disableWhenDrop = false);
+    // Moves it smoothly onto a target transform
     public void MoveLerpItem(Transform target);
     // A part going into its slot: comes to just outside it, already aligned, then is pushed straight in
     public void SeatLerpItem(Transform target);
+    // Stops MoveLerpItem
     public void CancelLerp();
+    // Moves its color a little toward targetColor (called every frame while spraying)
     public void SetColor(Color targetColor);
     // Items of the same color share one material. Each one used to get its own copy of every material of its
     // renderers at load, painted or not, and spraying allocated a new array every frame.
     public void LoadColor();
     // Co-op: the host's paint color for this item
     public void ApplyNetworkColor(Color color);
+    // Shows or hides its outline. colorIndex: 1 white, 2 yellow, 3 red, 4 green
     public void SetOutline(bool enabled, int colorIndex = 0);
+    // Shows or hides its name on the HUD
     public void ShowItemName(bool enabled);
+    // Shows or hides all its renderers
     public void SetRenderersVisible(bool state);
+    // Plays a clip at the item
     public void PlayAudio(AudioClip audioClip);
+    // Co-op: turns it like another player did
     public void ApplyNetworkRotation(float angle, Vector3 axis);
+    // Parents it (null = its container) and places it, through the rigidbody when isRigidbody
     public void SetNewPosition(Transform parent, Vector3 position, Quaternion rotation, bool isRigidbody);
     // A mounted part has no Rigidbody: the new one must weigh what the prefab said, not Unity's default of 1 kg
     public void EnsureRigidbody();
+    // Physics on (solid, gravity) or off (trigger, kinematic)
     public void SetPhysics(bool state, bool setDirty = true);
+    // Turns its colliders on or off
     public void SetCollidersState(bool state);
+    // The local player can't pick anything up for these seconds
     public static void SetPickupCooldown(float seconds = 0.15f);
+    // Puts it back at its last rest place after it fell out of the world
     public void RescueFromLimbo();
 
     public enum InputState
@@ -186,7 +261,9 @@ public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
 // Items loaded together (a vehicle's, a map's, a mod's). The stores sell the ones with Store Offers while it is loaded.
 public class ItemBundle : ScriptableObject
 {
+    // Loaded when the game starts (off = loaded by code)
     public bool autoLoadOnStart = true;
+    // The items of the bundle
     public List<ItemData> items;
 }
 ```
@@ -199,24 +276,34 @@ public class ItemBundle : ScriptableObject
 // A box that holds items and spawns them when opened.
 public class ItemCrate : MonoBehaviour, IPlayerInteractable
 {
+    // What comes out of the crate
     public ItemCrate.Containers[] containers;
+    // Spawn the items right away, without opening
     public bool spawnOnStart;
 
+    // The local player holds interact to open it
     public void Interact();
+    // A player holds interact to open it
     public void Interact(MSLPPlayer player);
     // Spawns the contents once, then the crate goes away
     public void Open();
+    // The player stopped holding interact
     public void NotInteract();
+    // The player stopped holding interact
     public void NotInteract(MSLPPlayer player);
     // Items are spawned on demand � no pre-allocated pool to check.
     public bool ItemsAlreadyToBuy();
+    // Spawns the crate's items on top of it
     public void SpawnItems();
 
     [Serializable]
     public class Containers
     {
+        // An item the crate holds
         public ItemData itemData;
+        // Its unique name, used when itemData is empty
         public string itemID;
+        // How many
         public int amount;
     }
 }
@@ -247,7 +334,9 @@ public enum ItemWaterBehaviour
 [Serializable]
 public struct ItemSpawnLocation
 {
+    // Position of the spawn place
     public Vector3 position;
+    // Rotation of the spawn place (Euler angles)
     public Vector3 rotation;
 }
 
@@ -295,6 +384,7 @@ public class ItemData : ScriptableObject
     public bool canThrowInTrash;
     [Tooltip("If true, this item can be sent to the player's inventory.")]
     public bool canSendToInventory = true;
+    // The item comes from a mod (set by the game)
     public bool isFromMod;
     [Tooltip("If true, this item's position and state are saved to the save file.")]
     public bool canSaveData = true;
@@ -316,13 +406,21 @@ public class ItemData : ScriptableObject
     public List<string> family = new List<string>();
     [Tooltip("What this part counts as for the vehicle systems (e.g. 1 Piston). A single part can fill several roles, like a complete engine. Empty = cosmetic / no system uses it.")]
     public List<PartRoleAmount> roles = new List<PartRoleAmount>();
+    // Sound when mounted (with useCustomAssembleClip)
     public AudioClip assembleClip;
+    // Sound when removed (with useCustomAssembleClip)
     public AudioClip disassembleClip;
+    // Use the two clips above instead of the game's defaults
     public bool useCustomAssembleClip;
+    // Removed with the left mouse button
     public bool disassembleWithLMB;
+    // Goes to the player's hand when removed
     public bool forceGetWhenDisassemble;
+    // Can be removed while the vehicle is driven
     public bool canDisassembleWhileDriving;
-    public bool canDisassembleIfIsFused;
+    [Tooltip("On: a seized (fused) part can still be removed, and a broken or seized one can still be mounted. Off: a seized part is stuck in its slot and a damaged one can't go in.")]
+    [global::UnityEngine.Serialization.FormerlySerializedAs("canDisassembleIfIsFused")]
+    public bool canDisassembleIfSeized;
     [Tooltip("On: the stores sell it. Every store that sells its category shows it, on any map (or only the maps below).")]
     public bool soldInStores;
     [Tooltip("Its category (the store tab it shows in), price and picture.")]
@@ -333,7 +431,9 @@ public class ItemData : ScriptableObject
     // The name in that language, else English, else the unique name. Many items (and mods) list fewer than the
     // 27 languages, or leave some empty: indexing the list directly threw, and the item could not be picked up.
     public string GetDisplayName(int language);
+    // How many of a role this part counts as
     public int GetRoleAmount(PartRole role);
+    // This part fills that role
     public bool HasRole(PartRole role);
     // What the stores sell: its sale when Sold In Stores is on, else nothing.
     // anyway: also when Sold In Stores is off (a store's "Also Sold Here" sells it by its own choice)
@@ -351,7 +451,9 @@ public class ItemData : ScriptableObject
 // Keeps every item of the game: finds item types by unique name, spawns and removes items, and gives each one a unique number for saves and co-op.
 public class ItemsManager : MonoBehaviour
 {
+    // Bundles whose items the game knows (the game's, the map's, the mods' are added)
     public List<ItemBundle> itemBundles = new List<ItemBundle>();
+    // Every known item type
     public List<ItemData> allItems = new List<ItemData>();
     [ReadOnly]
     public List<ItemBehaviour> allItemBehaviours = new List<ItemBehaviour>();
@@ -368,35 +470,50 @@ public class ItemsManager : MonoBehaviour
     // Non-persistent spawner items get a UID derived from the spawner ID (see GetStableUID).
     // This range never touches the save counter.
     public const int StableUIDBase = 1000000000;
+    // Debug: item SpawnItemDebug spawns
     public ItemData debugItemSpawn;
 
+    // The item list is ready
     public bool ItemsInitialized { get; private set; }
+    // Null outside the game scene
     public static ItemsManager Instance { get; private set; }
 
+    // Debug: spawns debugItemSpawn at the player
     public void SpawnItemDebug();
+    // Debug: removes every item
     public void ClearAllItemsDebug();
+    // Editor: marks every ItemData as changed
     public void SetDirty();
+    // Ends the load of an item from the save
     public void FinishLoadedItem(ItemBehaviour item);
     // Far from every player: online a client's surroundings are simulated by the host too, and an item frozen next to
     // that client would be a wall for its car
     public bool IsFarFromView(Vector3 position);
     // onlyIfMoving: leaves alone an item that is meant to be still (spawned without physics)
     public bool FreezeIfFar(ItemBehaviour item, bool onlyIfMoving = false);
+    // Adds a slot to the lookup by save id (slots do it themselves)
     public void RegisterSlot(MountSlot slot);
+    // Adds an item to the lists (items do it themselves)
     public void RegisterItem(ItemBehaviour item);
+    // Removes an item from the lists
     public void UnregisterItem(ItemBehaviour item);
+    // Adds a part to the list
     public void RegisterMountablePart(MountablePart part);
+    // Adds an ItemCondition to the list
     public void RegisterDamage(ItemCondition damage);
+    // Adds a bolt to the list
     public void RegisterScrew(PartBolt screw);
+    // Removes a bolt from the list
     public void UnregisterScrew(PartBolt screw);
+    // Removes a slot from the lookup
     public void UnregisterSlot(MountSlot slot);
-    // The item with that unique number, or null.
+    // The item with that unique number, or null
     public ItemBehaviour FindItemByUID(int uid);
-    // Creates an item in the world and returns it. Leave uid at -1 for a new item.
+    // Creates an item in the world and returns it. Leave uid at -1 for a new item. On a co-op client the host makes it and this returns null
     public ItemBehaviour SpawnItem(ItemData data, Vector3 position, Quaternion rotation, int uid = -1, bool applyPhysics = true);
     // By unique name, among the loaded items (the main vehicle's bundles included)
     public ItemData GetItemData(string uniqueName);
-    // Removes an item from the world.
+    // Removes an item from the world and from the save
     public void DespawnItem(ItemBehaviour item);
     // A UID for an item made from saved keys (SavedCarTransfer): its keys are written first, then SpawnItem with it
     public int TakeNewUID();
@@ -407,10 +524,15 @@ public class ItemsManager : MonoBehaviour
     public void ReserveUID(int uid);
     // Same key = same UID on every machine, regardless of each one's save. Co-op uses UIDs to find shared items.
     public int GetStableUID(string key);
+    // The number belongs to an item placed in a scene, not spawned
     public static bool IsStableUID(int uid);
+    // The child of ItemsManager at that path ("Maps/Brazil/Tools"), made if missing
     public Transform GetOrCreateContainer(string path);
+    // The items under a container
     public List<GameObject> AllItemsInContainer(string container);
+    // Hides an item without removing it
     public void DeactivateItem(ItemBehaviour item);
+    // Shows a hidden item again at a place
     public void ActivateItem(ItemBehaviour item, Vector3 position, Quaternion rotation);
 }
 ```
@@ -423,9 +545,11 @@ public class ItemsManager : MonoBehaviour
 // Lets an item be sold, at a fixed price or at the price of its ItemData.
 public class SellItem : MonoBehaviour
 {
+    // Price paid when sold
     [Header("Base Prices")]
     public float fixedPrice = 50f;
 
+    // The price paid for it
     public float GetSellPrice();
 }
 ```
@@ -538,11 +662,16 @@ public struct PartRequirement
     [Tooltip("Optional localization key shown to the player when this rule refuses the action.")]
     public string reasonKey;
 
+    // The condition is about a bolt
     public bool IsScrewCondition { get; }
+    // The condition is about a corner slot (wheels)
     public bool IsCornerCondition { get; }
+    // The bolt or slot the condition checks
     public global::UnityEngine.Object Target { get; }
 
+    // A requirement on a slot
     public static PartRequirement ForSlot(MountSlot target, PartCondition condition, PartAction requiredFor);
+    // A requirement on a bolt
     public static PartRequirement ForScrew(PartBolt target, PartCondition condition, PartAction requiredFor);
     public override string ToString();
 }
@@ -551,17 +680,26 @@ public struct PartRequirement
 // while the reason stays available for player feedback.
 public struct ActionCheck
 {
+    // The action can go ahead
     public readonly bool Allowed;
+    // What was missing
     public readonly PartCondition FailedCondition;
+    // The slot that blocks it, if any
     public readonly MountSlot BlockingSlot;
+    // The bolt that blocks it, if any
     public readonly PartBolt BlockingScrew;
+    // Translation key of the message shown to the player
     public readonly string ReasonKey;
+    // Nothing blocks
     public static readonly ActionCheck Pass;
 
+    // A failed requirement
     public static ActionCheck Fail(in PartRequirement requirement);
+    // A blocker in the way
     public static ActionCheck Blocked(in PartBlocker blocker);
     // For hard failures that are not expressed as a requirement (null refs, damage, flags)
     public static ActionCheck Fail(PartCondition condition, string reasonKey = null);
+    // What blocks, for logs
     public string DescribeBlocker();
 }
 
@@ -571,11 +709,15 @@ public static class AssemblyRules
     // Main entry point. Blockers run first because they are the common case
     // and reading them is cheaper.
     public static ActionCheck Evaluate(List<PartBlocker> blockers, List<PartRequirement> requirements, PartAction action, MountSlot context = null);
+    // Checks a list of blockers for an action
     public static ActionCheck Evaluate(List<PartBlocker> blockers, PartAction action);
+    // Checks a list of requirements for an action
     public static ActionCheck Evaluate(List<PartRequirement> requirements, PartAction action, MountSlot context = null);
     // Evaluates two lists in order (part-level then slot-level) without allocating.
     public static ActionCheck Evaluate(List<PartRequirement> first, List<PartRequirement> second, PartAction action);
+    // Checks one requirement
     public static bool IsSatisfied(in PartRequirement requirement, MountSlot context = null);
+    // Checks what the part a slot is on must meet
     public static ActionCheck Evaluate(List<HostRequirement> rules, MountablePart host, PartAction action);
 }
 ```
@@ -589,18 +731,23 @@ public static class AssemblyRules
 [Serializable]
 public class ChildSlotEntry
 {
+    // Save id of the slot
     public string saveID;
+    // The slot
     public MountSlot slot;
 }
 
 // The mount slots that belong to a part (where other parts go when this one is mounted).
 public class ChildSlots : MonoBehaviour
 {
+    // The ChildSlots of the part this one mounts on
     public ChildSlots myParentPart;
+    // The slots of this part, by save id
     public ChildSlotEntry[] entries;
     [ReadOnly]
     public MountSlot[] slotsInChildren;
 
+    // The entry with that save id, or null
     public ChildSlotEntry GetEntry(string id);
 }
 ```
@@ -613,6 +760,7 @@ public class ChildSlots : MonoBehaviour
 // Marks an engine part as forged (stronger).
 public class ForgedEnginePart : MonoBehaviour
 {
+    // Forged: takes more power before it breaks
     public bool isForged;
 }
 ```
@@ -632,6 +780,7 @@ public enum HeadGasketMaterial
 // Head gasket material: how much boost it holds (limits on EngineWear). No component = fiber.
 public class HeadGasketPart : MonoBehaviour
 {
+    // What the gasket is made of
     public HeadGasketMaterial material;
 }
 ```
@@ -646,37 +795,59 @@ public class ItemCondition : MonoBehaviour
 {
     [Range(0f, 1f)]
     public float damage;
+    // Reaching full damage breaks it
     public bool canSetIsBroken = true;
+    // It can break
     public bool canBroken;
+    // It can seize (engines)
     public bool canSeize;
+    // Broken
     public bool isBroken;
+    // Seized
     public bool isSeized;
+    // It can be reconditioned at the workshop
     public bool isReconditionable;
+    // How many times it was reconditioned
     public int timesReconditioned;
+    // Swaps to brokenMesh when broken
     public bool changeMeshWhenBroken;
     [ShowIf("changeMeshWhenBroken")]
     public Mesh defaultMesh;
     [ShowIf("changeMeshWhenBroken")]
     public Mesh[] brokenMesh;
     public bool canShowDamagePercentageWhenInteract = true;  // If false, show only item name
+    // The item it belongs to
     public ItemBehaviour MyItem;
 
+    // Changed since the last save
     public bool IsDirty { get; private set; }
     public float InverseDamage { get; }  // O damage vai de 0 a 1. Mas em alguns lugares o damage precisa estar invertido. De 1 a 0.
 
+    // Saves damage and state (called by the game when saving)
     public void Save();
+    // Restores damage and state (called by the game when loading)
     public void Load();
+    // Finds its item (editor setup)
     public void CallValidate();
+    // Adds damage (0 to 1). Breaks it at the top if allowed
     public void IncreaseDamage(float value);
+    // Adds multiplier x deltaTime damage (call every frame)
     public void IncreaseDamageByDeltaTime(float multiplier);
+    // Repairs by value (0 to 1)
     public void DecreaseDamage(float value);
+    // Repairs multiplier x deltaTime (call every frame)
     public void DecreaseDamageByDeltaTime(float multiplier);
+    // Adds 10% damage
     public void SetCuzinho();
+    // Like new: no damage, not broken or seized
     public void ResetDamage();
+    // Condition left, 100 = like new
     public float DamagePercentage();
     // Welded / locked part (e.g. an engine without oil). Always marked dirty so it is saved.
     public void Seize();
+    // Breaks or fixes it (setDamage also sets damage to 1 or 0)
     public void SetIsBroken(bool isBroken, bool setDamage = true, bool setDirty = true);
+    // Co-op: takes the state sent by the host
     public void ApplyNetworkState(float networkDamage, bool networkBroken, bool networkSeized, int networkTimesReconditioned, bool markDirty = false);
 }
 ```
@@ -694,13 +865,17 @@ public class MountablePart : MonoBehaviour
     public ItemData data;
     public int slotIndex;  // Some parts share a type (two carburetors) but fit different slots
     public List<PartBolt> utilityScrews = new List<PartBolt>();  // Screws that only make sense when bolted to this specific part
+    // The item this part is
     public ItemBehaviour MyItem;
+    // Shows where it fits while held
     public CompatibleSlotsPreview compatibleSlotsPreview;
+    // Slots on this part where other parts go
     public ChildSlots childSlots;
     [Tooltip("Simple obstruction rules. While the listed slot has a part mounted, the chosen actions are blocked for this part.")]
     public List<PartBlocker> blockedBy = new List<PartBlocker>();
     [Tooltip("Advanced rules: assembly order, screw tightness, specific screws. Leave empty unless blockedBy is not enough.")]
     public List<PartRequirement> requirements = new List<PartRequirement>();
+    // Objects switched on while mounted
     public List<GameObject> enableWhenAssemble = new List<GameObject>();
     [SerializeField]
     [HideInInspector]
@@ -712,16 +887,24 @@ public class MountablePart : MonoBehaviour
     private global::UnityEngine.Events.UnityEvent OnAssemble_UE;
     [SerializeField]
     private global::UnityEngine.Events.UnityEvent OnDisassemble_UE;
+    // Debug: slot DebugSlot mounts it in
     [Header("DEBUG")]
     public MountSlot debugSlot;
 
+    // Mounted
     public event Action OnAssemble;
+    // Removed
     public event Action OnDisassemble;
+    // Removed while it was not on a vehicle
     public event Action OnDisassembleWhenNull;
+    // Any part got its data
     public static event Action<MountablePart> OnAnyPartInitialized;
 
+    // Mounted in a slot
     public bool IsAssembled { get; private set; }
+    // The player has already clicked it this press
     public bool AlreadyInteracted { get; private set; }
+    // Changed since the last save
     public bool IsDirty { get; private set; }
     // True from the moment a disassemble click starts being processed until the
     // button that triggered it is released. ItemBehaviour's own click/hold
@@ -729,11 +912,17 @@ public class MountablePart : MonoBehaviour
     // so it checks this flag to avoid also firing GetItem/DragItem for the
     // same click once IsAssembled flips to false below.
     public bool IsHandlingDisassembleClick { get; private set; }
+    // The slot it is mounted in, or null
     public MountSlot MountedSlot { get; set; }
+    // The slot it was mounted in when the save loaded
     public MountSlot StartMountedSlot { get; set; }
+    // The slot being checked for mounting
     public MountSlot SlotToCheck { get; set; }
+    // The vehicle it is mounted on (also through other parts), or null
     public VehicleManager MyVehicleManager { get; private set; }
+    // Result of the last mount check
     public ActionCheck LastAssembleCheck { get; private set; }
+    // Result of the last removal check
     public ActionCheck LastDisassembleCheck { get; private set; }
     // Share of the screws holding this part that are loose: 0 all tight (or it has none), 1 none tight
     public float LooseScrewShare { get; }
@@ -743,16 +932,25 @@ public class MountablePart : MonoBehaviour
     // Walks up the assembly to the piece that actually sits in the world (or in hand).
     public MountablePart AssemblyRoot { get; }
 
+    // Marks it as mounted in a slot, with no animation or checks
     public void SetAssembled(MountSlot slot);
+    // Saves mounted state and slot (called by the game when saving)
     public void Save();
+    // Restores mounted state and slot (called by the game when loading)
     public void Load();
+    // Colliders on only when every bolt is loose
     public void CheckColliders();
+    // Adds the missing components (editor setup)
     public void CallValidate();
+    // Gives the part its ItemData (called by ItemBehaviour)
     public void Initialize(ItemData itemData);
+    // Whether it can be mounted now, and why not
     public ActionCheck CanAssemble(MSLPPlayer player = null);
+    // Whether it can be removed now, and why not
     public ActionCheck CanDisassemble(MSLPPlayer player = null);
     // Single entry point for screw-related dependencies owned by this part.
     public ActionCheck CanScrew(PartAction screwAction, MSLPPlayer player = null);
+    // Puts it exactly in its slot's place
     public void SnapToAssemblyPosition();
     // dropHeld = false: a part mounted by the game (not from anyone's hand) leaves what the player holds alone
     public void Assemble(MountSlot assembleIn, bool moveLerp = true, bool isDirty = true, bool enableWhenAssembleState = true, bool invokeEvents = true, MSLPPlayer player = null, bool dropHeld = true);
@@ -762,19 +960,30 @@ public class MountablePart : MonoBehaviour
     // Assembled parts must never have an active Rigidbody.
     // Disassemble/DropItem re-add it when needed.
     public void DestroyAssembledRigidbody();
+    // Removes it from a slot. getItem puts it in the player's hand, keepPos leaves it in place
     public void Disassemble(MountSlot removeFrom, bool getItem = true, bool keepPos = true, bool playAudio = true, bool isDirty = true, MSLPPlayer player = null);
+    // Waits for the click that removed it to end
     public IEnumerator ReleaseMouseButtonDown(MSLPPlayer player = null);
+    // Sets the vehicle on every part mounted on this one
     public void TrySetVehicleManagerLoop();
+    // Finds the vehicle it is mounted on
     public void TrySetVehicleManager();
+    // Clears the vehicle on every part mounted on this one
     public void TryClearVehicleManagerLoop();
+    // Forgets its vehicle (and unregisters it from it)
     public void SetVehicleManagerNull();
+    // Every bolt that holds it is tight
     public bool CheckAllScrewsTight();
+    // Every bolt that holds it is loose
     public bool CheckAllScrewsLoose();
+    // Every utility bolt (drain plugs...) is loose
     public bool CheckAllUtilityScrewsLoose();
+    // Not on a vehicle and not in a hand
     public bool IsRestingLoose();
     // Call on any part whose rest state changed. Runs only on discrete events
     // (get, drop, assemble, disassemble), never per frame.
     public void RefreshSlotColliders();
+    // Debug: mounts it in debugSlot
     public void DebugSlot();
 }
 ```
@@ -787,9 +996,13 @@ public class MountablePart : MonoBehaviour
 // A place where a part mounts: slot type, the part on it, blockers, requirements and mount events.
 public class MountSlot : MonoBehaviour, IPlayerInteractable
 {
+    // The vehicle this slot belongs to (empty on loose parts)
     public VehicleManager vehicleManager;
+    // What fits here: a part fits when its slot type matches
     public string slotType;
+    // Narrower type inside slotType (left / right, cylinder number...)
     public string slotSubType;
+    // Name of the slot in the save, unique inside its vehicle or part
     public string saveID;
     [ReadOnly]
     public string saveIDResult;
@@ -798,8 +1011,10 @@ public class MountSlot : MonoBehaviour, IPlayerInteractable
     public List<string> family = new List<string>();
     [HideInInspector]
     public MountablePart myPart;
+    // Order among slots of the same type
     public int slotIndex;
     public global::UnityEngine.Events.UnityEvent OnAssemble;
+    // A part was mounted here / removed from here
     public global::UnityEngine.Events.UnityEvent OnDisassemble;
     [Tooltip("Simple obstruction rules. While the listed slot has a part mounted, the chosen actions are blocked here.")]
     public List<PartBlocker> blockedBy = new List<PartBlocker>();
@@ -821,20 +1036,26 @@ public class MountSlot : MonoBehaviour, IPlayerInteractable
     public bool autoAim;
     [Tooltip("When something is mounted here, parts in these slots that are not fully tightened fall off - and so does this one.")]
     public MountSlot[] dropLoosePartsIn = new MountSlot[0];
+    // Collider that is solid only while a part is mounted here
     public GameObject partsColliderToEnable;
+    // Ghost of the part shown while aiming here with a part in hand
     public Renderer _renderer;
     [SerializeField]
     public Renderer[] additionalRenderer;
     [Tooltip("Hides other slots' renderers while this one is filled.")]
     public MountSlot.DisablePartRendererWhenAssemble[] disablePartRendererWhenAssemble = new MountSlot.DisablePartRendererWhenAssemble[0];
 
+    // The ChildSlots of the part this slot is on (null on the vehicle body)
     public ChildSlots ChildSlotsInParent { get; set; }
     // Single source of truth. Never assign HasPartAssembled directly anymore:
     // assign PartAssembled and let IsAssembled drive the rest.
     public MountablePart PartAssembled { get; set; }
+    // A part is mounted here
     public bool HasPartAssembled { get; }
     public static bool isHittingSlot { get; set; }
+    // Result of the last mount check (why it failed)
     public ActionCheck LastAssembleCheck { get; private set; }
+    // Result of the last removal check (why it failed)
     public ActionCheck LastDisassembleCheck { get; private set; }
     // The slot's own rules let its part go (CanDisassemble without the player's context: driving, tools...)
     public bool IsFreeToComeOff { get; }
@@ -842,26 +1063,38 @@ public class MountSlot : MonoBehaviour, IPlayerInteractable
     // Used by the aim assist: only a slot that accepts the part currently
     // held is worth snapping to
     public bool CanBeAimTarget(MSLPPlayer player = null);
+    // Whether the held part (or the one about to go in) can be mounted here now, and why not
     public ActionCheck CanAssemble(MSLPPlayer player = null);
     // Public so MountablePart can revalidate mid-lerp with the exact same rules.
     public ActionCheck EvaluateAssemble(MountablePart part, MSLPPlayer player = null);
+    // The checks around the slot: engine running, driving, vehicle lifted...
     public ActionCheck CheckContextGates(PartAction action, MSLPPlayer player = null);
     // A part of this type fits here (wheels: any rim size with the same bolt pattern)
     public bool Accepts(string partSlotType);
     // Empty family on either side means "no restriction" - falls back to slotType + index matching.
     // Otherwise at least one entry must match between the part and this slot.
     public bool IsFamilyCompatible(List<string> partFamily);
+    // Whether the mounted part can be removed now, and why not
     public ActionCheck CanDisassemble(MSLPPlayer player = null);
+    // Whether the bolts of this slot can be tightened or loosened now
     public ActionCheck CanScrew(PartAction screwAction, MSLPPlayer player = null);
+    // The local player clicks the slot (mounts the held part)
     public void Interact();
+    // A player clicks the slot (mounts the held part)
     public void Interact(MSLPPlayer player);
+    // Drops the not tightened parts of dropLoosePartsIn
     public void StartLoosePartCascade(MSLPPlayer player);
+    // The local player stopped aiming at the slot
     public void NotInteract();
+    // A player stopped aiming at the slot
     public void NotInteract(MSLPPlayer player);
     // A crash threw this part off. Whoever simulates the vehicle decides, and the host does it for everyone.
     public static void DropInCrash(MountablePart part, MountSlot slot, Vector3 velocity);
+    // Shows or hides the mounted part
     public void SetPartRendererState(bool state);
+    // Shows or hides the ghost. canAssemble picks its material (free, blocked, ready)
     public void SetVisualPart(bool enabled, int canAssemble = 0);
+    // Turns the slot's own collider on or off
     public void SetColliderEnabled(bool state);
     // Low-level setter for the "part is mounted here" collider (e.g. the oil pan
     // collider living inside the block). The decision of when to enable it lives
@@ -871,7 +1104,9 @@ public class MountSlot : MonoBehaviour, IPlayerInteractable
     [Serializable]
     public class DisablePartRendererWhenAssemble
     {
+        // Slots whose part is hidden when something is mounted here
         public MountSlot[] partToDisableRenderer;
+        // Only hide them while these slots are filled too
         public MountSlot[] needAssembledToDisableRenderer;
     }
 }
@@ -890,28 +1125,37 @@ public class PartBolt : MonoBehaviour, IPlayerInteractable
     public List<PartBlocker> blockedBy = new List<PartBlocker>();
     [Tooltip("Advanced rules: other screws, tightness states. Leave empty unless blockedBy is not enough.")]
     public List<PartRequirement> requirements = new List<PartRequirement>();
+    // Objects switched on while tight
     [Header("Visual Links")]
     public List<GameObject> enableWhenTight = new List<GameObject>();
+    // Objects switched off while loose
     public List<GameObject> disableWhenLoose = new List<GameObject>();
+    // Can be turned while the player drives
     [Header("Settings")]
     public bool canInteractWhileDriving;
+    // Can be turned with the engine running
     public bool canInteractWhileEngineRunning = true;
+    // The part can only come off with this bolt loose
     public bool needLooseToRemovePart = true;
     [Tooltip("Left-hand thread: tightens turning the other way. The turning way is found from the tight and loose positions.")]
     public bool leftHandThread;
     // Old manual turning way, often wrong (71 screws turned backwards): only used when tight and loose are the same place
     [HideInInspector]
     public bool invertRot;
+    // A cap must be removed first (capInteract)
     [Header("Cap Settings")]
     public bool needCapRemoved;
     [ShowIf("needCapRemoved")]
     public CapInteract capInteract;
+    // Wrench size in mm. 0 = no wrench, use screwName
     [Header("Screw Info")]
     public int screwSize;
     [ShowIf("IsScrewSizeZero")]
     public string[] screwName;
+    // Local position when tight
     [Header("Transform Positions")]
     public Vector3 tightPosition;
+    // Local position when loose
     public Vector3 loosePosition;
     [Header("Wrench Fit")]
     [Tooltip("The screw's axis in its own space (the one it turns around). Most screws: up.")]
@@ -929,11 +1173,16 @@ public class PartBolt : MonoBehaviour, IPlayerInteractable
     [Tooltip("How far each pull turns the screw and swings the wrench (degrees).")]
     [Range(20f, 180f)]
     public float strokeAngle = 90f;
+    // Colliders aimed at to turn it
     public Collider[] Colliders;
+    // The item it is on
     public ItemBehaviour MyItem;
+    // The part it holds
     public MountablePart MyPart;
+    // Renderer outlined while aimed
     public Renderer MyRenderer;
 
+    // Tightened or loosened
     public event Action OnMoveScrew;
 
     // +1 or -1: the way to turn around the axis to tighten. Tightening is clockwise seen from outside, and outside is
@@ -941,16 +1190,23 @@ public class PartBolt : MonoBehaviour, IPlayerInteractable
     public float TightenSign { get; }
     // Where a wrench grips it and the axis it turns around, in the world (Wrench)
     public Vector3 WrenchAxis { get; }
+    // Where the wrench goes, in world space
     public Vector3 WrenchPoint { get; }
+    // Tight
     public bool IsTight { get; private set; }
+    // Name of the bolt in the save
     public string SaveID { get; private set; }
+    // Changed since the last save
     public bool IsDirty { get; private set; }
+    // Result of the last check (why it can't turn)
     public ActionCheck LastCheck { get; private set; }
 
     // A tighten / loosen move as the wrench does it, t01 from 0 to 1: how far the screw has turned, and the wrench's
     // swing now (out with the screw, then back while the screw waits)
     public void EvaluateTurn(float t01, out float screwAngle, out float wrenchAngle);
+    // Fills the empty references (editor setup)
     public void CallValidate();
+    // Sets up the bolt (called by its part)
     public void Initialize();
     // The one gate. Interact, aim assist and execution all read this,
     // so they can never disagree about whether the screw is usable.
@@ -958,17 +1214,27 @@ public class PartBolt : MonoBehaviour, IPlayerInteractable
     // Used by the aim assist: mirrors the exact conditions that make this screw
     // show feedback. No outline, nothing to do here = not worth aiming at
     public bool CanBeAimTarget(MSLPPlayer player = null);
+    // The local player turns it
     public void Interact();
+    // A player turns it
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
+    // Tightens it, with sound and animation if asked
     public void Tight(bool audio = false, bool lerp = false, bool dirty = true, MSLPPlayer player = null);
+    // Loosens it, with sound and animation if asked
     public void Loose(bool audio = false, bool lerp = false, bool dirty = true, MSLPPlayer player = null);
     // Applies the authoritative server result on clients that do not simulate this action.
     public void ApplyNetworkTightness(bool tight, MSLPPlayer player);
+    // The vehicle its part is on, or null
     public VehicleManager GetVehicleManager();
+    // Outline color: 1 white, 2 yellow, 3 red, 4 green
     public void SetColor(int colorIndex);
+    // Saves tight / loose (called by the game when saving)
     public void Save();
+    // Restores tight / loose (called by the game when loading)
     public void Load();
     public void TightDebug();
     public void LooseDebug();
@@ -1093,6 +1359,7 @@ public struct PartRoleAmount
 
     public PartRoleAmount(PartRole role, int amount = 1) : this();
 
+    // How many (at least 1)
     public int Amount { get; }
 
     public override string ToString();
@@ -1109,7 +1376,9 @@ public struct PartRoleAmount
 // tire slot inside the rim (tire_r13) then takes only tires of that size.
 public static class SlotTypes
 {
+    // A part of partType fits a slot of slotType (rims also fit by size rules)
     public static bool Fits(string partType, string slotType);
+    // The type is a rim type
     public static bool IsRim(string type);
     // rim_r13_4x100 -> 4x100. Null = no pattern in the type.
     public static string BoltPattern(string type);
@@ -1137,6 +1406,7 @@ public class Creeper : MonoBehaviour, IPlayerInteractable, ISeatPose
     private float moveSpeed = 2.5f;
     [SerializeField]
     private float inputSmoothTime = 0.15f;
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
     [Header("Body (lying on it, seen by everyone)")]
     [Tooltip("Lying on the back. Empty = PlayerAvatar's seated clip.")]
@@ -1148,17 +1418,28 @@ public class Creeper : MonoBehaviour, IPlayerInteractable, ISeatPose
     [SerializeField]
     private Vector3 bodyRotation;
 
+    // Pose of the player lying on it
     public AnimationClip PoseClip { get; }
+    // Where the player's body sits on it
     public Vector3 BodyLocalPosition { get; }
+    // Rotation of the player's body on it
     public Vector3 BodyLocalEuler { get; }
+    // Someone is lying on it
     public bool IsControlling { get; private set; }
+    // The last creeper used
     public static Creeper Instance { get; private set; }
+    // The creeper's item
     public ItemBehaviour Item { get; }
 
+    // The local player lies on it
     public void Interact();
+    // A player lies on it
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
+    // That player can use it now
     public bool CanBeRiddenBy(MSLPPlayer player);
     // Another machine's player lay down on it / got up (or the host refused this machine's ride)
     public void ApplyNetworkRide(MSLPPlayer player, bool riding);
@@ -1176,6 +1457,7 @@ public class Creeper : MonoBehaviour, IPlayerInteractable, ISeatPose
 // arm and its lifting collider the same, and the car rises on the machine that simulates it too.
 public class FloorJack : MonoBehaviour, IPlayerInteractable, INetworkPartState
 {
+    // Where the lifting pad goes when raised
     public Transform upColliderTarget;
     [SerializeField]
     private Vector3[] armRotation;
@@ -1193,16 +1475,25 @@ public class FloorJack : MonoBehaviour, IPlayerInteractable, INetworkPartState
     private Collider upCollider;
     [SerializeField]
     private AudioClip[] clips;
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
 
+    // Co-op: its stage is sent to the others
     public bool CanReportNetworkState { get; }
 
+    // Moves the lifting pad to its target
     public void LerpColliderPos();
+    // The local player pumps or lowers it
     public void Interact();
+    // A player pumps or lowers it
     public void Interact(MSLPPlayer player);
+    // Co-op: writes its stage
     public void CaptureNetworkState(List<float> values);
+    // Co-op: takes the stage sent by another machine
     public void ApplyNetworkState(IReadOnlyList<float> values);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
 }
 ```
@@ -1217,31 +1508,51 @@ public class Food : MonoBehaviour, ISaveable, IPlayerInteractable
 {
     // 0 = raw, 1 = cooked, 2 = burnt, 3 = spoiled
     public int foodState;
+    // Renderer that shows the food's state
     public Renderer foodRenderer;
     public Material rawMat;
     public Material cookedMat;
     public Material burntMat;
+    // Materials for raw, cooked, burnt and spoiled
     public Material spoiledMat;
+    // Seconds it has been cooking
     public float cookingAccumulatedTime;
+    // Added to the player's energy when eaten (0 to 1)
     [Header("Player Stats Increase")]
     public float energyIncreaseAmount;
+    // Added to the player's hunger bar when eaten (0 to 1)
     public float hungerIncreaseAmount;
+    // Added to the player's thirst bar when eaten (0 to 1)
     public float thirstIncreaseAmount;
+    // Its state (raw, cooked...) is saved
     [Header("State Settings")]
     public bool saveFoodState;
+    // It spoils after spoilDuration
     public bool canSpoil;
+    // Seconds until it spoils
     public float spoilDuration = 600f;
 
+    // Saves its state (called by the game when saving)
     public void Save();
+    // Restores its state (called by the game when loading)
     public void Load();
+    // Applies the material of the current state
     public void SetFoodState();
+    // Makes it raw
     public void SetRaw();
+    // Makes it cooked (can be eaten)
     public void SetCooked();
+    // Makes it burnt
     public void SetBurnt();
+    // Makes it spoiled
     public void SetSpoiled();
+    // The local player eats it (eat key)
     public void Interact();
+    // A player eats it (eat key)
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // Nothing happens
     public void NotInteract(MSLPPlayer player);
 }
 ```
@@ -1256,6 +1567,7 @@ public class Food : MonoBehaviour, ISaveable, IPlayerInteractable
 // Filling a gallon needs its cap off.
 public class Gallons : FluidTank, IFluidSource
 {
+    // Never runs out
     public bool infinite;
     [Tooltip("How fast it pours into a filler (L/s).")]
     public float pourLitersPerSecond = 0.5f;
@@ -1263,23 +1575,37 @@ public class Gallons : FluidTank, IFluidSource
     public CapInteract cap;
     [HideInInspector]
     public ItemBehaviour myItem;
+    // Liters it holds when bought
     public float amountWhenPurchased = 1f;
+    // Pouring now
     public bool isUsing;
 
+    // Fuel cans pour through their spout, with the cap on
     public bool PoursWithCapOn { get; }
+    // It can pour (cap removed or no cap)
     public override bool IsOpen { get; }
+    // Pouring speed (L/s)
     public float LitersPerSecond { get; }
     // Spout of a fuel gallon closed, other gallons open
     public bool CanPour { get; }
 
+    // Saves the liters left (called by the game when saving)
     public override void Save();
+    // Restores the liters left (called by the game when loading)
     public override void Load();
+    // Fills it with amountWhenPurchased
     public void WasPurchased();
+    // Liters left
     public float AvailableLiters(MSLPPlayer player);
+    // Removes liters
     public void TakeLiters(float liters);
+    // Not used by cans
     public void SetFlowing(bool flowing);
+    // Pouring started
     public void OnPourStarted();
+    // Pouring ended
     public void OnPourEnded(MSLPPlayer player);
+    // Adds (or removes, with a negative amount) liters of a quality. Infinite cans never lose any
     public override float AddLiters(float liters, float quality);
 }
 ```
@@ -1292,12 +1618,16 @@ public class Gallons : FluidTank, IFluidSource
 // A jack stand that holds a lifted car up.
 public class JackStand : MonoBehaviour
 {
+    // Where the top pad goes when raised
     public Transform upColliderTarget;
     [SerializeField]
     private Collider upCollider;
 
+    // Moves the top pad to its target
     public void LerpColliderPos();
+    // Turns the top pad's collider on
     public void EnableUpCollider();
+    // Turns the top pad's collider off
     public void DisableUpCollider();
 }
 ```
@@ -1329,21 +1659,34 @@ public class KickItem : MonoBehaviour
 // A spray can that paints or cleans while the player holds it.
 public class Spray : MonoBehaviour, IHeldItemBehavior
 {
+    // Spray sound
     public AudioSource audioSource;
+    // Paint color
     public Color color;
+    // Cap, hidden while held
     public GameObject cap;
+    // Paint particles
     public ParticleSystem particle;
+    // Spraying now
     public bool isUsing;
+    // Never runs out
     public bool infinite;
     [HideInInspector]
     public ItemCondition _myDamage;
 
+    // Sets the paint color
     public void SetInitialColor(Color color);
+    // Sprays this frame (stops when empty)
     public void UseSpray();
+    // Stops spraying
     public void StopSpray();
+    // Taken in hand: ready to spray
     public void GetSpray();
+    // Put down: stops and puts the cap back
     public void DropSpray();
+    // Taken in hand
     public void OnItemHeld(MSLPPlayer player, bool isDragging);
+    // Put down
     public void OnItemReleased(MSLPPlayer player);
 }
 ```
@@ -1396,8 +1739,11 @@ public class Wrench : MonoBehaviour, IHeldItemBehavior
     public void Swing(PartBolt screw, bool tighten);
     // Kept for old callers: the turn is now Swing
     public void PlayWrenchAnim();
+    // Puts the wrench back to rest
     public void ResetAnimation();
+    // Taken in hand
     public void OnItemHeld(MSLPPlayer player, bool isDragging);
+    // Put down
     public void OnItemReleased(MSLPPlayer player);
 
     // Across: a spanner, lying flat across the screw, swung around it. Along: a screwdriver or a socket, on the screw's

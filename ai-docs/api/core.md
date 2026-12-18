@@ -17,18 +17,26 @@ public class MSLPAudios : MonoBehaviour
 {
     // NPC voices are map content now: NPCVoiceBank assets in MapContent.npcVoiceBanks
     public MSLPAudios.Vehicles vehicles;
+    // Sounds of the world: doors, wind, rain
     public MSLPAudios.Environment environment;
 
+    // Null outside the game scene
     public static MSLPAudios Instance { get; private set; }
 
     [Serializable]
     public class Vehicles
     {
+        // A part mounted, when the part has no clip of its own
         public AudioClip defaultAssembleClip;
+        // A part removed, when the part has no clip of its own
         public AudioClip defaultDisassembleClip;
+        // One turn of a bolt being tightened or loosened
         public AudioClip screwClip;
+        // Car door opening
         public AudioClip carOpenDoorClip;
+        // Car door closing
         public AudioClip carCloseDoorClip;
+        // Squeaks of a moving car door, one picked at random
         public AudioClip[] carDoorSqueakyClips;
         public AudioClip turboTight;
         [Tooltip("Two quick honks: an NPC greeting or calling someone.")]
@@ -56,8 +64,11 @@ public class MSLPAudios : MonoBehaviour
     [Serializable]
     public class Environment
     {
+        // House door opening
         public AudioClip houseOpenDoorClip;
+        // House door closing
         public AudioClip houseCloseDoorClip;
+        // Squeaks of a moving house door, one picked at random
         public List<AudioClip> houseDoorSqueakyClips = new List<AudioClip>();
         [Header("Weather")]
         [Tooltip("Loop of the wind, everywhere. Louder the harder it blows (SkyController, Wind).")]
@@ -80,13 +91,17 @@ public class MSLPAudios : MonoBehaviour
 // Shakes an object around its start position while enabled, for engines and machines that run.
 public class ObjectVibration : MonoBehaviour
 {
+    // Shakes while on; off puts the object back in place
     [Header("Vibration Settings")]
     public bool enableVibration = true;
+    // Largest offset of a shake, in meters
     public float force = 0.1f;
+    // No shaking on this local axis
     public bool lockX;
     public bool lockY;
     public bool lockZ;
-    public float vibrationDelay = 0.1f;  // Delay entre as vibra��es (em segundos)
+    public float vibrationDelay = 0.1f;  // Seconds between two shakes
+    // How fast it moves toward each new offset (higher = sharper)
     public float vibrationLerp;
 }
 ```
@@ -99,7 +114,9 @@ public class ObjectVibration : MonoBehaviour
 // [CreateAssetMenu(fileName = "NewAxisInputData", menuName = "New Input By Reference/Axis Input Data")]
 public class AxisInputData : InputData
 {
+    // Value of the action this frame (0 to 1 for a key, -1 to 1 for an axis)
     public float Axis { get; }
+    // The action was triggered this frame
     public bool Pressed { get; }
 
     protected override void OnValidate();
@@ -114,8 +131,11 @@ public class AxisInputData : InputData
 // [CreateAssetMenu(fileName = "NewButtonInputData", menuName = "New Input By Reference/Button Input Data")]
 public class ButtonInputData : InputData
 {
+    // Went down this frame
     public bool ButtonPressed { get; }
+    // Held down
     public bool ButtonHolding { get; }
+    // Released this frame
     public bool ButtonReleased { get; }
 
     protected override void OnValidate();
@@ -148,6 +168,7 @@ public abstract class InputData : ScriptableObject
 // [CreateAssetMenu(fileName = "NewVector2InputData", menuName = "New Input By Reference/Vector2 Input Data")]
 public class Vector2InputData : InputData
 {
+    // Value of the action this frame (a stick, the mouse delta)
     public Vector2 Vector2 { get; }
 
     protected override void OnValidate();
@@ -162,6 +183,7 @@ public class Vector2InputData : InputData
 // [CreateAssetMenu(fileName = "NewVector3InputData", menuName = "New Input By Reference/Vector3 Input Data")]
 public class Vector3InputData : InputData
 {
+    // Value of the action this frame
     public Vector3 Vector3 { get; }
 
     protected override void OnValidate();
@@ -183,38 +205,59 @@ public class MSLPInputs : MonoBehaviour
     public AxisInputData playerRun;
     public AxisInputData playerCrouch;
     public AxisInputData playerJump;
+    // On foot: walking, running, crouching, jumping and zoom
     public AxisInputData playerZoom;
+    // Interact with what the player aims at
     public AxisInputData playerInteractInput;
+    // Eat or drink the held item
     public AxisInputData playerEatInput;
+    // Take out or put away the phone
     public AxisInputData showPhoneInput;
+    // Phone: arrows and confirm
     public AxisInputData phoneNavigateUpInput;
     public AxisInputData phoneNavigateDownInput;
     public AxisInputData phoneNavigateRightInput;
     public AxisInputData phoneNavigateLeftInput;
     public AxisInputData phoneNavigateConfirmInput;
+    // Open the inventory
     public AxisInputData showInventoryInput;
+    // Put the held item in the inventory
     public AxisInputData sendToInventoryInput;
+    // Jump (same action as playerJump, kept for older code)
     public AxisInputData jumpInput;
+    // Tighten the aimed bolt
     public AxisInputData tightenScrewsInput;
+    // Loosen the aimed bolt
     public AxisInputData loosenScrewsInput;
+    // Wheelie on a bicycle or motorcycle
     public AxisInputData wheelieInput;
+    // Use the held item (spray, tool)
     public AxisInputData useItemsInput;
+    // Open the big map
     public AxisInputData showMapInput;
+    // Vehicle: headlights
     public AxisInputData headlightsInput;
+    // Vehicle: high beams
     public AxisInputData highBeamsInput;
+    // Left mouse button (or its gamepad binding)
     public AxisInputData mouseLeftInput;
+    // Right mouse button (or its gamepad binding)
     public AxisInputData mouseRightInput;
     public AxisInputData openInput;
     public AxisInputData closeInput;
     // Made from the actions asset when left empty (InputData.ByName)
     public AxisInputData engineInput;
+    // Vehicle: steering axis (wheel or stick)
     public AxisInputData steerAxisInput;
+    // Vehicle: steer right / left as buttons
     public AxisInputData steerRightInput;
     public AxisInputData steerLeftInput;
+    // Vehicle pedals and handbrake
     public AxisInputData acceleratorInput;
     public AxisInputData brakeInput;
     public AxisInputData handbrakeInput;
     public AxisInputData clutchInput;
+    // Vehicle: sequential shifting
     public AxisInputData shiftUpInput;
     public AxisInputData shiftDownInput;
     public AxisInputData shiftNeutralInput;
@@ -224,11 +267,14 @@ public class MSLPInputs : MonoBehaviour
     public AxisInputData shift4Input;
     public AxisInputData shift5Input;
     public AxisInputData shift6Input;
+    // Vehicle: H-pattern gears (steering wheel shifter)
     public AxisInputData shiftRearInput;
     public global::UnityEngine.UI.Toggle invertThrottle;
     public global::UnityEngine.UI.Toggle invertBrake;
+    // Settings toggles that invert the pedal axes
     public global::UnityEngine.UI.Toggle invertClutch;
 
+    // Null outside the game scene
     public static MSLPInputs Instance { get; private set; }
 }
 ```
@@ -241,6 +287,7 @@ public class MSLPInputs : MonoBehaviour
 // Input helpers: switch and enable action maps, read binding names and icons, rebind keys.
 public static class NewInput
 {
+    // The icons used to show bindings (set by the game)
     public static void SetBindingImages(BindingsImages newBindingsImages);
     // Change the current Action Map to the one indicated by "actionMap".
     // <param name="actionMap">Can be found in the Input Action Asset, under the "Action Maps" column.</param>
@@ -379,16 +426,19 @@ public static class NewInput
 // Test switches of the game. Everything is read and set through MSLPDebug.Instance (null outside the game scene).
 public class MSLPDebug : MonoBehaviour
 {
+    // Bolts can be turned without holding a wrench
     public bool noNeedWrench;
     [Tooltip("Allows the console in release builds. The Editor and development builds always have it.")]
     public bool canEnableConsole;
     [Tooltip("Allows the vehicle third person view in release builds (a mod can set it). The Editor and development builds always have it.")]
     public bool canEnableThirdPerson;
+    // Vehicles never use fuel
     public bool infiniteFuel;
     [Tooltip("Disables hunger, thirst and sleep depletion, and grants infinite stamina for testing.")]
     public bool disablePlayerNeeds;
     [Tooltip("Every part keeps its full condition and the battery its charge (not just the engine).")]
     public bool unbreakableEngine;
+    // The wallet stays full
     public bool infiniteMoney;
     [Header("Built-in Mods")]
     [Tooltip("Alt+P: money, vehicles brought over, teleports, time, weather and the player.")]
@@ -408,6 +458,7 @@ public class MSLPDebug : MonoBehaviour
 
     // The switch of a built-in mod, by its Id
     public bool IsModEnabled(string id);
+    // Turns a built-in mod on or off, by its Id
     public void SetModEnabled(string id, bool enabled);
 }
 ```
@@ -420,35 +471,49 @@ public class MSLPDebug : MonoBehaviour
 // Starts a game session: spawns the player, the map, the vehicles and the mods. Also holds the units the player chose (speed, power, torque, weight).
 public class MSLPManager : MonoBehaviour
 {
+    // How the player is spawned
     public MSLPManager.Player player;
+    // State of the map scene
     public MSLPManager.MapSpawner mapSpawner;
+    // The project car of the session
     public MSLPManager.MainVehicleSpawner mainVehicle;
+    // The map's own vehicles
     public MSLPManager.MapVehicleSpawner mapVehicles;
+    // Every vehicle the game knows (the game's, the maps' and the mods')
     public VehicleDatabase vehicleDatabase = new VehicleDatabase();
+    // This is the main menu scene, not a game
     public bool isMainMenu;
+    // The session chosen in the main menu (save slot, map, mode)
     public MSLPSessionData currentSessionData;
+    // Units chosen by the player in the settings: format values with them
     public MSLPManager.SpeedUnit speedUnit;
     public MSLPManager.PowerUnit powerUnit;
     public MSLPManager.TorqueUnit torqueUnit;
     public MSLPManager.WeightUnit weightUnit;
+    // Fonts of the menus by script (Latin and Cyrillic, then CJK). Prefer ModUI.TextFont in mods
     public global::TMPro.TMP_FontAsset defaultFont;
     public global::TMPro.TMP_FontAsset chineseTraditionalFont;
     public global::TMPro.TMP_FontAsset chineseSimplifiedFont;
     public global::TMPro.TMP_FontAsset japaneseFont;
     public global::TMPro.TMP_FontAsset koreanFont;
 
+    // Null outside the game and main menu scenes
     public static MSLPManager Instance { get; private set; }
     // The project car of this session (null in the main menu or while it is not spawned yet)
     public VehicleManager MainVehicle { get; }
+    // The map's vehicles spawned in this session
     public IReadOnlyList<VehicleManager> MapVehicles { get; }
     // Map actually loaded in this session (null before the map step)
     public MapDefinition CurrentMap { get; }
     // The map this session will play. A joining client only knows it after talking to the host (SessionMapDecided).
     public MapDefinition SessionMap { get; }
+    // SessionMap is known (always in single player; online, once the host said it)
     public bool SessionMapDecided { get; private set; }
     // True once the map and every vehicle exist. SaveGameManager must wait for this before running Load.
     public bool AllSpawnersLoaded { get; }
+    // Every product for sale in the loaded item bundles (game, vehicles, map, mods)
     public IReadOnlyList<StoreOffer> StoreOffers { get; }
+    // StoreOffers has been built
     public bool StoreOffersReady { get; private set; }
     // Goes up each time the list changes, so a Store knows to look again
     public int StoreOffersVersion { get; private set; }
@@ -462,7 +527,9 @@ public class MSLPManager : MonoBehaviour
     [Serializable]
     public class Player
     {
+        // Prefab of the player
         public GameObject playerPrefab;
+        // Parent of the spawned player
         public Transform parent;
         [HideInInspector]
         public bool loaded;
@@ -472,8 +539,11 @@ public class MSLPManager : MonoBehaviour
     [Serializable]
     public class MainVehicleSpawner
     {
+        // Parent of the spawned project car
         public Transform vehicleParent;
+        // The project car once spawned
         public VehicleManager spawnedVehicle;
+        // Spawn the project car in this scene
         public bool spawnVehicle;
         [HideInInspector]
         public bool loaded;
@@ -483,7 +553,9 @@ public class MSLPManager : MonoBehaviour
     [Serializable]
     public class MapVehicleSpawner
     {
+        // Parent of the map's vehicles
         public Transform vehicleParent;
+        // The map's vehicles once spawned
         public List<VehicleManager> spawnedVehicles = new List<VehicleManager>();
         [HideInInspector]
         public bool loaded;
@@ -492,9 +564,13 @@ public class MSLPManager : MonoBehaviour
     [Serializable]
     public class MapSpawner
     {
+        // This scene loads a map
         public bool canLoad;
+        // The map scene has loaded
         public bool loaded;
+        // Editor only: play this map instead of the one of the session
         public bool forceLoadMap;
+        // Editor only: the map forceLoadMap plays
         public MapDefinition mapToForceLoad;
     }
 
@@ -533,16 +609,24 @@ public class MSLPManager : MonoBehaviour
 // Shared references of the game scene: water, weather, surfaces, generic item bundles and the materials used for mount slots.
 public class MSLPReferences : MonoBehaviour
 {
+    // Defaults shared by every vehicle: sounds, glass, tires, physics material
     public MSLPReferences.Vehicle vehicle;
+    // Sounds and effects of water
     public MSLPReferences.Water water;
+    // Rain and tree sounds
     public MSLPReferences.Weather weather;
     [Header("Surfaces")]
     [Tooltip("What each terrain layer / tag / physics material is. Shared by the player (footsteps) and vehicles (wheel grip).")]
     public SurfaceDatabase surfaceDatabase;
+    // The session chosen in the main menu (same as MSLPManager.currentSessionData)
     public MSLPSessionData currentSessionData;
+    // The game's base items
     public ItemBundle genericItemsBundle;
+    // The game's base parts
     public ItemBundle genericPartsBundle;
+    // HUD line with the name of the aimed item
     public global::TMPro.TMP_Text itemsNameTMP;
+    // HUD line under it (the aimed bolt's size)
     public global::TMPro.TMP_Text detailsNameTMP;
     [Tooltip("A free slot the held part fits.")]
     public Material slotMaterial;
@@ -550,6 +634,7 @@ public class MSLPReferences : MonoBehaviour
     public Material slotBlockedMaterial;
     [Tooltip("Aimed at, and the part goes in on click.")]
     public Material slotReadyMaterial;
+    // Fonts by script. Prefer ModUI.TextFont in mods
     [Header("FONTS")]
     public global::TMPro.TMP_FontAsset latin_cyrillic;
     public global::TMPro.TMP_FontAsset chineseTraditional;
@@ -557,12 +642,15 @@ public class MSLPReferences : MonoBehaviour
     public global::TMPro.TMP_FontAsset japanese;
     public global::TMPro.TMP_FontAsset korean;
 
+    // Null outside the game scene
     public static MSLPReferences Instance { get; private set; }
 
     [Serializable]
     public class Vehicle
     {
+        // Ground detection shared by the vehicles
         public global::NWH.VehiclePhysics2.GroundDetection.GroundDetectionPreset loadedGroundDetection;
+        // Mixer of the vehicle sounds
         public global::UnityEngine.Audio.AudioMixer audioMixer;
         [Tooltip("Which vehicle physics features are on (sounds, effects, modules). Shared by every vehicle that has none of its own.")]
         public global::NWH.VehiclePhysics2.StateSettings stateSettings;
@@ -578,10 +666,12 @@ public class MSLPReferences : MonoBehaviour
         public AudioClip turboBlowOffClip;
         [Tooltip("Default loop of a supercharger. VehicleSetup uses it when its own clip is empty.")]
         public AudioClip superchargerWhineClip;
+        // Default engine sounds
         [Header("Default Vehicle Sounds (used when the VehicleSetup field is empty)")]
         public AudioClip engineIdleClip;
         public AudioClip engineRunningClip;
         public AudioClip engineStopClip;
+        // Default gear change
         public AudioClip gearChangeClip;
         [Tooltip("Loop of the gearbox gears. It rises with speed and load.")]
         public AudioClip transmissionWhineClip;
@@ -597,6 +687,7 @@ public class MSLPReferences : MonoBehaviour
         [Header("Default Tires")]
         [Tooltip("Street. Used by wheels with no compound on the tire part or on the axle. Empty = same grip on every terrain.")]
         public TireCompound defaultTireCompound;
+        // Default ignition sounds: key in and out, cranking and its loop, stop, a failed crank (scratch), locked steering
         [Header("Default Ignition Sounds (used when the VehicleIgnition field is empty)")]
         public AudioClip ignitionKeyInClip;
         public AudioClip ignitionKeyOutClip;
@@ -605,6 +696,7 @@ public class MSLPReferences : MonoBehaviour
         public AudioClip ignitionStopClip;
         public AudioClip ignitionScratchClip;
         public AudioClip ignitionLockedLoopClip;
+        // Default handbrake pulled / released
         [Header("Default Handbrake Sounds (used when the VehicleHandbrake field is empty)")]
         public AudioClip handbrakeOnClip;
         public AudioClip handbrakeOffClip;
@@ -651,10 +743,13 @@ public class MSLPReferences : MonoBehaviour
     [Serializable]
     public class Water
     {
+        // Falling into water, small and big
         public AudioClip splashSmall;
         public AudioClip splashBig;
+        // Splash effects, small and big
         public GameObject splashSmallEffect;
         public GameObject splashBigEffect;
+        // The murk seen with the camera under the surface
         public Material underwaterMaterial;
     }
 
@@ -662,6 +757,7 @@ public class MSLPReferences : MonoBehaviour
     [Serializable]
     public class Weather
     {
+        // Material of the rain drops lit by street lights
         public Material litRainMaterial;
         // Its 'Splash Mesh' child becomes the drops' splash where they hit, on Ultra particles
         public GameObject rainSplashEffect;
@@ -771,7 +867,9 @@ namespace AudioUtilities
 // starts stops there (both used to run at once, and a black fade ending last left the screen black for good).
 public class ScreenFader
 {
+    // Fades the screen to black over duration seconds (and blocks clicks)
     public static global::System.Threading.Tasks.Task FadeToBlack(float duration = 1f);
+    // Fades back from black over duration seconds
     public static global::System.Threading.Tasks.Task FadeToClear(float duration = 1f);
 }
 ```
@@ -791,6 +889,7 @@ public class SwitchableMesh : MonoBehaviour
     [SerializeField]
     private AudioSource audioSource;
 
+    // Shows the "on" look (true) or the "off" look (false), with its sound if playSound
     public void ToggleState(bool state, bool playSound);
 }
 ```
@@ -804,18 +903,27 @@ public class SwitchableMesh : MonoBehaviour
 // same frame: every frame does its share, so a teleport or a long list does not become a spike.
 public class CallTicks : MonoBehaviour
 {
+    // Null outside the game scene
     public static CallTicks Instance { get; private set; }
 
     // Online the host simulates the world around every player, not only its own: items, parked cars and whatever
     // lies near a far client need their floors there too. Only what is drawn follows this machine's camera.
     public static bool AnyOtherPlayerWithin(Vector3 point, float distance);
+    // Adds an item to the slow checks (items do it themselves)
     public void RegisterItem(ItemBehaviour item);
+    // Removes an item from the slow checks
     public void UnregisterItem(ItemBehaviour item);
+    // Adds a DisableByDistance (it does it itself)
     public void RegisterDistanceObject(DisableByDistance obj);
+    // Removes a DisableByDistance
     public void UnregisterDistanceObject(DisableByDistance obj);
+    // Adds a light switched by distance and time (LightController does it itself)
     public void RegisterLightObject(LightController obj);
+    // Removes a light
     public void UnregisterLightObject(LightController obj);
+    // Adds a terrain to the distance checks
     public void RegisterTerrain(TerrainSettings terrain);
+    // Removes a terrain
     public void UnregisterTerrain(TerrainSettings terrain);
 }
 ```
@@ -830,20 +938,28 @@ public class CallTicks : MonoBehaviour
 // of the session far away: the host simulates the world around them, and things there fell through the floor.
 public class DisableByDistance : MonoBehaviour
 {
+    // Object switched off when far (never one holding a terrain). Empty = only the renderer
     public GameObject hasObjectToDisable;
+    // Renderer hidden when far
     public Renderer _renderer;
+    // Distance at the lowest render distance setting (m)
     public float minDrawDistance = 150f;
+    // Distance at the highest render distance setting (m)
     public float maxDrawDistance = 3000f;
+    // Also switches the colliders off when every player is far
     [Header("Colliders")]
     public bool manageColliders;
 
     // Registered with no distance yet, or hidden while inside its distance: both mean something is wrong
     public bool HasDistance { get; }
+    // Hidden right now
     public bool IsHidden { get; }
+    // Current distance from the player's setting (m)
     public float DrawDistance { get; }
 
     // SceneDistanceCulling draws the renderer with the rest of its object from now on: this keeps the object and colliders
     public void ReleaseRenderer();
+    // Reads the render distance setting again
     public void SetDrawDistance();
     // colliderMargin: extra meters for the colliders, from how fast the view is moving (CallTicks)
     public void Tick(Vector3 viewPosition, float colliderMargin);
@@ -858,12 +974,14 @@ public class DisableByDistance : MonoBehaviour
 // The save file: key/value storage for everything the game saves. Use Save/Load with your own mod-prefixed keys.
 public static class MSLPSave
 {
+    // Folder name of the save being played
     public static string CurrentSlot;
     // Which kind of save CurrentSlot is: each kind has its own folder under Saves
     public static SaveMode CurrentMode;
     // A save is a folder: the folder's name is the save's name (rename the folder = rename the save). The file inside
     // always has this name. Saves from before kept a file named after their folder: still read, renamed on the next save.
     public const string SaveFileName = "save.mslp";
+    // Folders of each kind of save, under Saves
     public const string OfflineFolder = "Offline";
     public const string OnlineWorldFolder = "Online World";
     // A game with no slot name (a scene played straight from the editor) is saved in its own folder too: with an
@@ -876,27 +994,42 @@ public static class MSLPSave
     // The worlds this player hosts in Online World (time, weather, the map's objects), one per map. Not a save:
     // a player's own progress travels with their Online World save, the world stays with whoever hosts.
     public static string WorldsDirectory { get; }
+    // Folder of the player avatars
     public static string GetAvatarsPath { get; }
+    // Save file of the current slot
     public static string GetSavePath { get; }
     // The slot's file could not be read (see Initialize): the game should tell the player
     public static bool CurrentSlotUnreadable { get; }
 
+    // Documents/My Sleeper/Profiles/<SteamID>
     public static string GetProfileDirectory();
+    // Folder of the saves of one kind
     public static string GetSavesDirectory(SaveMode mode);
+    // Folder of the world of a map hosted online
     public static string GetWorldDirectory(string mapId);
+    // Folder of a save slot
     public static string GetSlotDirectory(string slot);
     // The file to read in a save folder: the fixed name, else one from before named after its folder. Null = no save.
     public static string FindSaveFile(string slotDirectory);
+    // Picture of the project car shown on the slot
     public static string GetBuildableVehiclePreviewPath(string slot);
+    // Picture of the avatar shown on the slot
     public static string GetAvatarPreviewPath(string slot);
+    // The name with the characters a folder can't have removed
     public static string SanitizeFolderName(string name);
+    // A slot name not used yet ("Name", "Name 2"...)
     public static string GetUniqueFolderName(string baseName);
     // Every folder with a save in it, the one played last first (renaming or copying a folder keeps its place)
     public static List<string> GetExistingSlots();
+    // At least one slot has a save
     public static bool HasAnySave();
+    // The current slot has a save file
     public static bool CurrentSlotHasSave();
+    // That slot has a save file
     public static bool SlotExists(string slot);
+    // Deletes a slot and its files (blocked for mods)
     public static void DeleteSlot(string slot);
+    // Starts a slot: clears the cache and reads its file (the game calls it)
     public static void Initialize(string slotName);
     // Another save of this profile, only read (a car brought from it: SavedCarTransfer). Any thread.
     public static bool TryReadSlot(string slotDirectory, out Dictionary<string, object> data);
@@ -904,16 +1037,20 @@ public static class MSLPSave
     public static void SaveRaw(string key, object value);
     public static void Save<T>(string key, T value);
     public static T Load<T>(string key, T defaultValue = default);
+    // The current save has this key
     public static bool KeyExists(string key);
     // Removes every key starting with one of the prefixes (ordinal). Returns how many went.
     public static int DeleteKeysStartingWith(params string[] prefixes);
+    // Writes everything to the save file (what the game does when the player saves)
     public static global::System.Threading.Tasks.Task Commit();
     // Only this value onto what the file already holds: for what is kept without the player saving (time played).
     // Committing the whole cache here wrote everything the game changed since the last save, as if the player saved.
     public static global::System.Threading.Tasks.Task CommitValue<T>(string key, T value);
     public static void SaveSetting<T>(string key, T value);
     public static T LoadSetting<T>(string key, T defaultValue = default);
+    // The settings file has this key (settings are shared by every slot)
     public static bool SettingExists(string key);
+    // Writes the settings file
     public static void CommitSettings();
 }
 ```
@@ -936,8 +1073,10 @@ public class SaveGameManager : MonoBehaviour
     [Header("Game Data")]
     [ReadOnly]
     public string currentSlot;
+    // Loading text shown while the save loads
     [Header("UI & References")]
     public global::TMPro.TMP_Text loadingTMP;
+    // How many objects are loaded per frame
     [Header("Settings")]
     public int defaultBatchSize = 30;
 
@@ -945,20 +1084,28 @@ public class SaveGameManager : MonoBehaviour
     // first-entry snapshot, so that snapshot already holds the final spawn positions.
     public static event Action WorldDataLoaded;
 
+    // The save has loaded and the world is ready
     public bool GameLoaded { get; private set; }
     // After GameLoaded, once the menus that start open are closed: the player may move
     public bool PlayerReady { get; private set; }
+    // This slot was saved at least once (false on a new game)
     public bool HasBeenSaved { get; private set; }
+    // The loose items of the save are in the world
     public bool ItemsLoaded { get; private set; }
+    // The mounted parts of the save are in place
     public bool PartsLoaded { get; private set; }
+    // Null outside the game scene
     public static SaveGameManager Instance { get; private set; }
+    // Seconds played on this slot, this session included
     public long TotalTimePlayed { get; }
     // True once every ISaveable has run Load, before the first-entry snapshot and before GameLoaded
     public bool IsWorldDataLoaded { get; private set; }
     // Playing inside a friend's world: items come from the host and nothing is written to disk
     public static bool IsClientSession { get; }
 
+    // Saves the game, like the player does from the menu
     public void SaveGame();
+    // yield return it in a coroutine to wait until GameLoaded
     public IEnumerator WaitForGameLoaded();
 
     public enum SaveKeys
@@ -983,21 +1130,30 @@ public class SaveGameManager : MonoBehaviour
 [DisallowMultipleComponent]
 public class SaveTransform : MonoBehaviour, ISaveable
 {
+    // On: saveID is the whole key. Off: the key is "<saveKey>.<saveID>"
     public bool customSaveKey;
+    // Group of the key (ITEM, WORLD...)
     public SaveGameManager.SaveKeys saveKey = SaveGameManager.SaveKeys.ITEM;
+    // Unique name of this object in the save
     public string saveID;
     // Was "initializeIsKinematic". Freezes the body until Load runs.
     // Leave this OFF when an external script manages the kinematic state.
     public bool freezeUntilLoaded;
 
+    // The save has a position for this object
     public bool HasSavedData { get; }
 
+    // The key this object saves under
     public string SaveKey();
+    // The saved position, if there is one
     public bool TryGetSavedPosition(out Vector3 position);
+    // Saves the position and rotation (called by the game when saving)
     public void Save();
+    // Puts the object at its saved place (called by the game when loading)
     public void Load();
     // Re-applies the saved transform. Returns false when there is no save yet.
     public bool RestoreSaved();
+    // Moves the object (and its rigidbody) to a place right away
     public void Teleport(Vector3 position, Quaternion rotation);
 }
 ```
@@ -1016,6 +1172,7 @@ public class GameSettingsConfig : ScriptableObject
     public global::UnityEngine.Audio.AudioMixer gameMixer;
     [Tooltip("Has the 'attenuation' parameter, driven by the game volume.")]
     public global::UnityEngine.Audio.AudioMixer vehiclesMixer;
+    // The render pipeline the graphics settings change
     [Header("Graphics")]
     public global::UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urpAsset;
     [Header("Scene objects (found by name)")]
@@ -1038,8 +1195,10 @@ public class SurfaceDatabase : ScriptableObject
 {
     [Tooltip("Used for the Default kind, and for any kind not listed below.")]
     public SurfaceType fallback;
+    // One SurfaceType per kind of ground
     public List<SurfaceType> surfaces = new List<SurfaceType>();
 
+    // The SurfaceType of a kind, or the fallback
     public SurfaceType Get(SurfaceKind kind);
 }
 ```
@@ -1053,12 +1212,18 @@ public class SurfaceDatabase : ScriptableObject
 // Priority: SurfaceZone on the object or a parent > TerrainSurfaces (dominant layer) > Default.
 public static class SurfaceDetector
 {
+    // The surfaces of the game (from MSLPReferences)
     public static SurfaceDatabase Database { get; }
+    // The game scene has a surface database
     public static bool HasDatabase { get; }
 
+    // What the ground hit by a raycast is
     public static SurfaceType Resolve(RaycastHit hit);
+    // What the ground is at a point of a collider
     public static SurfaceType Resolve(Collider collider, Vector3 point);
+    // The kind of ground at a point of a collider
     public static SurfaceKind KindAt(Collider collider, Vector3 point);
+    // The terrain layer most painted at a world position
     public static TerrainLayer GetTerrainLayer(Terrain terrain, Vector3 worldPos);
     // Call after painting a terrain at runtime
     public static void ClearTerrainCache(TerrainData data = null);
@@ -1103,6 +1268,7 @@ public class SurfaceType : ScriptableObject
     public AudioClip[] landingClips;
     [Range(0f, 1f)]
     public float footstepVolume = 0.8f;
+    // Random pitch range of each step
     public Vector2 footstepPitch = new Vector2(0.92f, 1.08f);
     [Header("Player")]
     [Tooltip("Multiplies the player's move speed on this surface (mud, sand, deep grass < 1).")]
@@ -1112,7 +1278,9 @@ public class SurfaceType : ScriptableObject
     [Tooltip("NWH surface used by vehicle wheels on this surface (friction, rolling resistance, sounds, particles). Empty = fallback surface.")]
     public global::NWH.VehiclePhysics2.GroundDetection.SurfacePreset vehicleSurface;
 
+    // A random footstep clip, or null
     public AudioClip GetRandomFootstep();
+    // A random landing clip (a footstep when there is none)
     public AudioClip GetRandomLanding();
 }
 ```
@@ -1126,6 +1294,7 @@ public class SurfaceType : ScriptableObject
 [DisallowMultipleComponent]
 public class SurfaceZone : MonoBehaviour
 {
+    // What these colliders are made of
     public SurfaceKind kind = SurfaceKind.Asphalt;
 }
 ```
@@ -1140,16 +1309,22 @@ public class SurfaceZone : MonoBehaviour
 [RequireComponent(typeof(Terrain))]
 public class TerrainSurfaces : MonoBehaviour
 {
+    // The kind of each layer
     public List<TerrainSurfaces.LayerSurface> layerSurfaces = new List<TerrainSurfaces.LayerSurface>();
 
+    // The TerrainSurfaces of a terrain, if it has one
     public static bool TryGet(Terrain terrain, out TerrainSurfaces surfaces);
+    // The kind of a layer (Default when not listed)
     public SurfaceKind KindOf(TerrainLayer layer);
+    // A kind guessed from a layer name ("asphalt", "grass"...)
     public static SurfaceKind GuessKind(string layerName);
 
     [Serializable]
     public class LayerSurface
     {
+        // A layer of the terrain
         public TerrainLayer layer;
+        // What that layer is
         public SurfaceKind kind;
     }
 }
@@ -1163,6 +1338,7 @@ public class TerrainSurfaces : MonoBehaviour
 // Makes an object follow another one's position and rotation, with offsets and smoothing.
 public class CopyPosRos : MonoBehaviour
 {
+    // Find the target by name when the game loads
     [Header("MISC")]
     public bool findForTarget;
     [ShowIf("findForTarget")]
@@ -1170,16 +1346,22 @@ public class CopyPosRos : MonoBehaviour
     [HideIf("findForTarget")]
     public Transform target;
     public bool useGlobalPosition;
+    // useGlobalPosition: copy world positions. setNullParentWhenStart: unparent on start
     public bool setNullParentWhenStart;
+    // Disables itself once set up (another script turns it on)
     public bool startDisabled;
     [Header("POSITION")]
     public bool copyXPosition;
     [Header("POSITION")]
     public bool copyYPosition;
+    // Axes of the position that follow the target
     [Header("POSITION")]
     public bool copyZPosition;
+    // Added to the target's position
     public Vector3 positionOffset;
+    // Position smoothing, 0 = instant
     public float posSmooth;
+    // Also follow the rotation
     [Header("ROTATION")]
     public bool changeRot;
     [ShowIf("changeRot")]
@@ -1190,10 +1372,14 @@ public class CopyPosRos : MonoBehaviour
     public bool copyZRotation;
     [ShowIf("changeRot")]
     public Vector3 rotationOffset;
+    // Rotation smoothing, 0 = instant
     public float rotSmooth;
 
+    // Follows another transform (null stops)
     public void SetTarget(Transform target);
+    // Copies the position now
     public void SetPos();
+    // Copies the rotation now
     public void SetRot();
 }
 ```
@@ -1206,12 +1392,13 @@ public class CopyPosRos : MonoBehaviour
 // Turns an object to face a target, on the axes you choose.
 public class LookAt : MonoBehaviour
 {
+    // Turned to face it every frame
     public Transform target;
-    // Opções para bloquear os eixos
+    // Ignore the target's offset on these axes
     public bool lockX;
     public bool lockY;
     public bool lockZ;
-    // Opções para inverter os eixos
+    // Flip the direction on these axes (look away on that axis)
     public bool invertX;
     public bool invertY;
     public bool invertZ;
@@ -1231,20 +1418,30 @@ public class LocalizationManager : MonoBehaviour
     [Tooltip("CSV file names inside StreamingAssets/Localization/ (without extension)")]
     public List<string> csvFiles = new List<string>();
 
+    // The player picked another language: redraw your texts
     public static event Action OnLanguageChanged;
 
+    // Null before the game starts
     public static LocalizationManager Instance { get; private set; }
     // 0 English, 1 Portuguese, 2 Spanish, 3 Italian, 4 French, 5 Russian, 6 Traditional Chinese, 7 Simplified Chinese,
     // 8 Japanese, 9 Korean, then the 17 of ExtraLanguages.All (10 German ... 26 Thai): the columns of every CSV
     public int CurrentLanguage { get; }
+    // Language names, by language number
     public IReadOnlyList<string> Languages { get; }
+    // Names of the translation files
     public IReadOnlyCollection<string> CsvFiles { get; }
 
+    // Every text id of a translation file
     public IReadOnlyCollection<string> GetKeys(string csvName);
+    // Reads every translation file again
     public void LoadAll();
+    // A text in the current language: file, id and the values of {0}, {1}...
     public string Get(string csvName, string id, params object[] args);
+    // Changes the language by number
     public void SetLanguage(int index);
+    // Changes the language by name
     public void SetLanguage(string name);
+    // The columns of one CSV line (quotes handled)
     public static string[] ParseCSVLine(string line);
 }
 ```
@@ -1317,6 +1514,7 @@ public class TMPLocalizer : MonoBehaviour
     public bool ignoreTranslation;
     [Tooltip("Optional dynamic arguments: {0}, {1}, etc.")]
     public string[] args;
+    // Fonts used instead of the game's for this text. Empty = the game's font
     [Header("Font Override")]
     public global::TMPro.TMP_FontAsset overrideDefault;
     public global::TMPro.TMP_FontAsset overrideChineseTraditional;
@@ -1324,7 +1522,9 @@ public class TMPLocalizer : MonoBehaviour
     public global::TMPro.TMP_FontAsset overrideJapanese;
     public global::TMPro.TMP_FontAsset overrideKorean;
 
+    // Shows the text and font for the current language again
     public void Refresh();
+    // Values of {0}, {1}... and refresh
     public void SetArgs(params object[] newArgs);
 }
 ```

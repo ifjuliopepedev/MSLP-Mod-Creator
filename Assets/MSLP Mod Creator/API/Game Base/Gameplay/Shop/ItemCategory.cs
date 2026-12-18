@@ -61,8 +61,11 @@ public static class ItemCategories
     #region Classes
     public readonly struct Info
     {
+        // The category
         public readonly ItemCategory category;
+        // Its name in English, Portuguese and Spanish
         public readonly string english, portuguese, spanish;
+        // The group it is listed under
         public readonly string group;
 
         public Info(ItemCategory category, string group, string english, string portuguese, string spanish)
@@ -77,6 +80,7 @@ public static class ItemCategories
     #endregion
 
     #region Names
+    // Every category with its names
     public static readonly IReadOnlyList<Info> All = new[]
     {
         new Info(ItemCategory.Engine, "Engine and Car Parts", "ENGINE", "MOTOR", "MOTOR"),
@@ -124,6 +128,7 @@ public static class ItemCategories
     #endregion
 
     #region Lookup
+    // The info of a category
     public static bool TryGet(ItemCategory category, out Info info)
     {
         foreach (Info i in All)

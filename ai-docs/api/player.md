@@ -5,7 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController, PlayerLock, PlayerControlLocks, PlayerDaze, PlayerFatigue, IHeldItemBehavior, PlayerHands, PlayerIdentity, PlayerInteractor, PlayerLook, PlayerManager, PlayerNeeds, SeatKind, PlayerSeat, PlayerSpawnPoint, PlayerStats, PlayerWallet, ScrewMagnet
+Types: HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController, PlayerLock, PlayerControlLocks, PlayerDaze, IHeldItemBehavior, PlayerHands, PlayerIdentity, PlayerInteractor, PlayerLook, PlayerManager, PlayerNeeds, SeatKind, PlayerSeat, PlayerSpawnPoint, PlayerStats, PlayerWallet
 
 ## HospitalSpawnPoint
 
@@ -19,6 +19,7 @@ Types: HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController
 [AddComponentMenu("Player/Hospital Spawn Point")]
 public class HospitalSpawnPoint : MonoBehaviour
 {
+    // Where the player wakes up after passing out
     public Vector3 Position { get; }
     // Only yaw: the player never wakes up tilted
     public Quaternion Rotation { get; }
@@ -66,48 +67,77 @@ public class MSLPPlayer : MonoBehaviour
     [Tooltip("Components that only run for the local player (input, look, interaction, fatigue effects). Disabled on remote players.")]
     public Behaviour[] localOnlyBehaviours;
 
+    // The local player spawned or changed
     public static event Action<MSLPPlayer> LocalPlayerChanged;
+    // A player joined
     public static event Action<MSLPPlayer> PlayerAdded;
+    // A player left
     public static event Action<MSLPPlayer> PlayerRemoved;
+    // A player got their identity (Steam id, save key)
     public static event Action<MSLPPlayer> PlayerIdentityAssigned;
 
     // Read by every traffic car on every scan: looked up once
     public static int RemoteLayerMask { get; }
+    // The player of this machine (null before it spawns)
     public static MSLPPlayer Local { get; private set; }
+    // Every player of the session (one in single player)
     public static IReadOnlyList<MSLPPlayer> All { get; }
+    // This is the player of this machine
     public bool IsLocal { get; }
     // 0 = host (or single player), 1-3 = co-op clients. Picks the PlayerSpawnPoint and identifies the player.
     public int Slot { get; set; }
+    // Locks on movement, look and interaction (menus, cutscenes)
     public PlayerControlLocks Locks { get; }
+    // Movement: walking, running, jumping, crouching
     public PlayerController Controller { get; private set; }
+    // Reads this player's input
     public PlayerInputReader InputReader { get; private set; }
+    // Camera and mouse look
     public PlayerLook Look { get; private set; }
+    // Sitting and driving
     public PlayerSeat Seat { get; private set; }
+    // What the player holds or drags
     public PlayerHands Hands { get; private set; }
+    // The inventory panel (local player)
     public Inventory InventoryUI { get; private set; }
+    // What is in the inventory (saved, co-op)
     public PlayerInventory InventoryState { get; private set; }
+    // Energy, hunger, thirst and stamina
     public PlayerNeeds Needs { get; private set; }
+    // Money
     public PlayerWallet Wallet { get; private set; }
+    // Counters (distance, money earned...)
     public PlayerStats Stats { get; private set; }
+    // What the player aims at and interacts with
     public PlayerInteractor Interactor { get; private set; }
+    // Footstep sounds
     public PlayerFootsteps Footsteps { get; private set; }
+    // The body model seen by the other players
     public PlayerAvatar Avatar { get; private set; }
+    // The player's rigidbody
     public Rigidbody Body { get; private set; }
     // Who this player is (PlayerIdentity): what they own. Set on the host for everyone, and on each machine for its own player.
     public string PlayerID { get; set; }
     // co-op clients will get their own prefix (e.g. their SteamID) from the network layer.
     public string SaveKeyPrefix { get; set; }
+    // Where the player is
     public Vector3 Position { get; }
+    // The player's camera (null on remote players)
     public Camera Camera { get; }
+    // Seated in a vehicle
     public bool IsDriving { get; }
+    // Seated anywhere (vehicle, chair, creeper)
     public bool IsSeated { get; }
 
     // Called by the network layer when ownership is known (e.g. Mirror OnStartLocalPlayer)
     public void SetIsLocal(bool local);
     // Moves the player without counting steps, keeping momentum or tripping the step climber
     public void Teleport(Vector3 position);
+    // Moves the player there (gets out of a seat first)
     public void Teleport(Vector3 position, Quaternion rotation);
+    // The player with that slot number, or null
     public static MSLPPlayer GetBySlot(int slot);
+    // The player whose save keys start with that prefix, or null
     public static MSLPPlayer GetBySaveKeyPrefix(string prefix);
     // Nearest player to a point (NPCs, traffic, proximity checks that must work with more than one player)
     public static MSLPPlayer GetClosest(Vector3 position);
@@ -241,7 +271,9 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     [Tooltip("Chance of a female look the first time (only with femaleBody).")]
     [Range(0f, 1f)]
     public float femaleChance = 0.4f;
+    // How the local player sees their own body
     public PlayerAvatar.LocalBodyMode localBodyMode;
+    // Standing still
     [Header("Locomotion (blended by speed)")]
     public AnimationClip idleClip;
     [Tooltip("Plays fully at the controller's walk speed.")]
@@ -250,17 +282,22 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     public AnimationClip runClip;
     [Tooltip("Smoothing of the speed (s).")]
     public float speedSmoothTime = 0.1f;
+    // Sitting (empty = idle)
     [Header("Seats (optional, empty = idle)")]
     public AnimationClip seatedClip;
     [Tooltip("Driver's seat. Empty = seatedClip.")]
     public AnimationClip drivingClip;
+    // Seconds to blend between animations
     public float fadeDuration = 0.25f;
 
     public Vector3 BodyVelocity { get; }
     public float BumpSpeed { get; }
     public bool IsKnockedDown { get; }
+    // The player has a body model
     public bool HasBody { get; }
+    // How this player looks (body, face, clothes)
     public HumanLook Look { get; private set; }
+    // Applies the look to the body model
     public HumanAppearance Appearance { get; }
     // The Character Creator character shown (null: the default person)
     public SavedCharacters.Character Character { get; }
@@ -290,12 +327,15 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     public void ApplyCharacter(string packed);
     // This computer's player look: created once, then kept
     public HumanLook LoadLocalLook();
+    // Saves the local player's look for the next sessions
     public static void SaveLocalLook(HumanLook look);
     // The local player changes its look (a clothes shop, a mirror...): saved and sent to everyone
     public void ChangeLocalLook(HumanLook look);
     // The local player wears another character (the wardrobe): shown here and sent to everyone
     public void ChangeLocalCharacter(string packed);
+    // New random clothes for the local player
     public void RandomizeOutfit();
+    // New random look for the local player
     public void RandomizeEverything();
     // Third person views see the player's own body
     public void SetLocalBodyVisible(bool visible);
@@ -324,32 +364,50 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
 [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider))]
 public class PlayerController : MonoBehaviour
 {
+    // Walking, running, jumping and steps
     public PlayerController.LocomotionSettings locomotion = new PlayerController.LocomotionSettings();
+    // Crouching
     public PlayerController.CrouchSettings crouch = new PlayerController.CrouchSettings();
     [Header("No Clip")]
     [Tooltip("Top speed (m/s). The mouse wheel changes it while flying.")]
     public float noClipSpeed = 40f;
+    // Lowest and highest no clip speed (m/s)
     public Vector2 noClipSpeedRange = new Vector2(2f, 1000f);
     [Tooltip("Share the top speed changes per wheel notch.")]
     public float noClipWheelStep = 0.25f;
     [Tooltip("How fast it reaches the speed and stops (higher = snappier).")]
     public float noClipSmoothing = 5f;
 
+    // Landed, with the fall speed (m/s)
     public event Action<float> Landed;
+    // Jumped
     public event Action Jumped;
 
+    // The player's capsule
     public CapsuleCollider Capsule { get; private set; }
+    // The body is simulated (not frozen)
     public bool PhysicsActive { get; }
+    // Flying through walls (debug)
     public bool NoClip { get; private set; }
+    // Standing on something
     public bool IsGrounded { get; private set; }
+    // Normal of the ground under the feet
     public Vector3 GroundNormal { get; private set; }
+    // Point of the ground under the feet
     public Vector3 GroundPoint { get; private set; }
+    // Collider under the feet
     public Collider GroundCollider { get; private set; }
+    // What the ground is (asphalt, grass...)
     public SurfaceType GroundSurface { get; private set; }
+    // Crouching
     public bool IsCrouched { get; private set; }
+    // The run key is held
     public bool IsRunning { get; private set; }
+    // Running faster than walking
     public bool IsSprinting { get; }
+    // Horizontal velocity (m/s)
     public Vector3 PlanarVelocity { get; private set; }
+    // Horizontal speed (m/s)
     public float PlanarSpeed { get; }
     // 0 = not carrying anything heavy, 1 = at carryMaxMass or more
     public float CarryLoad { get; private set; }
@@ -361,19 +419,24 @@ public class PlayerController : MonoBehaviour
 
     // Old SetPlayerEnabled: turns the body physics on/off (seats, cutscenes)
     public void SetPhysicsActive(bool active, bool freezePosition = false);
+    // Stops the body
     public void ResetMotion();
     // Pushed aside (a car touching the player): the walk carries on from this speed
     public void Shove(Vector3 velocity);
     // force skips the ceiling check (seats)
     public void SetCrouched(bool crouched, bool instant = false, bool force = false);
+    // Crouches or stands up
     public void ToggleCrouch();
+    // Turns no clip on or off (when allowed)
     public void SetNoClip(bool state);
 
     [Serializable]
     public class LocomotionSettings
     {
+        // Walking speed (m/s)
         [Header("Speeds (m/s)")]
         public float walkSpeed = 2.3f;
+        // Running speed (m/s)
         public float runSpeed = 5.2f;
         [Range(0.2f, 1f)]
         public float strafeMultiplier = 0.85f;
@@ -391,6 +454,7 @@ public class PlayerController : MonoBehaviour
         public float airControl = 0.12f;
         [Tooltip("Body mass (kg), used to weigh what the player carries.")]
         public float bodyMass = 80f;
+        // Meters per step, for footsteps: walking, running, crouching
         [Header("Stride (m per step)")]
         public float walkStrideLength = 0.85f;
         public float runStrideLength = 1.3f;
@@ -420,15 +484,18 @@ public class PlayerController : MonoBehaviour
         [Tooltip("Gravity multiplier while falling. Above 1 = the body drops faster than it rises (less floaty).")]
         [Range(1f, 3f)]
         public float fallGravityMultiplier = 1.6f;
+        // Ground check: sphere radius, distance below the feet and layers
         [Header("Ground")]
         public float checkRadius = 0.3f;
         public float groundCheckDistance = 0.15f;
         // Same layers the old controller used (Default, Ignore Raycast, 3, 9, 10)
         public LayerMask groundLayer = new LayerMask { value = 1549 };
+        // Jump height (m)
         [Header("Jump & Landing")]
         public float jumpHeight = 0.3f;
         [Tooltip("Jump still allowed this long after walking off a ledge.")]
         public float coyoteTime = 0.12f;
+        // Seconds between jumps
         public float jumpCooldown = 0.35f;
         [Range(0f, 0.5f)]
         public float jumpStaminaCost = 0.05f;
@@ -441,6 +508,7 @@ public class PlayerController : MonoBehaviour
         public float maxStepHeight = 0.35f;
         [Tooltip("How far beyond the capsule radius steps are detected.")]
         public float stepProbeDepth = 0.12f;
+        // Speed of climbing a step, and the least speed that climbs it
         public float stepClimbSpeed = 5f;
         public float minStepSpeed = 0.3f;
     }
@@ -448,11 +516,14 @@ public class PlayerController : MonoBehaviour
     [Serializable]
     public class CrouchSettings
     {
+        // Capsule height standing and crouching (m)
         public float standingHeight = 2f;
         public float crouchingHeight = 1.25f;
         [Range(0.2f, 1f)]
         public float speedMultiplier = 0.55f;
+        // Speed of crouching and standing up
         public float transitionSpeed = 6f;
+        // Seconds between crouch toggles
         public float cooldown = 0.2f;
     }
 }
@@ -479,15 +550,23 @@ public enum PlayerLock
 // (e.g. closing the pause menu while a race panel is still open keeps the player locked).
 public class PlayerControlLocks
 {
+    // A lock was added or removed
     public event Action Changed;
 
+    // Every lock in place right now
     public PlayerLock Current { get; }
+    // Something is locked
     public bool IsLocked { get; }
 
+    // One of these is locked
     public bool Has(PlayerLock flags);
+    // Adds (locked) or removes the lock of a source
     public void Set(object source, PlayerLock flags, bool locked);
+    // Locks these for a source (your script). Each source has one set of locks
     public void Add(object source, PlayerLock flags);
+    // Removes the locks of a source
     public void Remove(object source);
+    // Removes every lock
     public void Clear();
 }
 ```
@@ -514,6 +593,7 @@ public class PlayerDaze : MonoBehaviour
     // strength: 0 to 1. seconds: to clear up. buildUp: seconds to get there (0 = at once).
     // A softer blow on top of a stronger one changes nothing.
     public void Hit(float strength, float seconds, float buildUp = 0f);
+    // Ends the daze effect at once
     public void Clear();
     // Dead: the colors go (Red: washed in a dark red, like an old photo; Black And White: grey). strength: how much of it
     // (0-1), faded in over the seconds given. Clear() takes it away.
@@ -525,74 +605,6 @@ public class PlayerDaze : MonoBehaviour
         None = 0,
         Red = 1,
         BlackAndWhite = 2
-    }
-}
-```
-
-## PlayerFatigue
-
-`Player/Scripts/PlayerFatigue.cs`
-
-```csharp
-// Local view effects of low energy: eye blinks/drowsiness, yawns and head nodding.
-public class PlayerFatigue : MonoBehaviour
-{
-    [Header("Blink")]
-    public global::UnityEngine.UI.Image topBlink;
-    public global::UnityEngine.UI.Image downBlink;
-    public float minInterval = 5f;
-    public float intervalAtRest = 20f;
-    public float intervalAtTired = 5.5f;
-    public float holdAtRest = 0.15f;
-    public float holdAtTired = 3.2f;
-    public float edgeTimeAtRest = 0.1f;
-    public float edgeTimeAtTired = 1.35f;
-    public float intraOpenGapAtRest = 0.6f;
-    public float intraOpenGapAtTired = 0.28f;
-    [Header("Yawn")]
-    public AudioSource yawnAudioSource;
-    public AudioClip[] yawnClips;
-    [Header("Eye Drowse")]
-    public float drowseThreshold = 0.1f;
-    public float drowseMinAmp = 0.05f;
-    public float drowseMaxAmp = 0.35f;
-    public float drowseSpeedMin = 0.18f;
-    public float drowseSpeedMax = 0.55f;
-    public bool driveHeadOffset = true;
-    public float headDrowseThreshold = 0.08f;
-    public Vector2 headPitchRange = new Vector2(4f, 22f);
-    public Vector2 headYawRange = new Vector2(0.5f, 3.5f);
-    public Vector2 headRollRange = new Vector2(0.5f, 4f);
-    public Vector2 headNoiseSpeedRange = new Vector2(0.05f, 0.22f);
-    public float headDownBias = 0.65f;
-    public float headSmoothMin = 0.18f;
-    public float headSmoothMax = 0.45f;
-    [Header("Head Nod (drop and return)")]
-    public bool enableHeadNod = true;
-    public bool invertHeadPitch;
-    public float headNodThreshold = 0.06f;  // only at very low energy
-    public Vector2 headNodPitchRange = new Vector2(10f, 35f);  // extra degrees (positive, applied downwards)
-    public Vector2 headNodDownTimeRange = new Vector2(0.6f, 1.4f);
-    public Vector2 headNodHoldTimeRange = new Vector2(0.15f, 0.7f);
-    public Vector2 headNodUpTimeRange = new Vector2(0.8f, 1.6f);
-    public Vector2 headNodIntervalRestRange = new Vector2(8f, 14f);  // less tired (still below threshold)
-    public Vector2 headNodIntervalTiredRange = new Vector2(3.5f, 7f);  // energy ~0: more often
-
-    private enum BlinkState
-    {
-        Waiting = 0,
-        Closing = 1,
-        Hold = 2,
-        Opening = 3,
-        IntraGap = 4
-    }
-
-    private enum NodState
-    {
-        Idle = 0,
-        Down = 1,
-        Hold = 2,
-        Up = 3
     }
 }
 ```
@@ -620,25 +632,42 @@ public class PlayerHands : MonoBehaviour
     [Tooltip("Mass used for held items without a Rigidbody (kg).")]
     public float defaultItemMass = 1f;
 
+    // The item held or dragged, or null
     public ItemBehaviour HeldItem { get; private set; }
+    // The held wrench, or null
     public Wrench HeldWrench { get; }
+    // The held spray can, or null
     public Spray HeldSpray { get; }
+    // Aiming at something interactable
     public bool IsHittingSomething { get; set; }
+    // Aiming at an item
     public bool IsHittingItem { get; set; }
+    // Aiming at a mount slot
     public bool IsHittingSlot { get; set; }
+    // The held item can be dropped now
     public bool CanDrop { get; set; }
+    // Mouse state of the last frame (0 none, 1 pressed, 2 held)
     public int LastMouseState { get; set; }
+    // Time until which nothing can be picked up
     public float PickupCooldownUntil { get; private set; }
+    // Holding or dragging an item
     public bool IsHolding { get; }
+    // Where the player aims from
     public Transform ActiveAimPoint { get; }
+    // Where held items go
     public Transform ActiveHoldPoint { get; }
+    // Where dragged items hang from
     public Transform ActiveDragParent { get; }
     // Mass of what is in the hands (kg). Dragged items weigh half: part of the weight stays on the ground/vehicle.
     public float HeldMass { get; }
 
+    // Co-op: the points used for a remote player's items
     public void SetNetworkItemAnchors(Transform aimPoint, Transform networkHoldPoint, Transform networkDragParent);
+    // Takes an item in hand (or drags it); false when the hands are busy
     public bool TryHold(ItemBehaviour item, MSLPPlayer player, bool isDragging);
+    // Lets go of an item
     public void Release(ItemBehaviour item);
+    // Nothing can be picked up for these seconds
     public void SetPickupCooldown(float seconds = 0.15f);
 }
 ```
@@ -653,6 +682,7 @@ public class PlayerHands : MonoBehaviour
 // its prefix here and its user ID in MSLPSave.ProfileID.
 public static class PlayerIdentity
 {
+    // Platform name of Steam ids
     public const string Steam = "steam";
     // No platform (Steam closed): the game only runs offline
     public const string Local = "local";
@@ -662,6 +692,7 @@ public static class PlayerIdentity
 
     // A profile ID (the one that names the profile folder and that co-op clients send) as a player identity
     public static string FromProfileID(string profileID);
+    // The identity of a user on a platform: "<platform>_<id>"
     public static string Of(string platform, string userID);
 }
 ```
@@ -676,14 +707,20 @@ public static class PlayerIdentity
 [DisallowMultipleComponent]
 public class PlayerInteractor : MonoBehaviour
 {
+    // Layers that can be interacted with
     public LayerMask interactableLayer;
+    // Layer of the bolts
     public LayerMask screwsLayer;
+    // Reach (m)
     public float normalRayRange = 1.6f;
+    // Reach while zooming (m)
     public float zoomRayRange = 2f;
     [Tooltip("Seconds the aim may leave an object before NotInteract runs (hides flicker on thin colliders).")]
     public float loseAimDelay = 0.1f;
 
+    // What the aim ray hit this frame
     public RaycastHit CurrentHit { get; private set; }
+    // The object being aimed at, or null
     public GameObject CurrentTarget { get; }
     // The normal reach is the zoomed one (things a step away needed the zoom), and the zoom reaches a bit further still
     public float CurrentRange { get; }
@@ -700,6 +737,7 @@ public class PlayerInteractor : MonoBehaviour
 [DisallowMultipleComponent]
 public class PlayerLook : MonoBehaviour
 {
+    // The Unity camera that renders
     public Camera unityCamera;
     [Tooltip("Root of the camera rig. Detached from the body at start so Cinemachine follows it smoothly.")]
     public Transform cameraRoot;
@@ -707,15 +745,21 @@ public class PlayerLook : MonoBehaviour
     public Transform crouchPivot;
     [Tooltip("Cinemachine tracking target. Head bob and landing dip move it.")]
     public Transform headBobPivot;
+    // Eye height standing (m)
     [Header("Eye Height")]
     public float standingEyeHeight = 1.75f;
+    // Eye height crouching (m)
     public float crouchingEyeHeight = 1f;
+    // Sideways and vertical offset of the head
     public Vector2 leanOffset;
+    // Speed of eye height changes
     public float eyeHeightSpeed = 6f;
+    // Field of view, normal and zoomed, and the zoom speed
     [Header("Zoom")]
     public float defaultFov = 60f;
     public float zoomFov = 35f;
     public float zoomSpeed = 10f;
+    // The camera bobs while walking
     [Header("Head Bob")]
     public bool headBob = true;
     [Tooltip("Vertical dip per step while walking (m).")]
@@ -732,6 +776,7 @@ public class PlayerLook : MonoBehaviour
     [Header("Landing")]
     [Tooltip("Camera dip per m/s of landing speed.")]
     public float landingDipPerSpeed = 0.025f;
+    // How far the camera dips on landing (m), and its spring
     public float maxLandingDip = 0.3f;
     public float dipStiffness = 110f;
     public float dipDamping = 16f;
@@ -739,11 +784,16 @@ public class PlayerLook : MonoBehaviour
     [Tooltip("How far the camera stays from the body while the player is on the ground (m).")]
     public float bodyViewDistance = 3f;
 
+    // The camera that renders
     public Camera Camera { get; }
+    // Where the player looks from
     public Transform AimTransform { get; }
+    // Horizontal look angle
     public float Yaw { get; }
+    // The zoom key is held
     public bool IsZooming { get; private set; }
     public float Sensitivity { get; set; }
+    // The mouse can turn the view now (not paused or locked)
     public bool CanLook { get; }
     // 0..1 in the options
     public static float PadSpeed { get; set; }
@@ -754,11 +804,13 @@ public class PlayerLook : MonoBehaviour
     // Degrees added to the normal view (e.g. a vehicle pulling hard). The zoom ignores it.
     public float FovOffset { get; set; }
 
+    // Mouse smoothing in seconds
     public void SetSmoothing(float seconds);
     // Turns the view to a world yaw (teleports)
     public void SnapYaw(float worldYaw);
     // Seats: the camera turns relative to the vehicle instead of the world
     public void AttachToFrame(Transform frame);
+    // Puts the camera back on its rig
     public void DetachFromFrame();
     // Seats force their own eye height; null returns to standing/crouching
     public void SetEyeHeightOverride(float? height);
@@ -779,26 +831,38 @@ public class PlayerLook : MonoBehaviour
 [DisallowMultipleComponent]
 public class PlayerManager : MonoBehaviour
 {
+    // Most players in a session
     public const int MaxPlayers = 4;
+    // Save key prefix of the host / single player
     public const string HostSaveKeyPrefix = "PLAYER";
+    // Prefab of the player
     public GameObject playerPrefab;
     [Tooltip("Parent of spawned players (optional).")]
     public Transform playersParent;
 
+    // A player joined
     public event Action<MSLPPlayer> PlayerJoined;
+    // A player left
     public event Action<MSLPPlayer> PlayerLeft;
 
+    // Null outside the game scene
     public static PlayerManager Instance { get; private set; }
+    // The player of this machine
     public MSLPPlayer Local { get; }
+    // Every player of the session
     public IReadOnlyList<MSLPPlayer> Players { get; }
+    // How many players
     public int PlayerCount { get; }
 
     // Used by MSLPManager when the scene has no PlayerManager set up yet
     public void Configure(GameObject prefab, Transform parent);
+    // Spawns the single player / host player (the game calls it)
     public MSLPPlayer SpawnLocalPlayer();
+    // Spawns a player for a slot (the game calls it)
     public MSLPPlayer SpawnPlayer(int slot, bool isLocal, string saveKeyPrefix);
     // Also the entry point for network-spawned players
     public void SetupPlayer(MSLPPlayer player, int slot, bool isLocal, string saveKeyPrefix);
+    // Where the player of a slot spawns
     public bool GetSpawnPose(int slot, out Vector3 position, out Quaternion rotation);
     // Loads the player's own modules with its prefix (wallet, needs, stats, SaveTransform)
     public void LoadPlayerData(MSLPPlayer player);
@@ -825,9 +889,12 @@ public class PlayerNeeds : MonoBehaviour, ISaveable
     [Header("Needs")]
     [Tooltip("Disables hunger, thirst, energy and stamina drain. The player will never get tired or exhausted.")]
     public bool disableNeeds;
+    // Energy lost per second (0 to 1 per second)
     [Header("Drain (per real second)")]
     public float energyDrain = 0.00018f;
+    // Hunger bar lost per second
     public float hungerDrain = 0.0002f;
+    // Thirst bar lost per second
     public float thirstDrain = 0.0003f;
     [Tooltip("Drain multiplier while sprinting.")]
     public float sprintDrainMultiplier = 1.3f;
@@ -840,9 +907,11 @@ public class PlayerNeeds : MonoBehaviour, ISaveable
     public float energyRunHardFloor = 0.06f;
     [Tooltip("Minimum run speed factor, even when energy is empty.")]
     public float energyMinRunFactor = 0.55f;
+    // Below this hunger, running gets slower, down to hungerMinRunFactor
     [Header("Hunger / Thirst Run Speed Penalties")]
     public float hungerRunThreshold = 0.25f;
     public float hungerMinRunFactor = 0.8f;
+    // Below this thirst, running gets slower, down to thirstMinRunFactor
     public float thirstRunThreshold = 0.2f;
     public float thirstMinRunFactor = 0.9f;
     [Header("Stamina / Run Endurance")]
@@ -868,16 +937,23 @@ public class PlayerNeeds : MonoBehaviour, ISaveable
     public float exhaustionRecoveryThreshold = 0.4f;
     [Tooltip("Stamina drain multiplier at full carry load.")]
     public float carryStaminaMultiplier = 1.6f;
+    // Plays the stomach sounds
     [Header("Hunger Audio")]
     public AudioSource hungerAudioSource;
+    // Stomach sounds when hungry
     public AudioClip[] hungerClips;
 
+    // Energy, 0 to 1 (0 = needs sleep)
     public float Energy { get; }
+    // Hunger bar, 0 to 1 (1 = full)
     public float Hunger { get; }
+    // Thirst bar, 0 to 1 (1 = full)
     public float Thirst { get; }
     // 0..1 stamina left. Drains while sprinting, recovers otherwise.
     public float Stamina { get; }
+    // Out of stamina
     public bool IsExhausted { get; }
+    // Needs don't drain (debug or map rules)
     public bool NeedsDisabled { get; }
     // Low energy slows running but does not prevent it. Exhaustion is the only normal run lock.
     public bool CanRun { get; }
@@ -888,11 +964,15 @@ public class PlayerNeeds : MonoBehaviour, ISaveable
 
     // Spends stamina for short efforts (jumping). Returns false when too tired.
     public bool TryConsumeStamina(float amount);
+    // Adds energy (negative removes), kept between 0 and 1
     public void AddEnergy(float amount);
+    // Fills the hunger bar (negative empties it), kept between 0 and 1
     public void AddHunger(float amount);
+    // Fills the thirst bar (negative empties it), kept between 0 and 1
     public void AddThirst(float amount);
     // Keys unchanged from PlayerAttributes so old saves load
     public void Save();
+    // Restores the needs (called by the game when loading)
     public void Load();
 }
 ```
@@ -920,12 +1000,17 @@ public class PlayerSeat : MonoBehaviour
     // true = sat down, false = got up
     public event Action<bool> SeatChanged;
 
+    // Sitting
     public bool IsSeated { get; private set; }
+    // What kind of seat
     public SeatKind Kind { get; private set; }
+    // Where the player sits
     public Transform Anchor { get; private set; }
+    // The vehicle or object of the seat
     public global::UnityEngine.Object Owner { get; private set; }
     // How the body looks while seated here (null = PlayerAvatar's defaults)
     public ISeatPose Pose { get; private set; }
+    // Sitting in a vehicle
     public bool IsInVehicle { get; }
 
     // eyeHeight: camera height while seated. cameraFollowsAnchor: the view turns with the anchor (vehicles).
@@ -945,6 +1030,7 @@ public class PlayerSeat : MonoBehaviour
 // side by side (PlayerManager). The offline garage's (GarageSlot.playerSpawn) wins, else the first one in the map.
 public class PlayerSpawnPoint : MonoBehaviour
 {
+    // Where the player spawns
     public Vector3 Position { get; }
     // Only yaw: the player never spawns tilted
     public Quaternion Rotation { get; }
@@ -961,19 +1047,28 @@ public class PlayerSpawnPoint : MonoBehaviour
 [DisallowMultipleComponent]
 public class PlayerStats : MonoBehaviour, ISaveable
 {
+    // Steps walked
     public int stepsAmount;
+    // Reputation, 0 to 100
     public float reputation;
 
+    // Steps changed
     public event Action<int> StepsChanged;
+    // Reputation changed
     public event Action<float> ReputationChanged;
 
+    // Steps walked
     public int Steps { get; }
+    // Reputation, 0 to 100
     public float Reputation { get; }
 
+    // Counts steps
     public void AddSteps(int amount);
+    // Adds reputation (negative removes), kept between 0 and 100
     public void AddReputation(float amount);
     // Keys unchanged from PlayerAttributes so old saves load
     public void Save();
+    // Restores the counters (called by the game when loading)
     public void Load();
 }
 ```
@@ -988,9 +1083,11 @@ public class PlayerStats : MonoBehaviour, ISaveable
 [DisallowMultipleComponent]
 public class PlayerWallet : MonoBehaviour, ISaveable
 {
+    // Movements kept in the history
     public const int HistorySize = 10;
     // double: a float keeps the cents only up to about 160 000, and whole numbers up to about 16 million
     public double moneyValue;
+    // Money in the bank
     public double bankMoneyValue;
 
     // New balance
@@ -998,14 +1095,18 @@ public class PlayerWallet : MonoBehaviour, ISaveable
     // A movement of the local player's money
     public event Action<PlayerWallet.Movement> Moved;
 
+    // Money on hand
     public double Money { get; }
+    // Money in the bank
     public double BankMoney { get; }
     // Newest first
     public IReadOnlyList<PlayerWallet.Movement> History { get; }
 
+    // There is that much money on hand
     public bool CanAfford(double amount);
     // Each call is one line of the statement and one notification: batch payments into one call
     public void AddMoney(double amount);
+    // Takes money (can go negative: use TrySpend to check first)
     public void RemoveMoney(double amount);
     // Removes the money only if there is enough
     public bool TrySpend(double amount);
@@ -1013,97 +1114,27 @@ public class PlayerWallet : MonoBehaviour, ISaveable
     public void ApplyNetworkBalance(double money, double bankMoney);
     // Mods built against the float API still find these
     public bool CanAfford(float amount);
+    // Same as AddMoney(double)
     public void AddMoney(float amount);
+    // Same as RemoveMoney(double)
     public void RemoveMoney(float amount);
+    // Same as TrySpend(double)
     public bool TrySpend(float amount);
     // Keys unchanged from PlayerAttributes so old saves load
     public void Save();
+    // Restores the money (a new save starts with the map's money)
     public void Load();
 
     // Money in (positive) or out (negative), and the time of the game it happened
     [Serializable]
     public struct Movement
     {
+        // Money in (positive) or out (negative)
         public double amount;
+        // When it happened: day, hour and minute of the game
         public int day;
         public int hour;
         public int minute;
     }
-}
-```
-
-## ScrewMagnet
-
-`Player/Scripts/ScrewMagnet.cs`
-
-```csharp
-// Helps the player's aim snap to nearby bolts while working on a car.
-public class ScrewMagnet : MonoBehaviour
-{
-    [Header("Intensity")]
-    [Tooltip("Global aim assist intensity: 0 = off, 1 = full (values below are the maximum)")]
-    [Range(0f, 1f)]
-    public float intensity = 1f;
-    [Tooltip("Intensity below which the magnet is fully disabled")]
-    public float disableThreshold = 0.05f;
-    [Header("Attraction (values at intensity 1)")]
-    [Tooltip("Activation radius in degrees to acquire a target")]
-    public float activationAngle = 6f;
-    [Tooltip("Multiplier over activationAngle before a locked target is released")]
-    public float keepAngleMultiplier = 1.2f;
-    [Tooltip("Attraction smoothing speed (higher = faster)")]
-    public float attractionSpeed = 8f;
-    [Tooltip("Magnet strength at full intensity")]
-    [Range(0f, 1f)]
-    public float magnetForce = 0.75f;
-    [Tooltip("Extra attraction speed multiplier at full intensity")]
-    public float speedBoostAtMax = 1.6f;
-    [Header("Range")]
-    [Tooltip("Match the PlayerInteractor ray range so the magnet never aims at unreachable screws")]
-    public bool matchInteractRange = true;
-    [Tooltip("Extra range margin over the interaction range when matching")]
-    public float rangeMargin = 0.25f;
-    [Tooltip("Fallback max distance when not matching the interaction range")]
-    public float maxDetectionDistance = 4f;
-    [Header("Target Switching")]
-    [Tooltip("Score bonus (degrees) for candidates aligned with mouse movement")]
-    public float inputBiasAngle = 6f;
-    [Tooltip("How much better (degrees) another candidate must score to steal the lock")]
-    public float switchMargin = 1f;
-    [Tooltip("Input speed (deg/s) at which the directional switch bias reaches full strength")]
-    public float switchInputSpeed = 15f;
-    [Tooltip("Input speed (deg/s) below which the player is considered idle")]
-    public float idleSpeed = 8f;
-    [Tooltip("Input speed (deg/s) at which the magnet fully releases when moving away")]
-    public float releaseSpeed = 60f;
-    [Header("Crosshair Priority")]
-    [Tooltip("A screw directly under the crosshair instantly wins the lock")]
-    public bool crosshairPriority = true;
-    [Tooltip("Aim assist radius in meters for the crosshair check (0 = pure raycast)")]
-    public float crosshairRadius = 0.02f;
-    [Header("Intent")]
-    [Tooltip("Screws only attract with a wrench (to turn them) or empty hands (to read their size). Holding anything else (fuel can, part...) they never pull the aim.")]
-    public bool ignoreScrewsWhileHoldingItems = true;
-    [Tooltip("Aim speed (deg/s) above which no new target is picked, so sweeping the view past screws does not grab them")]
-    public float maxAcquireSpeed = 120f;
-    [Tooltip("The magnet lets go while the crosshair is on another interactable (key, door, handbrake...)")]
-    public bool yieldToInteractables = true;
-    [Tooltip("Caps (radiator, oil, fuel tank, gallons...) attract with empty hands, the only way they open")]
-    public bool aimAtCaps = true;
-    [Header("Layers")]
-    public LayerMask screwsLayer;
-    [Tooltip("Line-of-sight blockers. Nothing = every solid collider blocks, except the target's own item and vehicle, the held item and the player")]
-    public LayerMask obstructionLayer;
-    [Header("Debug")]
-    [SerializeField]
-    private bool debugLogs;
-
-    public static ScrewMagnet Instance { get; private set; }
-    public bool HasTarget { get; }
-    public float AttractionWeight { get; }
-
-    // Options menu slider (0 to 1)
-    public void SetMagnetForce(float value);
-    public void SetIntensity(float value);
 }
 ```

@@ -5,7 +5,11 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: HeadlightPart, IDentOwner, PartWeight, VehicleGauge, GaugeMark, VehicleHeadlight, VehicleLights, VehiclePaint, VehiclePaintCanvas, VehiclePedal, VehiclePose, VehicleSprayStore, VehicleWindow, BrakeDiscTemperature, BrakePadsValues, VehicleBrakes, VehicleHandbrake, IVehicleNetworkState, VehicleCrash, VehicleCurbClimb, VehicleDatabase, VehicleMapPlacement, VehicleDefinition, VehicleManager, VehicleParts, VehicleSetup, VehicleSpawnPoint, VehicleStage, VehicleRoleRequirement, VehicleSpec, VehicleSystems, DifferentialReference, EngineDifferential, EngineClutch, EngineClutchDisc, EngineClutchPressurePlate, EngineGearbox, VehicleGearLever, VehicleGearShifter, VehicleShaftSpin, EngineAirCooling, EngineCooling, EngineOilCooler, EngineRadiator, IEngineCooler, EngineCoolingContext, EngineAlternator, EngineBattery, IVehicleStartCondition, VehicleIgnition, EngineCamshaft, EngineCore, EngineEffects, EngineFlywheel, EngineMath, EnginePowerUpgrade, EngineStage, EngineCoolingType, EngineLubricationType, FluidCircuitState, EngineRoleRequirement, FluidCircuitPart, CylinderRole, EngineSpec, EngineWear, ExhaustSoundSource, EngineCarburetor, EngineFuelFeed, EngineFuelInjection, EngineFuelPump, IEngineFuelSystem, EngineCombustion, VehicleFuelTank, IEnginePowerModifier, EngineSupercharger, EngineTurbo, EngineTurboBlowOff, EngineTurboWastegate, IEngineInduction, EngineLubrication, OilScrew, ParticlePivot, TrailerHitch, VehicleDoor, VehicleHeadMotion, VehicleSeat, RigTarget, RigLink, RigPoint, MotorcycleRig, EngineSteeringRack, SteeringRackScrewsReference, VehicleSteering, ShockAbsorberPartReference, ShockAbsorberValues, SpringValues, TireCompound, TireTracks, VehicleTire, WheelFollower
+The game's own vehicle code: parts, engine, fluids, electrics, doors and the setup of a buildable car. This is the
+vehicle API for mods. The driving physics under it (NWH Vehicle Physics 2, heavily changed for My Sleeper) is internal
+and not documented here: its types can show up in signatures, but read and change vehicles through these scripts.
+
+Types: HeadlightPart, PartWeight, VehicleGauge, GaugeMark, VehicleHeadlight, VehicleLights, VehiclePaint, VehiclePedal, VehiclePose, VehicleWindow, BrakeDiscTemperature, BrakePadsValues, VehicleBrakes, VehicleHandbrake, VehicleCrash, VehicleCurbClimb, VehicleDatabase, VehicleMapPlacement, VehicleDefinition, VehicleManager, VehicleParts, VehicleSetup, VehicleSpawnPoint, VehicleStage, VehicleRoleRequirement, VehicleSpec, VehicleSystems, DifferentialReference, EngineDifferential, EngineClutch, EngineClutchDisc, EngineClutchPressurePlate, EngineGearbox, VehicleGearLever, VehicleGearShifter, VehicleShaftSpin, EngineAirCooling, EngineCooling, EngineOilCooler, EngineRadiator, IEngineCooler, EngineCoolingContext, EngineAlternator, EngineBattery, IVehicleStartCondition, VehicleIgnition, EngineCamshaft, EngineCore, EngineEffects, EngineFlywheel, EnginePowerUpgrade, EngineStage, EngineCoolingType, EngineLubricationType, FluidCircuitState, EngineRoleRequirement, FluidCircuitPart, CylinderRole, EngineSpec, EngineWear, ExhaustSoundSource, EngineCarburetor, EngineFuelFeed, EngineFuelInjection, EngineFuelPump, IEngineFuelSystem, EngineCombustion, VehicleFuelTank, IEnginePowerModifier, EngineSupercharger, EngineTurbo, EngineTurboBlowOff, EngineTurboWastegate, IEngineInduction, EngineLubrication, OilScrew, ParticlePivot, TrailerHitch, VehicleDoor, VehicleHeadMotion, VehicleSeat, RigTarget, RigLink, RigPoint, MotorcycleRig, EngineSteeringRack, SteeringRackScrewsReference, VehicleSteering, ShockAbsorberPartReference, ShockAbsorberValues, SpringValues, TireCompound, TireTracks, VehicleTire, WheelFollower
 
 ## HeadlightPart
 
@@ -15,6 +19,7 @@ Types: HeadlightPart, IDentOwner, PartWeight, VehicleGauge, GaugeMark, VehicleHe
 // A headlight part: its light color and the emission it turns on.
 public class HeadlightPart : MonoBehaviour
 {
+    // Color of the light this headlight gives
     public Color lightColor;
     [SerializeField]
     private Material emissionOn;
@@ -23,27 +28,12 @@ public class HeadlightPart : MonoBehaviour
     [SerializeField]
     private int materialIndex;
 
+    // Lens glows (true) or not
     public void ToggleEmission(bool state);
+    // Mounted: tells the vehicle's lights
     public void OnHeadlightMounted();
+    // Removed: tells the vehicle's lights
     public void OnHeadlightRemoved();
-}
-```
-
-## IDentOwner
-
-`Vehicles/Scripts/Body/PanelDents.cs`
-
-```csharp
-// The dents of one mesh, kept as a short list: the mesh is always rebuilt from its original shape and that list, so the
-// same list gives the same dents anywhere. Around each dent the triangles are split first, as a big flat panel has
-// almost no vertices to move. A panel with no dents keeps sharing the imported mesh. Only what is drawn changes: the
-// colliders use their own meshes and stay as they are.
-// A crash asks for many dents at once (the hit, the metal folding around it, every panel they reach), and each one
-// rebuilds a whole mesh: they wait in a queue and are made a few per frame (see DentQueue).
-// Whoever saves and sends a panel's dents (a VehiclePaint, the EngineRadiator)
-public interface IDentOwner
-{
-    void NotifyDentLocally(int panel, int dentIndex, float[] values);
 }
 ```
 
@@ -55,9 +45,12 @@ public interface IDentOwner
 // Adds a part's weight to the vehicle while it is mounted.
 public class PartWeight : MonoBehaviour
 {
+    // Mass added to the vehicle while mounted (kg)
     public float weight;
 
+    // Adds its mass to the vehicle
     public void AddWeight();
+    // Takes its mass off the vehicle
     public void RemoveWeight();
 }
 ```
@@ -72,13 +65,21 @@ public class PartWeight : MonoBehaviour
 // so every player sees the same needle.
 public class VehicleGauge : MonoBehaviour
 {
+    // The vehicle
     public VehicleManager vehicleManager;
+    // What it shows (speed, RPM, fuel...)
     public VehicleGauge.Reading reading;
+    // The needle
     public Transform needle;
+    // Axis the needle turns on
     public VehicleGauge.Axis axis = VehicleGauge.Axis.Z;
+    // Needle rotation at zero
     public Vector3 zeroRotation;
+    // Numbers on the dial and their angles
     public List<GaugeMark> marks = new List<GaugeMark>();
+    // Only works with the ignition on
     public bool needsIgnition = true;
+    // Value shown when off
     public float offValue;
 
     // Serialized as a number on the prefabs: add new ones at the end
@@ -112,7 +113,9 @@ public class VehicleGauge : MonoBehaviour
 [Serializable]
 public struct GaugeMark
 {
+    // Number on the dial
     public float value;
+    // Needle angle at that number
     public float angle;
 }
 ```
@@ -131,15 +134,22 @@ public class VehicleHeadlight : MonoBehaviour
     public Light lightSource;
     [Tooltip("Slot ID of the headlight part (e.g. headlight_left). Empty = the headlight is fixed on the vehicle.")]
     public string partID;
+    // Lens renderer
     [Header("Glow (fixed headlights)")]
     public Renderer lensRenderer;
+    // Material slot that glows
     public int materialIndex;
+    // Lens material when on
     public Material onMaterial;
+    // Lens material when off
     public Material offMaterial;
 
+    // The light
     public Light Light { get; }
+    // Works only with its headlight part mounted
     public bool IsPart { get; }
 
+    // Updates the light: on, high beam
     public void Apply(bool on, bool high, VehicleLights lights, VehicleParts parts);
     // Called when a headlight part comes off
     public void TurnOffIfPartMissing(VehicleParts parts);
@@ -155,6 +165,7 @@ public class VehicleHeadlight : MonoBehaviour
 // light, anywhere inside the vehicle. The battery is only used when the vehicle has one.
 public class VehicleLights : MonoBehaviour, IVehicleNetworkState
 {
+    // The vehicle
     [Header("General Settings")]
     public VehicleManager vehicleManager;
     [Header("Beams")]
@@ -173,15 +184,19 @@ public class VehicleLights : MonoBehaviour, IVehicleNetworkState
     [Tooltip("Degrees the high beam aims above the low beam. The low beam aims where each Light was placed.")]
     [Range(0f, 15f)]
     public float highBeamRaise = 3f;
+    // Headlights on
     [Header("Current State")]
     public bool headlightsEnabled;
+    // High beams on
     public bool isHighLight;
 
     // Called by HeadlightPart when a headlight part is installed / removed
     public void OnHeadlightMounted();
+    // A headlight part was removed
     public void OnHeadlightRemoved();
     // Multiplayer: the simulating machine captures the switch state, the copies apply it (IVehicleNetworkState)
     public void CaptureVehicleState(List<float> values);
+    // Co-op: takes the lights' state
     public void ApplyVehicleState(IReadOnlyList<float> values);
 }
 ```
@@ -194,16 +209,25 @@ public class VehicleLights : MonoBehaviour, IVehicleNetworkState
 // A paintable panel of a vehicle or of a body part. It owns its paint, saves it and shares it with the other players.
 public class VehiclePaint : MonoBehaviour, ISaveable, IDentOwner, IPlayerInteractable
 {
+    // The vehicle (empty on a loose part)
     public VehicleManager myVehicleManager;
+    // The part item, when the panel is a part
     public ItemBehaviour itemBehaviour;
+    // Name of the panel in the save
     public string saveID;
+    // The panel's renderer
     public Renderer myRenderer;
+    // Material slot that is painted
     public int indexToPaint;
     [Tooltip("Other materials of this renderer that get the same paint.")]
     public int[] moreIndexesToPaint = new int[0];
+    // Other renderers painted with it
     public VehiclePaint.AdditionalRenderer[] additionalRendererToPaint = new VehiclePaint.AdditionalRenderer[0];
+    // The body shop can paint it
     public bool canPaintInAutoPaint = true;
+    // Starts with a random color
     public bool initializeWithRandomColor;
+    // Starting color when not random
     public Color fixedColor = new Color(1f, 1f, 1f, 1f);
     [Header("Material")]
     [Tooltip("On: the panel uses the game's Car Paint when it starts, with the values below (a panel already on it is left alone). Off: it keeps the material it has, for your own shader. Shaders with a _PaintLayer texture still take sprayed paint, the others change color as a whole.")]
@@ -219,6 +243,7 @@ public class VehiclePaint : MonoBehaviour, ISaveable, IDentOwner, IPlayerInterac
     public float defaultFlakes = 1f;
     [Tooltip("Small parts: the spray changes the whole part at once, instead of painting where it is aimed.")]
     public bool paintAsWhole;
+    // Values stored per scratch
     public const int FloatsPerScratch = 11;
 
     // Given to a paintable item by code (AttachToItem), not set up on a vehicle panel
@@ -238,7 +263,9 @@ public class VehiclePaint : MonoBehaviour, ISaveable, IDentOwner, IPlayerInterac
     public string NetworkKey { get; }
     // Host: this panel's sprayed paint is still on the model's own UVs
     public bool UsesOriginalUvs { get; }
+    // Current color
     public Color PaintColor { get; }
+    // How many scratches
     public int ScratchCount { get; }
     public int DentCount { get; }
     // Index 0 is the main renderer, the others follow the additional ones (each renderer once)
@@ -247,9 +274,13 @@ public class VehiclePaint : MonoBehaviour, ISaveable, IDentOwner, IPlayerInterac
     // Items marked as paintable get the same paint as the bodywork, on the renderers of their paint slot. Small ones are
     // painted whole at once, big ones where the spray is aimed.
     public static VehiclePaint AttachToItem(ItemBehaviour item, List<Renderer> renderers, int slot, Color color);
+    // Saves color, wear and damage (called by the game when saving)
     public void Save();
+    // Restores them (called by the game when loading)
     public void Load();
+    // Co-op: the panel's paint
     public MSLPPaintState CaptureNetworkState();
+    // Co-op: takes the paint from another machine
     public void ApplyNetworkState(MSLPPaintState state);
     // Paint changed on this machine (spray, paint shop): the other players get it too
     public void NotifyPaintedLocally();
@@ -257,15 +288,25 @@ public class VehiclePaint : MonoBehaviour, ISaveable, IDentOwner, IPlayerInterac
     public VehicleSprayStore.Entry CaptureSprayEntry();
     // Joining client: the host's sprayed paint replaces this panel's
     public void ApplySprayEntry(VehicleSprayStore.Entry entry);
+    // Co-op: a spray puff from another player
     public void ApplyNetworkPuff(MSLPSprayPuff puff, Color color);
+    // The panel was mounted on a vehicle
     public void OnAssembleItem();
+    // The panel was removed
     public void OnDisassembleItem();
+    // Paint color
     public void SetColor(Color color);
+    // Metallic, 0 to 1
     public void SetMetallic(float metallic);
+    // Gloss, 0 to 1
     public void SetSmoothness(float smoothness);
+    // Metal flakes, 0 to 1
     public void SetFlakes(float flakes);
+    // Sun-faded paint, 0 to 1
     public void SetSunFade(float sunFade);
+    // Rust, 0 to 1
     public void SetRust(float rust);
+    // Dirt, 0 to 1
     public void SetDirt(float dirtAmount);
     // The paint shop's work: new automotive paint over everything, so no sprayed paint, sun damage or dirt is left
     public void ApplyFullRepaint(Color color, float metallic, float smoothness);
@@ -275,28 +316,39 @@ public class VehiclePaint : MonoBehaviour, ISaveable, IDentOwner, IPlayerInterac
     public bool NeedsTouchUp(bool countScratches);
     // Body repair: the scratches are filled and the paint around them blended back to how it was
     public void RemoveScratches();
+    // Removes every dent
     public void RepairDents();
+    // Adds a scratch between two points; false when it can't
     public bool AddScratch(Vector3 start, Vector3 end, Vector3 outward, float width, float strength);
     // What a joining player gets (null = no scratches)
     public float[] CaptureScratches();
+    // Co-op: scratches from another machine
     public void ApplyNetworkScratches(float[] values, bool everything);
+    // Renderer of a dent panel
     public Renderer DentPanelAt(int index);
+    // Co-op: sends a dent made here
     public void NotifyDentLocally(int panel, int dentIndex, float[] values);
     // What a joining player gets of one renderer (null = no dents)
     public float[] CaptureDents(int panel);
+    // Co-op: dents from another machine
     public void ApplyNetworkDents(int panel, int firstIndex, float[] values, bool everything);
     // The vehicle gets dirty as a whole, like driving on a dirt road. Spots washed or painted before get dirty with the
     // rest, a little faster, until they have caught up. A clean car picks up its first dirt fast; past that it takes
     // longer and longer, so only a long drive makes it filthy.
     public void AddDirt(float amount);
+    // Washes off some dirt
     public void WashDirt(float amount);
     // Rain on the panel: only for now, it isn't saved
     public void SetWetness(float wetness);
+    // Rain running down the panel, 0 to 1
     public void SetRainFlow(float flow);
     // Water on one spot. Same aim as the spray: the point hit, the direction it came from and how far the nozzle is.
     public void CleanWhereAimed(Vector3 hit, Vector3 direction, float distance, float deltaTime);
+    // Dirt on the whole panel, also where it was cleaned
     public void SetDirtEverywhere(float dirt);
+    // The local player sprays it with the held can
     public void Interact();
+    // A player sprays it with the held can
     public void Interact(MSLPPlayer player);
     // The drawn surface of a vehicle under the crosshair, with no collider involved. blockedAt: something that is not a
     // vehicle is in the way at this distance. host: the panel that receives the aim for the whole vehicle.
@@ -305,73 +357,21 @@ public class VehiclePaint : MonoBehaviour, ISaveable, IDentOwner, IPlayerInterac
     public static VehicleManager FindVehicleSurface(Ray view, float range, out float nearestDistance, out Renderer nearestPanel);
     // Not an item, when there is one: the name and outline of an item would show up while painting
     public static VehiclePaint HostOf(VehicleManager vehicle);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
 
     [Serializable]
     public class AdditionalRenderer
     {
+        // Another renderer painted with this panel
         public Renderer renderer;
+        // Its material slot that is painted
         public int indexToPaint;
         [Tooltip("Other materials of this renderer that get the same paint.")]
         public int[] moreIndexesToPaint = new int[0];
     }
-}
-```
-
-## VehiclePaintCanvas
-
-`Vehicles/Scripts/Body/VehiclePaintCanvas.cs`
-
-```csharp
-// The sprayed paint of one panel, created on the first puff (a panel nobody sprayed costs nothing).
-// While spraying, the paint is a half float texture: each puff adds very little and 8 bits would round it into noise.
-// A few seconds after the spraying stops it is compressed to DXT5 (about 8x less video memory) and the working texture
-// is freed. Spraying again brings the working texture back. The compressed bytes are also what the save keeps
-// (VehicleSprayStore) and what a joining player receives.
-// The clean (dirt) texture is small (R8, half the resolution) and always stays a render texture.
-public class VehiclePaintCanvas
-{
-    // Seconds without spraying before the paint is compressed
-    public const float BakeDelay = 2f;
-
-    public bool CanSpray { get; }
-    // Something to keep: paint (working or compressed) or cleaned spots
-    public bool HasPaint { get; }
-    public bool HasSpray { get; }
-    public bool UsesPaintMap { get; }
-    public static bool AnyWorking { get; }
-    public static bool AnyBaked { get; }
-
-    public static bool Supports(Material material);
-    // The painted materials of one renderer share its paint map, laid out together so none covers another
-    public void AddTargets(Renderer renderer, IList<int> materialIndexes);
-    // Paint saved before the paint maps existed was drawn on the model's UVs, and stays there until a full repaint
-    public void UseOriginalUvs();
-    public void ReleaseBakedMeshes();
-    // The paint is gone: a full repaint, or the panel was destroyed
-    public void Clear();
-    public void ClearScratches();
-    // A frame of spraying. The aim moved from previousHit to hit, so the paint lands in steps along that line: fast
-    // movements leave a stroke, not a row of dots.
-    public void Spray(Vector3 previousHit, Vector3 hit, Vector3 direction, float distance, Color color, float dirtLevel, float deltaTime);
-    // Water on the panel: a narrow jet that takes the dirt off over time and leaves the paint alone
-    public void Clean(Vector3 hit, Vector3 direction, float distance, float dirtLevel, float deltaTime);
-    // The panel lost dirt as a whole: a spot cannot be missing more dirt than the panel has, or it would stay clean
-    // long after the panel got dirty again
-    public void LimitCleanToDirt(float dirtLevel);
-    // Spots that were cleaned or painted get dirty again
-    public void RegrowDirt(float amount);
-    // A few fine lines side by side along the way from start to end. Takes the surfaces facing outward near that line.
-    public void Scratch(Vector3 start, Vector3 end, Vector3 outward, float width, float strength, float seed);
-    // Called by SprayPaintBaker a few times per second: panels the player stopped spraying get compressed
-    public static void TickBakes();
-    // Called by SprayPaintBaker: compressed panels far from the view keep only the small copy on the GPU
-    public static void TickDistance(Vector3 viewPosition);
-    // Everything to keep this panel's spray, or null when it has none
-    public VehicleSprayStore.Entry CaptureEntry();
-    // From the save or from the host. Replaces whatever this panel had.
-    public void LoadEntry(VehicleSprayStore.Entry entry);
 }
 ```
 
@@ -384,10 +384,14 @@ public class VehiclePaintCanvas
 // on every machine: network copies get the input from the drive state.
 public class VehiclePedal : MonoBehaviour
 {
+    // Which pedal
     public VehiclePedal.Kind kind;
+    // Pose when released
     public VehiclePose released = new VehiclePose();
+    // Pose when pressed
     public VehiclePose pressed = new VehiclePose();
 
+    // Released and pressed poses differ
     public bool HasTravel { get; }
 
     public enum Kind
@@ -408,57 +412,15 @@ public class VehiclePedal : MonoBehaviour
 [Serializable]
 public class VehiclePose
 {
+    // Local position
     public Vector3 position;
+    // Local rotation
     public Quaternion rotation;
 
+    // Records a transform's local pose
     public void Capture(Transform target);
+    // Puts a transform in this pose
     public void Apply(Transform target);
-}
-```
-
-## VehicleSprayStore
-
-`Vehicles/Scripts/Body/VehicleSprayStore.cs`
-
-```csharp
-// The sprayed paint of every panel of a save, in one file in the save's folder (spray.paint), next to save.mslp.
-// Only panels that were sprayed (or washed) are in it, keyed by the panel's save ID (VehiclePaint.GetSaveID), so
-// every vehicle (base game or mod) and every part item has its own entry. The main save keeps no spray data: a save
-// without this file just loads without sprayed paint.
-// Written with the main save (MSLPSave.Commit), read when a slot is opened (MSLPSave.Initialize).
-public static class VehicleSprayStore
-{
-    public const string FileName = "spray.paint";
-
-    public static bool TryGet(string key, out VehicleSprayStore.Entry entry);
-    public static void Set(string key, VehicleSprayStore.Entry entry);
-    public static void LoadSlot(string slotDirectory);
-    // Another save's sprayed paint, only read (a car brought from it: SavedCarTransfer). Empty if it has none.
-    public static Dictionary<string, VehicleSprayStore.Entry> ReadSlot(string slotDirectory);
-    public static VehicleSprayStore.Entry ReadEntry(global::System.IO.BinaryReader reader);
-    // On the main thread, with the main save's data: entries of panels gone from the save (vehicle sold, item
-    // destroyed) are dropped. A panel not in the scene right now (e.g. its mod is off) keeps its entry while the
-    // main save still has it.
-    public static List<KeyValuePair<string, VehicleSprayStore.Entry>> Snapshot(Dictionary<string, object> mainSave);
-    // Any thread: the bytes are never changed after they are made (a new capture makes new arrays)
-    public static void Write(string slotDirectory, List<KeyValuePair<string, VehicleSprayStore.Entry>> snapshot);
-    public static void WriteEntry(global::System.IO.BinaryWriter writer, VehicleSprayStore.Entry entry);
-    // One entry as bytes, to send to a joining player (gzip: the empty parts of a panel shrink to almost nothing)
-    public static byte[] Pack(VehicleSprayStore.Entry entry);
-    public static VehicleSprayStore.Entry Unpack(byte[] data);
-
-    public sealed class Entry
-    {
-        // DXT5 with all its mips (raw Texture2D data). Null = only cleaned spots, no paint.
-        public int layerSize;
-        public int layerMips;
-        public byte[] layer;
-        // R8, mip 0. Null = never washed.
-        public int cleanSize;
-        public byte[] clean;
-        // Not in the file: drawn on the model's own UVs, from before the panels had paint maps
-        public bool originalUvs;
-    }
 }
 ```
 
@@ -476,47 +438,66 @@ public static class VehicleSprayStore
 [DisallowMultipleComponent]
 public class VehicleWindow : MonoBehaviour
 {
+    // Tempered (shatters) or laminated (cracks). Auto: windshields by name are laminated
     [Tooltip("Laminated: the windshield (cracks and holds). Tempered: every other window (shatters at once). Auto: laminated when the name has \"windshield\" (or \"parabrisa\"), tempered otherwise.")]
     public VehicleWindow.Kind kind = VehicleWindow.Kind.Tempered;
     [Tooltip("Hit speed (km/h) right at this window that cracks a laminated one. 0 = the game's default.")]
     public float crackKmh;
     [Tooltip("Hit speed (km/h) right at this window that breaks it. 0 = the game's default for its kind.")]
     public float breakKmh;
+    // The glass shader
     public const string GlassShaderName = "My Sleeper/Car Glass";
     // The material a new window gets in the editor (Shaders/Car Glass)
     public const string DefaultMaterialName = "Car Glass";
 
+    // Whole, cracked or broken
     public VehicleWindow.State CurrentState { get; private set; }
     // Where the crack started, in the window's own space, and how far it reaches (m)
     public Vector3 CrackPoint { get; private set; }
+    // Size of the crack
     public float CrackSize { get; private set; }
+    // Cracked or broken
     public bool IsDamaged { get; }
+    // The glass renderer
     public Renderer Renderer { get; }
+    // Laminated glass
     public bool IsLaminated { get; }
+    // Crash speed that cracks it (km/h)
     public float CrackKmh { get; }
+    // Crash speed that breaks it (km/h)
     public float BreakKmh { get; }
+    // Bounds of the glass
     public Bounds WorldBounds { get; }
     // Largest face of the glass (m²), from its mesh: the same however the vehicle is turned
     public float Area { get; }
     // How much of the wind comes in through the hole once it is gone: the windshield faces it, the others are beside it
     public float WindShare { get; }
 
+    // The material is the game's car glass
     public static bool IsGlass(Material material);
+    // Area of the largest face of a box
     public static float FaceArea(Bounds bounds);
+    // The renderer has a glass material
     public static bool HasGlass(Renderer target);
     // Called by VehicleGlass before it looks for the glass: a window without the Car Glass material gets it on every slot
     public void EnsureGlassMaterial(Material template);
     // The instances VehicleGlass already made for this renderer, so both write to the same materials
     public void UseMaterials(Material[] materials);
+    // Puts the default glass material when it has none
     public void UseDefaultGlassMaterial();
+    // Editor: finds the default glass material
     public static Material FindDefaultGlassMaterial();
     // Hit speed (km/h) felt at this window. Returns true when its state changed.
     public bool TakeHit(float kmh, Vector3 worldPoint);
+    // Breaks the window
     public void Break();
+    // A new window
     public void Replace();
+    // Sets the state and crack
     public void SetState(VehicleWindow.State state, Vector3 crackPoint, float crackSize);
     // The point of the glass nearest to a hit somewhere around it
     public Vector3 ClosestOnGlass(Vector3 worldPoint);
+    // Distance from a point to the glass
     public float DistanceTo(Vector3 worldPoint);
 
     public enum Kind
@@ -546,6 +527,7 @@ public class VehicleWindow : MonoBehaviour
 // it glows). Taken off the car it keeps cooling down by itself.
 public class BrakeDiscTemperature : MonoBehaviour
 {
+    // Air temperature (°C)
     public const float AMBIENT = 25f;
     [Tooltip("Heat to warm the disc 1 °C (J/°C): about 460 per kg of cast iron. A heavier disc heats slower.")]
     [Min(100f)]
@@ -584,6 +566,7 @@ public class BrakePadsValues : MonoBehaviour
 // nothing listed = fixed brakes, always full. With a master cylinder listed they also scale with the brake fluid.
 public class VehicleBrakes : MonoBehaviour, ISaveable, IFluidStore
 {
+    // The vehicle
     public VehicleManager vehicleManager;
     [Tooltip("Brake fluid level, when the VehicleSpec lists a master cylinder.")]
     [Range(0f, 1f)]
@@ -594,6 +577,7 @@ public class VehicleBrakes : MonoBehaviour, ISaveable, IFluidStore
     public float frontBrakeForceResult;
     [ReadOnly]
     public float rearBrakeForceResult;
+    // Brake temperature of each wheel (°C)
     [Tooltip("Brake temperature of each wheel (°C), in the order of VehicleSystems.Wheels. Without a disc part it can be changed while playing to test; with one, change it on the disc.")]
     public float[] wheelTemperatures = new float[0];
 
@@ -601,15 +585,22 @@ public class VehicleBrakes : MonoBehaviour, ISaveable, IFluidStore
     public bool UsesBrakeFluid { get; }
     // The pedal is held for something else (a moped walked back by its brake): the wheels stay free
     public bool PedalReleased { get; set; }
+    // Brake fluid
     public FluidType Fluid { get; }
     // No master cylinder mounted: nothing goes in
     public float CapacityLiters { get; }
+    // Brake fluid (L)
     public float Liters { get; }
+    // Always 1
     public float Quality { get; }
 
+    // Adds (or removes) brake fluid
     public float AddLiters(float liters, float quality);
+    // Saves the fluid (called by the game when saving)
     public void Save();
+    // Restores the fluid (called by the game when loading)
     public void Load();
+    // Empties the brake fluid
     public void DrainBrakeFluid();
 }
 ```
@@ -623,44 +614,43 @@ public class VehicleBrakes : MonoBehaviour, ISaveable, IFluidStore
 // wheels. The axles marked Handbrake on VehicleSetup are held; a vehicle without axles there holds its rear wheels.
 public class VehicleHandbrake : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding
 {
+    // The vehicle
     public VehicleManager vehicleManager;
     public AudioClip engagedClip;
+    // Sounds of pulling and releasing it
     public AudioClip releasedClip;
     public Mesh engagedMesh;
+    // Lever meshes pulled and released
     public Mesh releasedMesh;
+    // Pulled
     public bool isHandbrakeEngaged;
     public Vector3 releasedPos;
+    // Lever positions released and pulled
     public Vector3 engagedPos;
     public Vector3 releasedRot;
+    // Lever rotations released and pulled
     public Vector3 engagedRot;
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
 
+    // Saves pulled / released (called by the game when saving)
     public void Save();
+    // Restores it (called by the game when loading)
     public void Load();
     // Torque holding this wheel right now. 0 = not engaged, or not one of its wheels.
     public float TorqueOn(VehicleSystems.WheelController wheel);
+    // The local player pulls or releases it
     public void Interact();
+    // A player pulls or releases it
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
+    // Co-op: another player used it
     public void ToggleFromNetwork();
+    // Co-op: takes its state
     public void ApplyNetworkState(bool engaged);
-}
-```
-
-## IVehicleNetworkState
-
-`Vehicles/Scripts/Core/IVehicleNetworkState.cs`
-
-```csharp
-// A script of the vehicle (not an installed part: those use INetworkPartState) whose live values the network copies
-// need, so every player sees and hears the same. The vehicle collects every one it has and sends their values with
-// its systems state: a new module only implements this, the network code is not changed.
-// The simulating machine captures, the copies apply. Keep the same number of values every time.
-public interface IVehicleNetworkState
-{
-    void CaptureVehicleState(List<float> values);
-    void ApplyVehicleState(IReadOnlyList<float> values);
 }
 ```
 
@@ -710,6 +700,7 @@ public class VehicleCrash : MonoBehaviour
 [DisallowMultipleComponent]
 public class VehicleCurbClimb : MonoBehaviour
 {
+    // Adds curb climbing to a vehicle
     public static void Attach(VehicleManager vehicle);
     // Every contact low on the vehicle, and at least one on the side of a step. point: where to lift.
     public bool IsCurb(Collision collision, out Vector3 point);
@@ -728,11 +719,16 @@ public class VehicleDatabase
     [Tooltip("Every official vehicle: registered on every map, so a Vehicle ID finds it anywhere.")]
     public List<VehicleDefinition> baseVehicles = new List<VehicleDefinition>();
 
+    // Every vehicle known
     public IEnumerable<VehicleDefinition> All { get; }
 
+    // Forgets every vehicle
     public void Clear();
+    // Adds vehicles (source is for logs)
     public void RegisterRange(IEnumerable<VehicleDefinition> definitions, string source);
+    // Adds a vehicle (source is for logs)
     public void Register(VehicleDefinition def, string source);
+    // A vehicle by id
     public bool TryGet(string id, out VehicleDefinition def);
 }
 ```
@@ -746,7 +742,9 @@ public class VehicleDatabase
 [Serializable]
 public class VehicleMapPlacement
 {
+    // Map id of Brazil
     public const string BrazilMapID = "mslp_brazil";
+    // Map id of the sandbox map
     public const string SandboxMapID = "mslp_sandbox";
     // ID of the target map (MapDefinition.mapID), e.g. "mslp_brazil". Mod maps should use their own prefix.
     public string mapID;
@@ -754,6 +752,7 @@ public class VehicleMapPlacement
     // Empty = automatic ("<vehicleID>_<mapID>"), which is only safe with a single placement per map.
     // Changing it after release makes the vehicle lose its saved state.
     public string instanceID;
+    // Where the vehicle is placed on the map
     public Vector3 position;
     // Euler angles, in degrees.
     public Vector3 rotation;
@@ -768,13 +767,16 @@ public class VehicleDefinition : ScriptableObject
     public string vehicleID;
     [Tooltip("Display name.")]
     public string vehicleName = "Vehicle Name";
+    // Brand shown in the menus
     public string vehicleBrand;
     [Tooltip("Root must have a VehicleManager.")]
     public GameObject vehiclePrefab;
     [Header("Main Menu (main vehicles only)")]
     [Tooltip("On = the player can pick this vehicle in the main menu. Off = it only spawns on maps.")]
     public bool isMainVehicle;
+    // Description by language
     public VehicleDefinition.Description description;
+    // Year the car was made
     public int manufacturingDate = 2000;
     [Tooltip("In mph.")]
     public int topSpeed = 100;
@@ -790,9 +792,13 @@ public class VehicleDefinition : ScriptableObject
     public float torque;
     [Tooltip("e.g. 1.4")]
     public string engineSize;
+    // Naturally aspirated, turbo or supercharged (shown in the menus)
     public VehicleDefinition.AspirationType aspiration;
+    // FWD, RWD or AWD (shown in the menus)
     public VehicleDefinition.DrivetrainType drivetrain;
+    // Flag of the car's country
     public Sprite countryFlag;
+    // Picture in the vehicle selector
     [Tooltip("1680 × 1280 (21:16), or larger at that shape. Fills the vehicle picture of New Game (840 × 640 at 1080p), cropped to fill; the vehicle's name is written over its bottom left.")]
     public Sprite vehicleSelectorPicture;
     [Tooltip("Parts and items of this vehicle. Registered in ItemsManager when it spawns as the main vehicle.")]
@@ -806,15 +812,20 @@ public class VehicleDefinition : ScriptableObject
     [Tooltip("Picks the crash limits (CrashLimits), the same for every vehicle of this kind. What makes it a motorcycle is the VehicleSetup.")]
     public VehicleDefinition.VehicleKind kind;
 
+    // What the people inside take in a crash
     public VehicleDefinition.CrashLimits Crash { get; }
+    // Unique id (the name when empty)
     public string VehicleID { get; }
 
+    // The save id of a placement of this vehicle
     public string ResolveInstanceID(VehicleMapPlacement placement);
     // The ID a placement ends up with: its own instanceID, or "vehicleID_mapID" when left empty
     public static string ResolveInstanceID(string vehicleID, string mapID, string instanceID);
     // IDs end up inside save keys, so only letters, digits, '_' and '-' are allowed
     public static bool IsValidID(string id);
+    // This vehicle has that id
     public bool MatchesID(string id);
+    // Description in a language (English when empty)
     public string GetVehicleDescription(int languageIndex);
 
     [Serializable]
@@ -840,6 +851,7 @@ public class VehicleDefinition : ScriptableObject
         public string japanese;
         [TextArea]
         public string korean;
+        // Description in the other 17 languages
         public MoreLanguages more;
     }
 
@@ -869,27 +881,36 @@ public class VehicleDefinition : ScriptableObject
     {
         // Speed lost at once (km/h) from which the engine dies, the view blurs, the people inside are thrown out, they die
         public readonly float stallSpeed;
+        // Crash speed (km/h) that dazes
         public readonly float dazeSpeed;
+        // Crash speed (km/h) that throws them out
         public readonly float throwSpeed;
+        // Crash speed (km/h) that kills
         public readonly float deathSpeed;
         // Height of a drop (m) from which they are thrown forward when it lands, and from which they die
         public readonly float dropHeight;
+        // Drop height (m) that kills
         public readonly float dropDeathHeight;
+        // The limits of a car
         public const float CarStallSpeed = 25f;
         public const float CarDazeSpeed = 40f;
         public const float CarThrowSpeed = 90f;
         public const float CarDeathSpeed = 90f;
         public const float CarDropHeight = 20f;
         public const float CarDropDeathHeight = 20f;
+        // The limits of a motorcycle
         public const float MotorcycleStallSpeed = 8f;
         public const float MotorcycleDazeSpeed = 8f;
         public const float MotorcycleThrowSpeed = 15f;
         public const float MotorcycleDeathSpeed = 60f;
         public const float MotorcycleDropHeight = 5f;
         public const float MotorcycleDropDeathHeight = 10f;
+        // Crash limits of cars
         public static readonly VehicleDefinition.CrashLimits Car;
+        // Crash limits of motorcycles
         public static readonly VehicleDefinition.CrashLimits Motorcycle;
 
+        // The crash limits of a kind of vehicle
         public static VehicleDefinition.CrashLimits For(VehicleDefinition.VehicleKind kind);
     }
 }
@@ -913,21 +934,32 @@ public class VehicleManager : MonoBehaviour
 {
     [Tooltip("This vehicle's definition: name, ID, main menu data and map placements.")]
     public VehicleDefinition definition;
+    // Vehicle name
     public string vehicleName;
     // Unique ID of THIS vehicle instance. It is the base of every save key of the vehicle (position, paint, doors, ...).
     // Set by the spawner (MSLPManager). Empty (project car, or a prefab dropped in a scene) = vehicleName.
     [HideInInspector]
     public string instanceID;
+    // The driving physics (NWH)
     public global::NWH.VehiclePhysics2.VehicleController controller;
+    // Engine, gearbox, brakes, lights and the parts that make them
     public VehicleSystems systems;
+    // Key and starter
     public VehicleIgnition ignition;
+    // Fuel tank
     public VehicleFuelTank fuelTank;
+    // Painted panels
     public List<VehiclePaint> vehiclePaints;
+    // Someone is in the driver's seat
     public bool isOccupied;
+    // A player is driving
     public bool isPlayerControlling;
     public float currentSpeed;  // KM/h
+    // Engine RPM
     public float currentRPM;
+    // Engine running
     public bool isRunning;
+    // Gear engaged (0 = neutral, -1 = reverse)
     public int currentGear;
     [Range(0f, 1f)]
     public float throttle;
@@ -954,15 +986,22 @@ public class VehicleManager : MonoBehaviour
     public string OwnerID { get; set; }
     // Throttle after the engine condition (health / temperature). Same as 'throttle' on simple engines.
     public float BuiltCarThrottleResult { get; private set; }
+    // The player driving, or null
     public MSLPPlayer Driver { get; private set; }
+    // The handbrake, or null
     public VehicleHandbrake ParkingBrake { get; private set; }
+    // What vehicle this is
     public VehicleDefinition Definition { get; }
+    // Every vehicle in the world
     public static IReadOnlyList<VehicleManager> ActiveVehicles { get; }
+    // The vehicle's rigidbody
     public Rigidbody Body { get; }
     // RPM range of this vehicle's engine, from one place: the engine block (EngineSpec) through EngineCore,
     // else the physics engine (set by VehicleSetup on simple vehicles)
     public float EngineIdleRPM { get; }
+    // Highest RPM of the engine
     public float EngineMaxRPM { get; }
+    // RPM under which the engine stalls
     public float EngineStallRPM { get; }
     // The local player of this machine drives it
     public bool IsLocalDriverAuthority { get; }
@@ -974,6 +1013,7 @@ public class VehicleManager : MonoBehaviour
     public bool IsIgnitionOn { get; }
     // What the local driver presses, before the arcade style turns the throttle into a brake (MotorcycleWheelie)
     public float DriverThrottlePedal { get; }
+    // Brake pedal of the driver, 0 to 1
     public float DriverBrakePedal { get; }
 
     public void MoveProxyTrailer(Vector3 position, Quaternion rotation);
@@ -1003,14 +1043,19 @@ public class VehicleManager : MonoBehaviour
     public static string PlayerInstanceID(string vehicleID, ulong ownerID = 0UL);
     // Values saved per vehicle (fluids...), by this car's instance
     public void SaveVehicleValue(string key, float value);
+    // Reads a value saved under this vehicle's keys
     public float LoadVehicleValue(string key, float defaultValue);
+    // Sets the save id of this vehicle
     public void SetInstanceID(string id);
+    // A vehicle by save id, or null
     public static VehicleManager FindByInstanceID(string id);
+    // Puts a player at the wheel; false when someone else is there
     public bool TryAssignDriver(MSLPPlayer player);
     // The host already accepted the seat request: a slightly older local state must not reject it
     public bool TryAssignConfirmedDriver(MSLPPlayer player);
     // Client: the host says another player drives this vehicle
     public void SetRemoteDriver(MSLPPlayer player);
+    // The player leaves the wheel
     public void ReleaseDriver(MSLPPlayer player);
     // A hit stops the body at once, but the wheels keep their speed, and the engine behind them through the gears is a
     // flywheel: when the tires bite again they push the vehicle on, with nobody on the pedal. So they take the speed of
@@ -1018,6 +1063,7 @@ public class VehicleManager : MonoBehaviour
     // stall: whether the engine dies too. A driver thrown out always lets it die. A dead engine also goes to neutral:
     // still in gear, the rolling car would push start it right away (VehicleIgnition)
     public void StopDriveAfterCrash(bool driverGone, bool stall = true);
+    // Starts (true) or stops the engine
     public void SetEngineState(bool state, bool playStopEngineSound);
     // Neutral without clutch check (e.g. while cranking)
     public void ForceNeutral();
@@ -1046,15 +1092,22 @@ public class VehicleParts : MonoBehaviour
 
     // Increments on every change. Systems can cache their results and only recompute when it differs.
     public int Version { get; private set; }
+    // Parts mounted
     public int Count { get; }
 
+    // Adds a mounted part (parts do it themselves)
     public void RegisterPart(string partID, MountablePart part);
+    // Removes a part
     public void UnregisterPart(string partID, MountablePart part);
     // Legacy overload: removes whatever part currently owns the ID
     public void UnregisterPart(string partID);
+    // That part is mounted on this vehicle
     public bool Contains(MountablePart part);
+    // A part with that slot id is mounted
     public bool Has(string partID);
+    // Same as Has
     public bool IsPartInstalled(string partID);
+    // The part in a slot id, or null
     public MountablePart Get(string partID);
     public T Get<T>(string partID) where T : Component;
     public T GetPartComponent<T>(string partID) where T : Component;
@@ -1069,6 +1122,7 @@ public class VehicleParts : MonoBehaviour
     // Total amount of a role installed (a part may provide more than one, e.g. a complete engine).
     // Broken state changes without a registry change, so it is checked live on the cached list.
     public int CountRole(PartRole role, bool onlyWorking = true);
+    // A part of that role is mounted (and working, with onlyWorking)
     public bool HasRole(PartRole role, bool onlyWorking = false);
     // Slot ID of every installed part with this role
     public void CollectRoleIDs(PartRole role, List<string> results);
@@ -1082,6 +1136,7 @@ public class VehicleParts : MonoBehaviour
     public int GetAllDamages(PartRole role, List<ItemCondition> results);
     // A part with no ItemCondition can never break, so it always works
     public static bool IsWorking(MountablePart part);
+    // Debug: logs every mounted part
     public void LogInstalledParts();
 }
 ```
@@ -1095,40 +1150,64 @@ public class VehicleParts : MonoBehaviour
 // wakes up. Installed parts come later, so they replace what they own (clutch, springs, gears...).
 public class VehicleSetup : MonoBehaviour
 {
+    // General settings
     public VehicleSetup.Settings settings;
+    // Mass and body
     public VehicleSetup.Body body = new VehicleSetup.Body();
+    // Engine
     public VehicleSetup.Engine engine;
+    // Clutch
     public VehicleSetup.Clutch clutch;
+    // Throttle response
     public VehicleSetup.Throttle throttle = new VehicleSetup.Throttle();
+    // Gears
     public VehicleSetup.Gearbox gearbox = new VehicleSetup.Gearbox();
+    // Driving assists
     public VehicleSetup.Assists assists = new VehicleSetup.Assists();
     [Tooltip("Optional. Extra power only the physics gets, for a vehicle that stays slower than it should with everything set up right. The readouts keep the real cv. 1 = off.")]
     [Range(1f, 2f)]
     public float hiddenPower = 1f;
+    // Stability settings
     public VehicleSetup.Stability stability = new VehicleSetup.Stability();
+    // Motorcycle settings
     public VehicleSetup.Motorcycle motorcycle = new VehicleSetup.Motorcycle();
+    // Axles and their wheels
     public List<VehicleSetup.Axle> axles = new List<VehicleSetup.Axle>();
+    // Center differential (AWD)
     public VehicleSetup.Differential centerDifferential = new VehicleSetup.Differential();
+    // Steering
     public VehicleSetup.Steering steering = new VehicleSetup.Steering();
+    // Brakes
     public VehicleSetup.Brakes brakes = new VehicleSetup.Brakes();
+    // Downforce
     public VehicleSetup.Downforce downforce = new VehicleSetup.Downforce();
+    // Sounds
     public VehicleSetup.Sounds sounds = new VehicleSetup.Sounds();
+    // Paint on a new game
     public VehicleSetup.PaintCondition paint = new VehicleSetup.PaintCondition();
     // NWH links the powertrain by component names. Vehicles made in the Mod Creator come with no names,
     // no links and no inertia, so the engine never reaches the wheels: engine > clutch > gearbox is built here.
     public const float DEFAULT_ENGINE_INERTIA = 0.2f;
+    // Default clutch inertia
     public const float DEFAULT_CLUTCH_INERTIA = 0.2f;
+    // Default gearbox inertia
     public const float DEFAULT_TRANSMISSION_INERTIA = 0.02f;
+    // Default bump volume
     public const float DEFAULT_SUSPENSION_BUMP_VOLUME = 0.4f;
+    // Default crash volume
     public const float DEFAULT_CRASH_VOLUME = 0.4f;
     // The driveline spins at engine speed and its inertia counts times the gear ratio squared: the clutch and gearbox
     // values of the setup / parts (0.2 - 0.3 kg m2) stored so much energy that off the throttle the car kept pushing on
     // for seconds. Real ones are around 0.05 - 0.1 and 0.02 - 0.03. The values set stay as they are, this scales them.
     public const float CLUTCH_INERTIA_SHARE = 0.25f;
+    // Highest gearbox inertia
     public const float MAX_TRANSMISSION_INERTIA = 0.03f;
 
+    // The engine is built from mounted parts
     public bool UsesPartsEngine { get; }
+    // Forward gears
     public int ForwardGearCount { get; }
+    // Reverse gears
     public int ReverseGearCount { get; }
 
     // The paint a new game starts with (VehiclePaint). False = the materials' own values.
@@ -1143,6 +1222,7 @@ public class VehicleSetup : MonoBehaviour
     public static void SetSteeringPlay(VehicleManager vm, float extraPlay);
     // Steering rotates the wheel's parent. When that parent holds other wheels or the body, a pivot of its own is made.
     public static bool HasOwnSteerPivot(Transform wheel);
+    // The steering pivot of a wheel, made if missing
     public static Transform EnsureSteerPivot(Transform wheel);
     // The wheels of VehicleSystems: axles in order, left then right. Scripts refer to wheels by this position.
     public VehicleSystems.WheelController[] CreateSystemsWheels();
@@ -1205,6 +1285,7 @@ public class VehicleSetup : MonoBehaviour
     [Serializable]
     public class Engine
     {
+        // Where the engine sits (sound, vibration)
         public Transform enginePosition;
         [Tooltip("Through the gears the wheels feel it multiplied by the ratio squared: a tiny engine in a short gear needs a low value, or the driven wheel takes seconds to stop spinning.")]
         [Range(0.02f, 1f)]
@@ -1212,6 +1293,7 @@ public class VehicleSetup : MonoBehaviour
         [Tooltip("Engine power, in horsepower (cv).")]
         [Range(1f, 1400f)]
         public float horsePower = 135f;
+        // Power over RPM (used when no torque values are set)
         [Tooltip("Power band: share of the Horse Power (0 to 1) along the RPM (1 = Max RPM). Torque comes from it. Not used when Peak Torque is set.")]
         public AnimationCurve powerCurve = new AnimationCurve();
         [Tooltip("Peak torque in Nm. Set = the power band is built from the torque, like an engine block: the torque rises to Peak Torque RPM, the power peaks at Peak Power RPM, and under the idle the engine has almost nothing (it stalls when the clutch pulls it down). 0 = uses the Power Curve.")]
@@ -1233,6 +1315,7 @@ public class VehicleSetup : MonoBehaviour
         [Tooltip("Below this RPM the engine runs rough and may die (at 60% of it, at once). 0 = it never stalls. Vehicles whose engine is a part use the engine block (EngineSpec).")]
         [Min(0f)]
         public float stallRPM;
+        // Naturally aspirated, turbo or supercharged
         public VehicleSetup.Engine.AspirationType aspirationType;
         [Tooltip("Pressure at full boost, in bar (1 bar is about 1 kg/cm²).")]
         [Range(0.1f, 3f)]
@@ -1284,6 +1367,7 @@ public class VehicleSetup : MonoBehaviour
 
         // NWH works in kW
         public float MaxPowerKW { get; }
+        // The engine is set by its torque values, not the curve
         public bool UsesTorqueModel { get; }
 
         // The power band NWH gets
@@ -1300,6 +1384,7 @@ public class VehicleSetup : MonoBehaviour
     [Serializable]
     public class Clutch
     {
+        // Kind of clutch
         public VehicleSetup.Clutch.ClutchType clutchType;
         [Range(500f, 3000f)]
         public float clutchEngageStartRPM = 1500f;
@@ -1323,11 +1408,13 @@ public class VehicleSetup : MonoBehaviour
         public float softBite = 0.5f;
         [Tooltip("Uses the Engagement Curve below instead of the Pedal Feel values.")]
         public bool useEngagementCurve;
+        // How the clutch grips over the pedal
         [Tooltip("Clutch grip (0 to 1). Manual: along the pedal (1 = pressed), so it goes down. Automatic: along the clutch closing with the RPM (1 = closed), so it goes up.")]
         public AnimationCurve engagementCurve = new AnimationCurve();
 
         // Bite Point, Engagement Length, Soft Bite of each preset
         public static bool TryGetPreset(VehicleSetup.Clutch.PedalFeelPreset preset, out float bite, out float length, out float soft);
+        // Sets the pedal feel from a preset
         public void ApplyPreset(VehicleSetup.Clutch.PedalFeelPreset preset);
         // The preset the current values match, else Custom
         public VehicleSetup.Clutch.PedalFeelPreset MatchingPreset();
@@ -1365,6 +1452,7 @@ public class VehicleSetup : MonoBehaviour
         // Throttle gained per second while held (infinite = no build up)
         public float BuildUpRate { get; }
 
+        // Pedal travel after the response curve
         public float Shape(float pedal);
     }
 
@@ -1456,6 +1544,7 @@ public class VehicleSetup : MonoBehaviour
     [Serializable]
     public class Differential
     {
+        // Open, locked or limited slip
         public VehicleSetup.DifferentialKind kind;
         [Tooltip("Torque share between the two sides. 0.5 = equal. On the center differential, the share of the front axle.")]
         [Range(0f, 1f)]
@@ -1495,9 +1584,13 @@ public class VehicleSetup : MonoBehaviour
     [Serializable]
     public class Axle
     {
+        // Left wheel of the axle
         public global::NWH.Common.Vehicles.WheelUAPI leftWheel;
+        // Right wheel of the axle
         public global::NWH.Common.Vehicles.WheelUAPI rightWheel;
+        // Slots of the left wheel's parts
         public VehicleSetup.WheelSlots leftSlots = new VehicleSetup.WheelSlots();
+        // Slots of the right wheel's parts
         public VehicleSetup.WheelSlots rightSlots = new VehicleSetup.WheelSlots();
         [Tooltip("Grip of the left tire on each terrain. Empty = the default of MSLPReferences. A tire part replaces it.")]
         public TireCompound leftTireCompound;
@@ -1568,11 +1661,13 @@ public class VehicleSetup : MonoBehaviour
         [Tooltip("Share of the force on the rear wheels. 0 = no rear brakes (e.g. rear drums left to the handbrake).")]
         [Range(0f, 1f)]
         public float rearShare = 0.6f;
+        // ABS
         [Tooltip("ABS: holds each wheel just below locking, so the vehicle still steers while braking hard. Without it a hard stop locks the wheels, they slide and the vehicle goes straight. Old cars had none.")]
         public bool antiLock;
         [Tooltip("Brake fluid the reservoir holds when full (L). Only when the VehicleSpec lists a master cylinder.")]
         [Min(0f)]
         public float fluidCapacityLiters = 0.5f;
+        // Handbrake on a key, when the vehicle has no lever
         [Tooltip("For a vehicle without a handbrake lever (VehicleHandbrake): an invisible one that only holds the wheels of the axles marked Handbrake. A real lever on the vehicle is used instead and this is ignored.")]
         public bool virtualHandbrake;
     }
@@ -1633,6 +1728,7 @@ public class VehicleSetup : MonoBehaviour
     [Serializable]
     public class Sounds
     {
+        // Default engine sounds
         public AudioClip engineIdle;
         [Tooltip("On top of Engine Volume: 1 = the same, 0 = no idle sound.")]
         [Range(0f, 2f)]
@@ -1660,6 +1756,7 @@ public class VehicleSetup : MonoBehaviour
         public AudioClip revLimiter;
         [Range(0f, 1f)]
         public float revLimiterVolume = 0.8f;
+        // Gear change
         public AudioClip gearChange;
         [Range(0f, 1f)]
         public float gearChangeVolume = 0.5f;
@@ -1679,6 +1776,7 @@ public class VehicleSetup : MonoBehaviour
         public AudioClip exhaustCrackle;
         [Range(0f, 1f)]
         public float exhaustCrackleVolume = 0.6f;
+        // Exhaust pops
         public List<AudioClip> exhaustBangs = new List<AudioClip>();
         [Range(0f, 1f)]
         public float exhaustPopVolume = 1f;
@@ -1696,6 +1794,7 @@ public class VehicleSetup : MonoBehaviour
     [Serializable]
     public class PaintCondition
     {
+        // Where the paint condition comes from
         [Tooltip("Auto: a buildable vehicle (a project car) starts with the values below, a simple one with its materials' own. Material Values: always the materials'. Custom: always the values below.")]
         public VehicleSetup.PaintConditionMode mode;
         [Tooltip("Dirt on the body.")]
@@ -1732,7 +1831,9 @@ public class VehicleSpawnPoint : MonoBehaviour
     [Tooltip("Base of the vehicle's save keys. Empty = GameObject name. Changing it after release loses the saved state. Unused by the main vehicle's spot.")]
     public string instanceID;
 
+    // Save id of the vehicle spawned here (the object name when empty)
     public string InstanceID { get; }
+    // Spot of the project car (no vehicle set)
     public bool IsMainVehicleSpot { get; }
     public static VehicleSpawnPoint MainSpot { get; }
 }
@@ -1769,6 +1870,7 @@ public struct VehicleRoleRequirement
 
     public VehicleRoleRequirement(PartRole role, VehicleStage requiredFor, int amount = 1, bool mustBeWorking = false) : this();
 
+    // How many (at least 1)
     public int Amount { get; }
 }
 
@@ -1776,6 +1878,7 @@ public struct VehicleRoleRequirement
 // Lives on the vehicle root, next to the VehicleManager. No VehicleSpec = the vehicle has no chassis rules.
 public class VehicleSpec : MonoBehaviour
 {
+    // Parts the vehicle needs to drive, steer and brake
     [Tooltip("Parts this vehicle needs to drive / steer / brake. Rear wheel drive, front wheel drive, 4x4 or a motorcycle are just different lists. A stage with nothing listed works without parts.")]
     public List<VehicleRoleRequirement> requirements = new List<VehicleRoleRequirement>();
 
@@ -1783,12 +1886,15 @@ public class VehicleSpec : MonoBehaviour
     public bool MeetsRequirements(VehicleParts parts, VehicleStage stage, List<string> missing = null);
     // Something listed for this stage: it runs on parts
     public bool HasStage(VehicleStage stage);
+    // Some requirement asks for that role
     public bool Uses(PartRole role);
     // Valente: engine in front, gearbox -> 2 driveshafts -> rear differential
     public void ApplyRearWheelDrivePreset();
     // Transaxle gearbox with the differential inside, one halfshaft per front wheel
     public void ApplyFrontWheelDrivePreset();
+    // Requirements of a 4x4
     public void ApplyFourWheelDrivePreset();
+    // Requirements of a motorcycle
     public void ApplyMotorcyclePreset();
 }
 ```
@@ -1803,13 +1909,19 @@ public class VehicleSpec : MonoBehaviour
 // of the installed parts. Part of VehicleSystems, it only uses its wheel list and parts.
 public class VehicleSystems : MonoBehaviour
 {
+    // The vehicle
     public VehicleManager vehicleManager;
+    // Parts mounted now, by role
     public VehicleParts currentParts;
+    // Gear shifting
     public VehicleGearShifter gearShifter;
     [Tooltip("Engine audio, exhaust and fan. Found automatically when empty.")]
     public EngineEffects effects;
+    // Lights
     public VehicleLights lights;
+    // Brakes
     public VehicleBrakes brakes;
+    // Ignition
     public VehicleIgnition ignition;
     [Tooltip("Oil. Found automatically when empty.")]
     public EngineLubrication lubrication;
@@ -1819,9 +1931,13 @@ public class VehicleSystems : MonoBehaviour
     public EngineWear engineWear;
     [Tooltip("Power, RPM and running rules. Found automatically when empty.")]
     public EngineCore core;
+    // Clutch
     public EngineClutch engineClutch;
+    // Shakes the engine block while running
     public ObjectVibration cylinderBlockVibration;
+    // Idle sound
     public AudioSource engineIdleSource;
+    // Running sound
     public AudioSource engineRunningSource;
     [Tooltip("Engine rules for vehicles whose engine is not a part. Ignored while an installed part (e.g. the block) has its own EngineSpec.")]
     public EngineSpec vehicleEngineSpec;
@@ -1857,27 +1973,41 @@ public class VehicleSystems : MonoBehaviour
     // Installed parts, found by component type. Null = that part is not in the car.
     public VehicleSpec Spec { get; }
     public EngineSpec Engine { get; }
+    // The starter is turning
     public bool IsStartingEngine { get; }
+    // Ignition on
     public bool IsIgnitionOn { get; }
+    // Mounted battery, or null
     public EngineBattery Battery { get; }
+    // Mounted carburetor, or null
     public EngineCarburetor Carburetor { get; }
     // Carburetor, injection or any mod part. Null = no fuel rules (simple engines).
     public IEngineFuelSystem FuelSystem { get; }
+    // Mounted turbo, or null
     public EngineTurbo Turbo { get; }
     // Turbos, superchargers or any mod part. Empty = naturally aspirated.
     public IReadOnlyList<IEngineInduction> Inductions { get; }
+    // Has a turbo or supercharger
     public bool HasInduction { get; }
     // A turbo or supercharger from the parts or from the VehicleSetup
     public bool HasAnyInduction { get; }
     // Highest boost among the induction parts (bar)
     public float BoostPressure { get; }
+    // Mounted wastegate, or null
     public EngineTurboWastegate Wastegate { get; }
+    // Mounted blow-off valve, or null
     public EngineTurboBlowOff BlowOff { get; }
+    // Mounted gearbox, or null
     public EngineGearbox Gearbox { get; }
+    // Mounted flywheel, or null
     public EngineFlywheel Flywheel { get; }
+    // Mounted clutch disc, or null
     public EngineClutchDisc ClutchDisc { get; }
+    // Mounted pressure plate, or null
     public EngineClutchPressurePlate PressurePlate { get; }
+    // Mounted fuel pump, or null
     public EngineFuelPump FuelPump { get; }
+    // Mounted radiator, or null
     public EngineRadiator Radiator { get; }
     // Radiators, fan shrouds, oil coolers or any mod part
     public IReadOnlyList<IEngineCooler> Coolers { get; }
@@ -1891,18 +2021,27 @@ public class VehicleSystems : MonoBehaviour
     // An empty rim ID = the wheel is part of the vehicle (simple vehicles) and always touches the ground
     public void CheckSuspensionParts();
     public T Find<T>() where T : Component;
+    // A part of that role is mounted (and working, with onlyWorking)
     public bool HasRole(PartRole role, bool onlyWorking = false);
+    // The mounted part of a role, or null
     public MountablePart GetByRole(PartRole role);
+    // Condition of the part of a role, or null
     public ItemCondition GetDamage(PartRole role);
     // True when the current engine is built with this role (so a missing one matters)
     public bool EngineUses(PartRole role);
     // Drive / steer rules of the VehicleSpec. No VehicleSpec = always allowed.
     public bool CanDrive();
+    // The parts needed to steer are mounted
     public bool CanSteer();
+    // Air-fuel mixture shown on the gauges
     public float GetMixture();
+    // Battery voltage
     public float GetBatteryVoltage();
+    // Coolant pressure
     public float GetWaterPressure();
+    // Oil pressure
     public float GetOilPressure();
+    // Boost pressure
     public float GetTurboPressure();
     // Null = this vehicle has nothing that keeps that fluid. A new fluid system only implements IFluidStore:
     // it is found on the vehicle without being listed here. Tanks with their own filler (IFluidContainer) are left out.
@@ -1918,12 +2057,19 @@ public class VehicleSystems : MonoBehaviour
     // One wheel of the vehicle, as set on the axles of the VehicleSetup
     public class WheelController
     {
+        // The wheel physics
         public global::NWH.Common.Vehicles.WheelUAPI wheelController;
+        // The wheel model
         public Transform visual;
+        // Front or rear
         public VehicleSystems.WheelAxle axle;
+        // Index of its axle
         public int axleIndex;
+        // Gets engine power
         public bool driven;
+        // Left side
         public bool isLeft;
+        // Save ids of the rim, spring and shock slots
         public string rimID;
         public string springID;
         public string shockAbsorberID;
@@ -1939,9 +2085,13 @@ public class VehicleSystems : MonoBehaviour
 // References between a differential and the wheels and drum brakes it drives.
 public class DifferentialReference : MonoBehaviour
 {
+    // Right drum brake
     public Transform rightDrumBrake;
+    // Left drum brake
     public Transform leftDrumBrake;
+    // Right wheel slot
     public MountSlot rightWheel;
+    // Left wheel slot
     public MountSlot leftWheel;
     [SerializeField]
     private Transform differentialBearing;
@@ -1975,6 +2125,7 @@ public class EngineDifferential : MonoBehaviour
     [Min(0f)]
     public float slipTorque = 4000f;
 
+    // Sends the differential to the physics
     public void Apply();
 }
 ```
@@ -1987,11 +2138,14 @@ public class EngineDifferential : MonoBehaviour
 // The clutch of the engine: how well it grips from the parts mounted.
 public class EngineClutch : MonoBehaviour
 {
+    // The vehicle
     public VehicleManager vehicleManager;
     [Tooltip("Not used anymore: what transfers torque to the wheels now comes from the VehicleSpec (Drive).")]
     public MountSlot cardan01Slot;
+    // Slot of the second driveshaft
     public MountSlot cardan02Slot;
 
+    // Clamping force from the pressure plate (0 without one)
     public float ClutchPressureResult();
 }
 ```
@@ -2004,6 +2158,7 @@ public class EngineClutch : MonoBehaviour
 // A clutch disc part: slip torque, temperature and grip by health.
 public class EngineClutchDisc : MonoBehaviour
 {
+    // How fast slipping wears the disc
     public float damageMultipier;
     [SerializeField]
     private float slipTorque;
@@ -2014,7 +2169,9 @@ public class EngineClutchDisc : MonoBehaviour
     [SerializeField]
     private float temperature = 25f;
 
+    // Torque the disc holds before slipping
     public float SlipTorque(bool wear = true);
+    // Grip, 0 to 1, from its health
     public float GripByHealth(float health, float throttle);
 }
 ```
@@ -2045,6 +2202,7 @@ public class EngineClutchPressurePlate : MonoBehaviour
     [Range(0.01f, 1f)]
     public float inertia = 0.3f;
 
+    // The plate's condition
     public ItemCondition PartDamage { get; private set; }
     // Torque capacity of the clutch relative to the disc's rating
     public float ClampMultiplier { get; }
@@ -2085,29 +2243,43 @@ public class EngineGearbox : MonoBehaviour, ISaveable, INetworkPartState
     [HideInInspector]
     private EngineGearbox.LegacyGear[] gears;
 
+    // Forward gears
     public int ForwardGearCount { get; }
+    // Reverse gears
     public int ReverseGearCount { get; }
     public AudioClip GrindClip { get; }
     // Wear happens where the vehicle is simulated (its driver's machine), or on the host for a loose gearbox
     public bool CanReportNetworkState { get; }
 
+    // Co-op: writes its state
     public void CaptureNetworkState(List<float> values);
+    // Co-op: takes its state
     public void ApplyNetworkState(IReadOnlyList<float> values);
+    // Saves the gears' condition (called by the game when saving)
     public void Save();
+    // Restores it (called by the game when loading)
     public void Load();
     // Null for neutral or a gear this gearbox does not have
     public EngineGearbox.GearboxGear GetGear(int gear);
     // Every gear number except neutral: R_n ... R1, 1st ... last
     public IEnumerable<int> AllGears();
+    // "N", "1", "R1"...
     public static string GearName(int gear);
+    // Engages a gear (0 neutral, negative reverse)
     public void SetGear(int newGear, bool playGearAudio = true, bool ignoreClutch = false);
+    // Puts it in neutral
     public void ForceNeutral(bool playGearAudio);
+    // Debug: neutral
     public void ResetGearForDebug();
+    // Sends the ratios to the physics
     public void ApplyRatios();
     // Heavy damage: usually breaks the engaged gear, sometimes the main shaft, and may lock the wheels
     public void BreakGearbox();
+    // Repairs every gear
     public void ResetGearbox();
+    // 0 when the main gear is broken, 1 when not
     public int MainGearIsBrokenResult();
+    // Condition of the gearbox, 0 to 1
     public float GetGearboxCondition01();
     // Splits the old single list (R, N, 1st...) into the forward / reverse lists. Returns true when something changed.
     public bool MigrateLegacyGears();
@@ -2122,6 +2294,7 @@ public class EngineGearbox : MonoBehaviour, ISaveable, INetworkPartState
         [Tooltip("Synchro health. A worn synchro grinds more often, even with the clutch pressed.")]
         [Range(0f, 1f)]
         public float synchro = 1f;
+        // The gear is broken
         [Tooltip("Broken teeth: the gear cannot be engaged until the gearbox is repaired.")]
         public bool isBroken;
     }
@@ -2130,9 +2303,13 @@ public class EngineGearbox : MonoBehaviour, ISaveable, INetworkPartState
     [Serializable]
     public class LegacyGear
     {
+        // Gear name, for the Inspector
         public string name;
+        // Ratio of the gear
         public float gearRatio;
+        // Ratio in use (after wear)
         public float gearRatioResult;
+        // Synchro condition, 0 to 1 (low grinds)
         public float gearSync = 1f;
         public bool isBroken;
     }
@@ -2148,7 +2325,9 @@ public class EngineGearbox : MonoBehaviour, ISaveable, INetworkPartState
 // VehiclePedal and VehicleGauge: it only reads the vehicle, so network copies and gearbox parts show it too.
 public class VehicleGearLever : MonoBehaviour
 {
+    // The vehicle
     public VehicleManager vehicleManager;
+    // Lever pose for each gear
     public List<VehicleGearLever.GearPose> poses = new List<VehicleGearLever.GearPose>();
     [Tooltip("Seconds the lever takes to reach a gear. 0 = it jumps.")]
     public float moveTime = 0.12f;
@@ -2158,6 +2337,7 @@ public class VehicleGearLever : MonoBehaviour
     {
         [Tooltip("Gear number: 0 neutral, 1, 2... forward, -1, -2... reverse (R1, R2...).")]
         public int gearIndex;
+        // Lever pose in that gear
         public VehiclePose pose = new VehiclePose();
     }
 }
@@ -2174,6 +2354,7 @@ public class VehicleGearLever : MonoBehaviour
 // A vehicle whose VehicleSpec requires a Gearbox cannot shift while the part is missing.
 public class VehicleGearShifter : MonoBehaviour
 {
+    // The vehicle
     public VehicleManager vehicleManager;
     [Header("Debug")]
     [ReadOnly]
@@ -2182,6 +2363,7 @@ public class VehicleGearShifter : MonoBehaviour
     // has one: like a real car it goes in while rolling back down a slope (the clutch then stops the car).
     // Shared by EngineGearbox and the GTA style input.
     public const float MAX_REVERSE_WHILE_ROLLING_FORWARD_KMH = 3f;
+    // A forward gear goes in while rolling back only under this speed
     public const float MAX_FORWARD_WHILE_ROLLING_BACK_KMH = 12f;
 
     // The vehicle is built with a gearbox part (its VehicleSpec requires one), even if it is removed right now
@@ -2195,12 +2377,17 @@ public class VehicleGearShifter : MonoBehaviour
     // "R2", "R1", "N", "1", "2"... for the UI
     public string CurrentGearName { get; }
 
+    // One gear up
     public void ShiftUp();
+    // One gear down
     public void ShiftDown();
+    // Neutral, without the clutch
     public void ForceNeutral();
     // Called by the gearbox part when it changes gear by itself (grind -> neutral)
     public void SyncGear(int gear);
+    // Co-op: takes the gear
     public void ApplyNetworkState(int gear);
+    // Engages a gear (0 neutral, negative reverse)
     public void ShiftInto(int toGear, bool playGearAudio, bool ignoreClutch);
     // The gearbox part's own clip, else the VehicleSetup's, else the game's. Also used by the gearbox part.
     public void PlayGrind(AudioClip partClip = null);
@@ -2216,13 +2403,17 @@ public class VehicleGearShifter : MonoBehaviour
 // The speed comes from the vehicle, so it works on any layout. A RigLink on its parent can move it at the same time.
 public class VehicleShaftSpin : MonoBehaviour
 {
+    // What makes it spin (wheel, engine...)
     public VehicleShaftSpin.Source turnsWith;
     [Min(-1f)]
     public int axle = -1;
+    // Which side's wheel
     public VehicleShaftSpin.Side side;
     [Min(0f)]
     public float ratio = 1f;
+    // Spin axis
     public RigLink.Axis axis = RigLink.Axis.Z;
+    // Spins the other way
     public bool invert;
 
     public enum Source
@@ -2264,9 +2455,12 @@ public class EngineAirCooling : MonoBehaviour, IEngineCooler
     [ReadOnly]
     public float currentRate;
 
+    // Needs air moving
     public bool NeedsCirculation { get; }
 
+    // How much it cools now
     public float GetCoolingRate(in EngineCoolingContext context);
+    // Not used by air cooling
     public void SetCoolingActive(bool active);
 
     float IEngineCooler.GetCoolingRate(in EngineCoolingContext context);
@@ -2282,13 +2476,17 @@ public class EngineAirCooling : MonoBehaviour, IEngineCooler
 // (radiator, fan shroud, oil cooler...) while the thermostat is open, coolant level, leaks and pressure.
 public class EngineCooling : MonoBehaviour, ISaveable, IFluidStore, IVehicleStartCondition
 {
+    // Air temperature (°C)
     public const float AMBIENT_TEMPERATURE = 34f;
     // Hottest the engine gets. Holding it seizes the engine (EngineWear).
     public const float MAX_TEMPERATURE = 130f;
+    // The vehicle
     public VehicleManager vehicleManager;
     [ReadOnly]
     public EngineRadiator engineRadiator;
+    // Thermostat opens at this temperature (°C)
     public float valveOpenTemperature = 95f;
+    // Thermostat closes at this temperature (°C)
     public float valveCloseTemperature = 85f;
     [ReadOnly]
     public bool valveIsOpen;
@@ -2322,24 +2520,33 @@ public class EngineCooling : MonoBehaviour, ISaveable, IFluidStore, IVehicleStar
     [ReadOnly]
     public float coolingRate;
 
+    // The starter can turn (cooling never stops it)
     public bool AllowsCranking { get; }
+    // The engine can start
     public bool AllowsStarting { get; }
     public float StartDifficulty { get; }
     // The temperature counts most when starting
     public float StartDifficultyWeight { get; }
     // Only water cooled engines have coolant to manage
     public bool UsesCoolant { get; }
+    // Coolant
     public FluidType Fluid { get; }
     // No radiator mounted: nothing goes in
     public float CapacityLiters { get; }
+    // Coolant in the circuit (L)
     public float Liters { get; }
+    // Always 1
     public float Quality { get; }
 
+    // Adds (or removes) coolant
     public float AddLiters(float liters, float quality);
+    // Saves the coolant (called by the game when saving)
     public void Save();
+    // Restores the coolant (called by the game when loading)
     public void Load();
     // Air pushed through the radiator by the vehicle speed (km/h). Grows fast with speed.
     public static float RamAir(float speed);
+    // Spawns the steam at a pivot
     public void SpawnExhaustParticle(Transform pivot);
 }
 ```
@@ -2368,7 +2575,9 @@ public class EngineOilCooler : MonoBehaviour, IEngineCooler
     // The oil pump moves the oil, not the coolant circulation parts
     public bool NeedsCirculation { get; }
 
+    // How much it cools now (from oil pressure)
     public float GetCoolingRate(in EngineCoolingContext context);
+    // Not used by the oil cooler
     public void SetCoolingActive(bool active);
 
     float IEngineCooler.GetCoolingRate(in EngineCoolingContext context);
@@ -2399,6 +2608,7 @@ public class EngineRadiator : MonoBehaviour, ISaveable, IDentOwner, IEngineCoole
     [ReadOnly]
     public bool radiatorEnabled;
 
+    // The radiator cap is off
     public bool CapOff { get; }
     // The core's renderer, dented like the bodywork
     public Renderer DentRenderer { get; }
@@ -2406,19 +2616,28 @@ public class EngineRadiator : MonoBehaviour, ISaveable, IDentOwner, IEngineCoole
     public bool IsWrecked { get; }
     // 0 sealed, up to 1: the share of EngineCooling's full leak, and of the pressure lost
     public float Leak { get; }
+    // Its saved dents were read
     public bool IsLoaded { get; private set; }
+    // Co-op: id of the radiator
     public string NetworkKey { get; }
     // Coolant only flows with the water pump (EngineSpec circulation parts)
     public bool NeedsCirculation { get; }
 
+    // Co-op: sends a dent made here
     public void NotifyDentLocally(int panel, int dentIndex, float[] values);
     // What a joining player gets (null = no dents)
     public float[] CaptureDents();
+    // Co-op: dents from another machine
     public void ApplyNetworkDents(int firstIndex, float[] values, bool everything);
+    // Saves its dents (called by the game when saving)
     public void Save();
+    // Restores its dents (called by the game when loading)
     public void Load();
+    // How much it cools now
     public float GetCoolingRate(in EngineCoolingContext context);
+    // Turns the fan on or off
     public void SetCoolingActive(bool active);
+    // Turns the fan on or off
     public void SetRadiatorState(bool state);
 
     float IEngineCooler.GetCoolingRate(in EngineCoolingContext context);
@@ -2445,9 +2664,11 @@ public interface IEngineCooler
 // Values used to compute engine cooling (speed airflow, RPM).
 public struct EngineCoolingContext
 {
+    // The vehicle's systems
     public VehicleSystems built;
     // Ram air from the vehicle speed (EngineCooling.RamAir)
     public float speedAirflow;
+    // Engine RPM
     public float rpm;
 }
 ```
@@ -2460,11 +2681,14 @@ public struct EngineCoolingContext
 // The alternator part: charges the battery while the engine runs.
 public class EngineAlternator : MonoBehaviour
 {
+    // Voltage it charges the battery to
     public float targetVoltage = 14.5f;
+    // Most volts per second it charges
     public float maxChargeRate = 0.08f;
     [Range(0f, 1f)]
     public float minWorkingHealth = 0.1f;
 
+    // Charges the battery while the engine runs
     public void Update();
 }
 ```
@@ -2477,8 +2701,11 @@ public class EngineAlternator : MonoBehaviour
 // The battery part: voltage, drain and whether it can crank the engine.
 public class EngineBattery : MonoBehaviour, ISaveable, IInteractable, IVehicleStartCondition, INetworkPartState
 {
+    // Empty
     public float minVoltage = 9f;
+    // Least voltage that cranks
     public float startMinVoltage = 10.5f;
+    // Full
     public float maxVoltage = 15f;
     [Range(9f, 15f)]
     public float voltage = 14f;
@@ -2496,25 +2723,39 @@ public class EngineBattery : MonoBehaviour, ISaveable, IInteractable, IVehicleSt
 
     // Too little charge and the starter does not turn; a weak one turns it slowly (longer cranking)
     public bool AllowsCranking { get; }
+    // The battery never stops a started engine
     public bool AllowsStarting { get; }
+    // How hard starting is from the charge, 0 to 1
     public float StartDifficulty { get; }
+    // Weight of this in the start difficulty
     public float StartDifficultyWeight { get; }
     // Charge changes where the vehicle is simulated (in a car its voltage also travels with the vehicle
     // systems), or on the host for a loose battery
     public bool CanReportNetworkState { get; }
+    // Damage, 0 to 1
     public float Damage01 { get; }
+    // Enough charge to crank
     public bool CanCrank { get; }
 
+    // Co-op: writes the voltage
     public void CaptureNetworkState(List<float> values);
+    // Co-op: takes the voltage
     public void ApplyNetworkState(IReadOnlyList<float> values);
+    // Saves the charge (called by the game when saving)
     public void Save();
+    // Restores the charge (called by the game when loading)
     public void Load();
+    // Shows the charge while aimed
     public void Interact();
+    // Hides it
     public void NotInteract();
     // amount already covers the time step (the caller multiplies it)
     public void Charge(float amount);
+    // Takes volts
     public void Drain(float amount);
+    // Takes volts per second (call every frame)
     public void DrainByDt(float voltsPerSec);
+    // Like new and full
     public void ResetBattery();
 }
 ```
@@ -2552,7 +2793,9 @@ public interface IVehicleStartCondition
 // does not have never stops it, so a vehicle with nothing but this ignition still starts.
 public class VehicleIgnition : MonoBehaviour, IPlayerInteractable, IUsableWhileHolding
 {
+    // The vehicle
     public VehicleManager vehicleManager;
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
     [Header("Key")]
     [Tooltip("Off = no key (e.g. a moped): click and hold to crank.")]
@@ -2638,15 +2881,20 @@ public class VehicleIgnition : MonoBehaviour, IPlayerInteractable, IUsableWhileH
     // The model that moves between Off / On / Start
     public Transform SwitchModel { get; }
 
+    // The local player turns the key
     public void Interact();
+    // A player turns the key
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
     // Simulating machine: the key input of a player on another machine (passenger or anyone outside).
     // Edges are handled once, the held state lasts until the next packet; stop = that player looked away.
     public void ApplyRemoteInput(MSLPPlayer player, PlayerInputFrame input, bool stop);
     // cranking: the simulator's IsCranking
     public void ApplyNetworkState(bool keyInserted, bool cranking, float networkStarterTemperature, byte scratchCount);
+    // Saved pose of the key at a position
     public bool TryGetPose(VehicleIgnition.SwitchPose pose, out VehiclePose saved);
 
     public enum SwitchPose
@@ -2727,6 +2975,7 @@ public class EngineCamshaft : MonoBehaviour, IEnginePowerModifier
 // Fluids (EngineCooling / EngineLubrication), wear (EngineWear) and effects (EngineEffects) live in their own scripts.
 public class EngineCore : MonoBehaviour, IVehicleStartCondition
 {
+    // The vehicle
     public VehicleManager vehicleManager;
     [Tooltip("Only used while the vehicle has no engine block (EngineSpec): the block's own RPM values take over once installed.")]
     public float fallbackIdleRPM = 1000f;
@@ -2777,11 +3026,15 @@ public class EngineCore : MonoBehaviour, IVehicleStartCondition
 
     // The run rules (parts, oil, fuel mixture...): an engine that could not keep running does not catch either
     public bool AllowsCranking { get; }
+    // The engine can keep running
     public bool AllowsStarting { get; }
+    // Not used by the core
     public float StartDifficulty { get; }
+    // Not used by the core
     public float StartDifficultyWeight { get; }
     // 0 stock, 1 the wildest camshaft installed
     public float CamLope { get; private set; }
+    // Mounted camshaft, or null
     public EngineCamshaft Camshaft { get; private set; }
     // 0 to about 1.5 right now: how deep into a lope beat the idle is (sound, rocking). 0 off idle or with no lope.
     public float LopeDip { get; private set; }
@@ -2789,19 +3042,27 @@ public class EngineCore : MonoBehaviour, IVehicleStartCondition
     public float LopeSurge { get; private set; }
     // From the installed camshaft: RPM of a full dip and catch, and how much the idle sound follows (EngineEffects)
     public float LopeDipRPM { get; private set; }
+    // RPM where a big camshaft's lope smooths out
     public float LopeCatchRPM { get; private set; }
+    // How much the parts change the engine sound
     public float SoundInfluence { get; private set; }
     // 0 to 1: how much the engine is idling (the lope and the rocking only happen there)
     public float Idleness { get; private set; }
     // The idle this engine holds without the lope's dips and catches (0 = unknown, e.g. a network copy).
     // EngineEffects compares the real RPM with it, so the idle sound follows every stumble.
     public float SteadyIdleRPM { get; private set; }
+    // Idle RPM
     public float IdleRPM { get; }
+    // Highest RPM
     public float MaxRPM { get; }
 
+    // Power now (kW), 0 when off
     public float FinalPower();
+    // Power now in cv
     public float HorsePower();
+    // Cylinders that fire
     public int GetWorkingCylinders();
+    // The mounted parts keep it running
     public bool EngineCanStayRunning();
     // 'missing' (optional) receives a readable reason per failed rule
     public bool EngineCanStayRunning(List<string> missing);
@@ -2819,17 +3080,24 @@ public class EngineEffects : MonoBehaviour
 {
     // Rich mixture: unburnt fuel reaches the exhaust (smoke here, pops in VehicleExhaustPops)
     public const float RICH_MIXTURE_AFR = 12f;
+    // The vehicle
     public VehicleManager vehicleManager;
+    // Idle sound
     public AudioSource idleSource;
+    // Running sound
     public AudioSource runningSource;
+    // Extra engine detail loop
     public AudioSource engineDetailLoop;
+    // Last working exhaust part (sound comes from it)
     public MountablePart currentExhaust;
+    // Where exhaust smoke comes out
     public Transform exhaustParticles;
     [SerializeField]
     private ParticleSystem mixtureParticle;
     [Tooltip("Fan spin in degrees per second = RPM / this. Negative = reverse direction.")]
     public float fanSpeedDivisor = -1.3f;
 
+    // Moves the exhaust sound to the last working exhaust part
     public void SetExhaustSound();
 }
 ```
@@ -2842,25 +3110,10 @@ public class EngineEffects : MonoBehaviour
 // The flywheel part: engine inertia and losses.
 public class EngineFlywheel : MonoBehaviour
 {
+    // Engine inertia with this flywheel
     public float engineInertia = 0.25f;
+    // Power lost to friction, 0 to 1
     public float engineLossPercent = 0.35f;
-}
-```
-
-## EngineMath
-
-`Vehicles/Scripts/Engine/EngineMath.cs`
-
-```csharp
-// Small math helpers for the engine modules (fixed behavior tables instead of inspector curves)
-public static class EngineMath
-{
-    // Linear interpolation over a fixed table. Clamped outside the first / last point.
-    public static float Table(float x, float[] xs, float[] ys);
-    // 0..1 eased in (slow start, fast end)
-    public static float Square01(float t);
-    // 0..1 smooth start and end
-    public static float Smooth01(float t);
 }
 ```
 
@@ -3012,6 +3265,7 @@ public class EngineSpec : MonoBehaviour
     [Tooltip("Minimum working cylinders for the engine to keep running.")]
     [Min(0f)]
     public int minCylindersToRun = 3;
+    // Parts each cylinder needs to fire
     [Tooltip("Parts each cylinder needs. Working cylinders = the lowest amount any of these roles can feed (e.g. 4 pistons + 3 spark plugs = 3 cylinders). Empty = every cylinder always fires.")]
     public List<CylinderRole> perCylinderParts = new List<CylinderRole>();
     [Tooltip("Other parts this engine has / needs (e.g. 2 CylinderHead). Roles not listed here or per cylinder are ignored by the engine systems.")]
@@ -3027,13 +3281,17 @@ public class EngineSpec : MonoBehaviour
     public EngineLubricationType lubricationType;
     [Tooltip("Parts of the oil circuit. 'Stops flow' parts give the oil pressure, 'leaks' parts lose oil while missing.")]
     public List<FluidCircuitPart> oilCircuit = new List<FluidCircuitPart>();
+    // Normal temperature (°C)
     public const float DEFAULT_OPERATING_TEMPERATURE = 90f;
     // 1 cv (metric horsepower) in kW
     public const float KW_PER_CV = 0.7355f;
 
+    // Stock power (kW)
     public float StockPowerKW { get; }
 
+    // Cylinders that have their parts
     public int GetWorkingCylinders(VehicleParts parts);
+    // Every cylinder has its parts
     public bool AllCylindersWorking(VehicleParts parts);
     // True when this engine uses the role at all (listed per cylinder or as a requirement of any stage, even None)
     public bool Uses(PartRole role);
@@ -3044,14 +3302,23 @@ public class EngineSpec : MonoBehaviour
     // (where the power peaks), then the power falls to 88% at the max RPM. Under the idle it fades out.
     public AnimationCurve BuildPowerCurve(float maxRPM);
     public static AnimationCurve BuildPowerCurve(float powerKW, float peakPowerRPM, float peakTorqueNm, float peakTorqueRPM, float idleRPM, float maxRPM);
+    // Torque (Nm) from power (kW) and RPM
     public static float TorqueFromPower(float kW, float rpm);
+    // Power (kW) from torque (Nm) and RPM
     public static float PowerFromTorque(float nm, float rpm);
+    // State of the cooling circuit
     public FluidCircuitState GetCoolingCircuitState(VehicleParts parts, List<MountablePart> buffer = null);
+    // State of the oil circuit
     public FluidCircuitState GetOilCircuitState(VehicleParts parts, List<MountablePart> buffer = null);
+    // Coolant can flow
     public bool HasCoolingCirculation(VehicleParts parts);
+    // The cooling circuit leaks (a part missing)
     public bool IsCoolingCircuitOpen(VehicleParts parts, List<MountablePart> buffer = null);
+    // Share of the cooling circuit mounted, 0 to 1
     public float GetCoolingCircuitCompleteness(VehicleParts parts);
+    // Oil can flow
     public bool HasOilCirculation(VehicleParts parts);
+    // The oil circuit leaks (a part missing)
     public bool IsOilCircuitOpen(VehicleParts parts, List<MountablePart> buffer = null);
     // Worst state of the circuit. Loose screws are only checked when 'buffer' is given.
     public static FluidCircuitState GetCircuitState(List<FluidCircuitPart> circuit, VehicleParts parts, List<MountablePart> buffer = null);
@@ -3096,6 +3363,7 @@ public class EngineWear : MonoBehaviour, IVehicleStartCondition
 {
     // Head gasket condition where the leaks start
     public const float GASKET_LEAK_HEALTH = 0.9f;
+    // The vehicle
     public VehicleManager vehicleManager;
     [Tooltip("Oil film (0-1) above which the bearings do not wear. The film drops with low pressure, low level or worn oil.")]
     [Range(0f, 1f)]
@@ -3169,6 +3437,7 @@ public class EngineWear : MonoBehaviour, IVehicleStartCondition
     public float forgedResistance = 0.35f;
     [Tooltip("Axle locked while the engine is seized and a gear is engaged.")]
     public VehicleSystems.WheelAxle lockedAxle = VehicleSystems.WheelAxle.Rear;
+    // Where the engine-blow effect plays
     public Transform breakEnginePos;
     [Tooltip("Something snapped (valves hit the pistons, holed piston...).")]
     public AudioClip[] breakClips;
@@ -3195,13 +3464,19 @@ public class EngineWear : MonoBehaviour, IVehicleStartCondition
 
     // A worn engine cranks longer. A seized one never catches: the ignition checks EngineLocked for its own sound.
     public bool AllowsCranking { get; }
+    // The engine is not locked up
     public bool AllowsStarting { get; }
+    // How hard starting is from the engine's health
     public float StartDifficulty { get; }
+    // Weight of this in the start difficulty
     public float StartDifficultyWeight { get; }
     // 1 = perfect. Missing parts count as 0 only when the engine has them.
     public float PistonsHealth { get; }
+    // Crankshaft condition, 0 to 1
     public float CrankshaftHealth { get; }
+    // Head gasket condition, 0 to 1
     public float HeadGasketHealth { get; }
+    // Engine condition, 0 to 1 (pistons x crankshaft)
     public float EngineHealth { get; }
     // Pistons / crankshaft / block welded: the engine is locked until the parts are replaced
     public bool IsSeized { get; }
@@ -3233,10 +3508,15 @@ public class EngineWear : MonoBehaviour, IVehicleStartCondition
 // An exhaust part's sound: idle and running clips, bangs and crackles.
 public class ExhaustSoundSource : MonoBehaviour
 {
+    // Where the running sound plays
     public Transform runningSoundPosition;
+    // Idle sound of this exhaust
     public AudioClip idleClip;
+    // Running sound of this exhaust
     public AudioClip runningClip;
+    // Pitch change over RPM
     public float pitchRange;
+    // Pitch offset
     public float pitchOffset;
     [Header("Connection")]
     [Tooltip("Outlets this part connects to. Empty = the exhaust starts here (the cylinder head).")]
@@ -3259,8 +3539,10 @@ public class ExhaustSoundSource : MonoBehaviour
     [Range(0f, 1f)]
     public float crackleVolume = 0.6f;
 
+    // The first piece of the exhaust (on the engine)
     public bool IsExhaustStart { get; }
 
+    // This piece connects after that one
     public bool ConnectsTo(ExhaustSoundSource previous);
 }
 ```
@@ -3282,10 +3564,12 @@ public class EngineCarburetor : MonoBehaviour, ISaveable, IEngineFuelSystem, IPl
     // The same on every carburetor: AFR with the mixture screw fully rich (0) and fully lean (1), the middle
     // being the factory setting; how much richer it gets at full throttle (power valve) and at idle
     public const float RICHEST_AFR = 10.5f;
+    // Leanest air-fuel ratio
     public const float LEANEST_AFR = 17.5f;
     // AFR added per bar up to Max Boost (the screw corrects it), and per bar past it: so steep that more pressure
     // past the limit only loses power (and the lean mixture knocks the pistons, EngineWear)
     public const float BOOST_LEAN_PER_BAR = 1f;
+    // Leaning per bar of boost over its limit
     public const float OVER_BOOST_LEAN_PER_BAR = 10f;
     [Tooltip("Idle screw: 0 = slow idle, 1 = fast idle.")]
     [Range(0f, 1f)]
@@ -3316,28 +3600,45 @@ public class EngineCarburetor : MonoBehaviour, ISaveable, IEngineFuelSystem, IPl
     public float PowerMultiplier { get; }
     // An empty bowl does not start the engine
     public bool AllowsCranking { get; }
+    // Has fuel in the bowl
     public bool AllowsStarting { get; }
+    // Not used by the carburetor
     public float StartDifficulty { get; }
+    // Not used by the carburetor
     public float StartDifficultyWeight { get; }
     // The screws, as any player set them (the fuel in the bowl travels with the vehicle systems)
     public bool CanReportNetworkState { get; }
     // Mounted on a car whose fuel system it is: the screws can be turned
     public bool IsAdjustable { get; }
+    // Air-fuel ratio now
     public float Mixture { get; }
+    // Power factor from the mixture
     public float MixturePower { get; }
+    // Idle screw, 0 to 1
     public float IdleTuning01 { get; }
+    // Fuel the bowl holds
     public float MaxStoredFuel { get; }
+    // Fuel use factor
     public float FuelConsumption { get; }
     public float StoredFuel { get; set; }
 
+    // Co-op: writes the screws
     public void CaptureNetworkState(List<float> values);
+    // Co-op: takes the screws
     public void ApplyNetworkState(IReadOnlyList<float> values);
+    // Saves the screws and fuel (called by the game when saving)
     public void Save();
+    // Restores them (called by the game when loading)
     public void Load();
+    // Power factor of an air-fuel ratio
     public float GetPowerFromAFR(float afr);
+    // The local player turns the screws with a screwdriver
     public void Interact();
+    // A player turns the screws with a screwdriver
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
 }
 ```
@@ -3354,7 +3655,9 @@ public class EngineFuelFeed : MonoBehaviour
 {
     // Every engine burns this share of its listed amounts (1.5x more economical than the values were tuned for)
     public const float ConsumptionScale = 0.6666667f;
+    // Fuel delivered at idle (L/min)
     public float idleLitersPerMinute = 2.16f;
+    // Most fuel delivered (L/min)
     public float maxLitersPerMinute = 2.7f;
 }
 ```
@@ -3391,6 +3694,7 @@ public class EngineFuelInjection : MonoBehaviour, ISaveable, IEngineFuelSystem, 
     [Tooltip("Fixed idle setting (same scale as the carburetor idle screw).")]
     [Range(0f, 1f)]
     public float idleTuning = 0.5f;
+    // Fuel use factor
     public float fuelConsumption = 0.8f;
     [Range(0f, 0.1f)]
     public float railFuel;
@@ -3402,18 +3706,29 @@ public class EngineFuelInjection : MonoBehaviour, ISaveable, IEngineFuelSystem, 
 
     // An empty rail does not start the engine
     public bool AllowsCranking { get; }
+    // Has fuel in the rail
     public bool AllowsStarting { get; }
+    // Not used by the injection
     public float StartDifficulty { get; }
+    // Not used by the injection
     public float StartDifficultyWeight { get; }
+    // Air-fuel ratio now
     public float Mixture { get; }
+    // Power factor from the mixture
     public float MixturePower { get; }
+    // Idle tuning, 0 to 1
     public float IdleTuning01 { get; }
+    // Fuel the rail holds
     public float MaxStoredFuel { get; }
+    // Fuel use factor
     public float FuelConsumption { get; }
     public float StoredFuel { get; set; }
 
+    // Saves the rail's fuel (called by the game when saving)
     public void Save();
+    // Restores it (called by the game when loading)
     public void Load();
+    // Air-fuel ratio it aims for at a throttle and boost
     public float TargetAFR(float throttle, float boost);
 }
 ```
@@ -3464,7 +3779,9 @@ public interface IEngineFuelSystem
 // Rich (~12.8) = most power, stoichiometric (14.7) = clean and economical, lean = less power and knocking.
 public static class EngineCombustion
 {
+    // Ideal air-fuel ratio
     public const float STOICHIOMETRIC_AFR = 14.7f;
+    // Air-fuel ratio of the most power
     public const float BEST_POWER_AFR = 12.8f;
 
     // Combustion quality (0-1) by air / fuel ratio
@@ -3493,14 +3810,20 @@ public static class EngineCombustion
 // The vehicle's fuel. A FluidFiller on this object or a child fills it, and EngineFuelFeed burns it.
 public class VehicleFuelTank : FluidTank, IVehicleStartCondition
 {
+    // The vehicle
     public VehicleManager vehicleManager;
+    // Slot of the tank part (empty = built in)
     public MountSlot tankSlot;
+    // Filler cap
     public CapInteract fuelTankCap;
 
     // An empty tank does not start the engine. With a carburetor or an injection, that part decides by its own fuel.
     public bool AllowsCranking { get; }
+    // Has fuel
     public bool AllowsStarting { get; }
+    // Not used by the tank
     public float StartDifficulty { get; }
+    // Not used by the tank
     public float StartDifficultyWeight { get; }
     // Tank installed (vehicles without a tank part always have one)
     public bool HasTank { get; }
@@ -3508,13 +3831,18 @@ public class VehicleFuelTank : FluidTank, IVehicleStartCondition
     public float GaugeAmount { get; }
     // No tank mounted: nothing goes in
     public override float CapacityLiters { get; }
+    // The filler cap is off
     public override bool IsOpen { get; }
     // The cap on the vehicle, or the one on the mounted tank part
     public override CapInteract FillerCap { get; }
 
+    // Saves the fuel (called by the game when saving)
     public override void Save();
+    // Restores the fuel (called by the game when loading)
     public override void Load();
+    // Adds (or removes) fuel; nothing without a tank
     public override float AddLiters(float liters, float quality);
+    // Uses fuel (not with infinite fuel)
     public void RemoveLiters(float liters);
 }
 ```
@@ -3551,13 +3879,16 @@ public class EngineSupercharger : MonoBehaviour, IEngineInduction
     [Tooltip("How fast the pressure follows the target (seconds).")]
     [Range(0.01f, 1f)]
     public float response = 0.1f;
+    // Whine sound
     public AudioSource whineSource;
+    // Whine pitch from idle to max RPM
     public Vector2 whinePitch = new Vector2(0.8f, 1.8f);
     [Range(0f, 1f)]
     public float whineVolume = 0.4f;
     [ReadOnly]
     public float currentPressure;
 
+    // Boost now (bar)
     public float BoostPressure { get; }
 }
 ```
@@ -3589,7 +3920,9 @@ public class EngineTurbo : MonoBehaviour, IEngineInduction
     public float turboMaxPressure = 1.5f;
     [Tooltip("Pitch of the whine with the turbo barely turning, and at full speed.")]
     public Vector2 whinePitch;
+    // Whistle sound
     public AudioSource whineSource;
+    // Flutter sound
     public AudioSource flutterSource;
     [Tooltip("Blow-off sounds: the blow-off valve's setting picks the 1st (soft), 2nd (medium) or 3rd (hard).")]
     public AudioClip[] flutterClips;
@@ -3609,8 +3942,10 @@ public class EngineTurbo : MonoBehaviour, IEngineInduction
     [ReadOnly]
     public float exhaust;
 
+    // Boost now (bar)
     public float BoostPressure { get; }
 
+    // Mounted on a vehicle and working
     public bool Installed();
 }
 ```
@@ -3626,22 +3961,33 @@ public class EngineTurboBlowOff : MonoBehaviour, ISaveable, IPlayerInteractable,
     [HideIf("isScrew")]
     [Range(0f, 1f)]
     public float BlowOffPressure = 0.1f;
+    // This is the adjusting screw, not the valve
     public bool isScrew;
     [ShowIf("isScrew")]
     public EngineTurboBlowOff engineBlowOff;
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
+    // The part item
     public ItemBehaviour _myItem;
 
     // The setting itself lives on the part (not on its adjusting screw); any player may turn it
     public bool CanReportNetworkState { get; }
 
+    // Co-op: writes its pressure
     public void CaptureNetworkState(List<float> values);
+    // Co-op: takes its pressure
     public void ApplyNetworkState(IReadOnlyList<float> values);
+    // Saves its pressure (called by the game when saving)
     public void Save();
+    // Restores it (called by the game when loading)
     public void Load();
+    // The local player turns the screw
     public void Interact();
+    // A player turns the screw
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
 }
 ```
@@ -3657,6 +4003,7 @@ public class EngineTurboWastegate : MonoBehaviour, ISaveable, IPlayerInteractabl
     [HideIf("isScrew")]
     [Range(0f, 3f)]
     public float wastegatePressure = 0.5f;
+    // This is the adjusting screw, not the valve
     public bool isScrew;
     [ShowIf("isScrew")]
     public EngineTurboWastegate engineWastegate;
@@ -3668,21 +4015,31 @@ public class EngineTurboWastegate : MonoBehaviour, ISaveable, IPlayerInteractabl
     public float dumpVolume = 0.35f;
     [HideIf("isScrew")]
     public Vector2 dumpPitch = new Vector2(0.9f, 1.15f);
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
+    // The part item
     public ItemBehaviour _myItem;
 
     // The setting itself lives on the part (not on its adjusting screw); any player may turn it
     public bool CanReportNetworkState { get; }
 
+    // Co-op: writes its pressure
     public void CaptureNetworkState(List<float> values);
+    // Co-op: takes its pressure
     public void ApplyNetworkState(IReadOnlyList<float> values);
     // Called every frame by the installed turbo (on every machine: it runs from the synced throttle / RPM)
     public void FeedDump(float opening01, AudioSource template);
+    // Saves its pressure (called by the game when saving)
     public void Save();
+    // Restores it (called by the game when loading)
     public void Load();
+    // The local player turns the screw
     public void Interact();
+    // A player turns the screw
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
 }
 ```
@@ -3713,6 +4070,7 @@ public interface IEngineInduction
 // Engines without oil to manage (EngineSpec lubrication None, or no EngineSpec) always lubricate perfectly.
 public class EngineLubrication : MonoBehaviour, ISaveable, IFluidStore
 {
+    // The vehicle
     public VehicleManager vehicleManager;
     [Range(0f, 1f)]
     public float oilAmount;
@@ -3746,16 +4104,26 @@ public class EngineLubrication : MonoBehaviour, ISaveable, IFluidStore
     public float EffectiveOil { get; }
     // Oil influence on the engine power: full down to 40% of oil, 20% when empty
     public float OilPower { get; }
+    // Oil
     public FluidType Fluid { get; }
+    // Oil the engine holds (L)
     public float CapacityLiters { get; }
+    // Oil in the engine (L)
     public float Liters { get; }
+    // Oil quality, 0 to 1 (old oil is low)
     public float Quality { get; }
 
+    // Adds (or removes) oil of a quality
     public float AddLiters(float liters, float quality);
+    // Saves the oil (called by the game when saving)
     public void Save();
+    // Restores the oil (called by the game when loading)
     public void Load();
+    // How well the oil protects the engine, 0 to 1
     public float OilLubricationQuality();
+    // Removes oil (0 to 1 of the capacity)
     public void Drain(float amount);
+    // Spawns the oil smoke at a pivot
     public void SpawnExhaustParticle(Transform pivot);
 }
 ```
@@ -3773,6 +4141,7 @@ public class OilScrew : MonoBehaviour
     [SerializeField]
     private ParticleSystem oilParticle;
 
+    // Drains the engine oil
     public void EmptyOil();
 }
 ```
@@ -3800,17 +4169,27 @@ public static class ParticlePivot
 public class TrailerHitch : MonoBehaviour, IPlayerInteractable
 {
     public Transform bikeHitchTarget;
+    // The two hitch points that must meet
     public Transform trailerHitchTarget;
+    // Hitch of the towing vehicle
     public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModuleWrapper trailerHitchModule;
+    // The trailer
     public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerModuleWrapper trailerModule;
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
 
+    // The trailer's rigidbody
     public Rigidbody TrailerBody { get; }
+    // The trailer is attached
     public bool IsAttached { get; }
 
+    // The local player attaches or detaches it
     public void Interact();
+    // A player attaches or detaches it
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
     // The simulating machine
     public void Toggle();
@@ -3827,15 +4206,23 @@ public class TrailerHitch : MonoBehaviour, IPlayerInteractable
 // After VehicleNetwork, which moves the proxy car body each physics step before the doors follow it
 public class VehicleDoor : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding
 {
+    // The vehicle
     public VehicleManager vehicleManager;
+    // Name of the door in the save
     public string saveID;
+    // The hinge
     [Header("Physics Settings")]
     public HingeJoint doorJoint;
+    // Widest opening (degrees)
     public float angleLimit = 60f;
+    // Current angle
     [Header("State")]
     public float angle;
+    // Open
     public bool isOpen;
+    // Closed and latched
     public bool isLocked = true;
+    // The door is a part mounted in a slot
     public bool hasSlot;
     [ShowIf("hasSlot")]
     public MountSlot doorSlot;
@@ -3844,21 +4231,32 @@ public class VehicleDoor : MonoBehaviour, ISaveable, IPlayerInteractable, IUsabl
 
     public string NetworkID { get; }
 
+    // Co-op: a door by vehicle and door id
     public static VehicleDoor FindByNetworkIdentity(string vehicleInstanceID, string doorID);
     // Per vehicle instance: two cars of the same model must not share door state
     public string GetSaveID();
+    // Saves its state (called by the game when saving)
     public void Save();
+    // Restores its state (called by the game when loading)
     public void Load();
+    // The local player opens or closes it
     public void Interact();
+    // A player opens or closes it
     public void Interact(MSLPPlayer player);
     // Open / unlock with the primary button, close with the secondary one.
     // Runs on the machine that simulates the vehicle, also for inputs forwarded from other players.
     public void ApplyInteractionInput(PlayerInputFrame input);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
+    // Co-op: a push from another player
     public void ApplyNetworkPush(Vector3 point, Vector3 velocity);
+    // Co-op: that player can use this door now
     public bool CanReceiveNetworkInteraction(MSLPPlayer player);
+    // Co-op: the door's pose
     public void GetNetworkPose(out Vector3 localPosition, out Quaternion localRotation);
+    // Co-op: takes the door's pose and state
     public void ApplyNetworkState(Vector3 localPosition, Quaternion localRotation, bool networkIsOpen, bool networkIsLocked);
 }
 ```
@@ -3890,44 +4288,73 @@ public class VehicleHeadMotion : MonoBehaviour
 // Online the host decides who sits where (VehicleNetwork), so two players never take the same seat.
 public class VehicleSeat : MonoBehaviour, IPlayerInteractable, ISeatPose
 {
+    // The vehicle
     public VehicleManager vehicleManager;
+    // The driver's seat
     public bool isDriverSeat = true;
+    // Where the player sits
     public Transform seatAnchor;
+    // Where the player gets out
     public Transform exitPos;
+    // Eye height when seated (m)
     public float eyeHeight = 0.8f;
     [Tooltip("Degrees the driver's view rests looking down (where the auto look brings it back, and where it starts).")]
     public float viewPitch;
+    // Door that must be open to get in
     public VehicleDoor door;
+    // How open the door must be (degrees)
     public float doorAngleToEntry = 30f;
+    // The seat part's slot: no seat mounted, no sitting
     public MountSlot seatSlot;
+    // Aimed at to get in
     public GameObject entryTrigger;
+    // Aimed at to get out
     public GameObject exitTrigger;
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
+    // Pose of the body when seated
     public AnimationClip poseClip;
+    // Body position on the seat
     public Vector3 bodyOffset;
+    // Body rotation on the seat
     public Vector3 bodyRotation;
 
+    // Pose of the body when seated
     public AnimationClip PoseClip { get; }
+    // Body position on the seat
     public Vector3 BodyLocalPosition { get; }
+    // Body rotation on the seat
     public Vector3 BodyLocalEuler { get; }
+    // Who sits here, or null
     public MSLPPlayer Occupant { get; }
+    // The local player is getting out
     public bool LocalExitPending { get; }
+    // Where the player sits
     public Transform SeatAnchor { get; }
     // The object's path in the vehicle: seats must not share one
     public string NetworkID { get; }
 
+    // The local player holds interact to sit
     public void Interact();
+    // A player holds interact to sit
     public void Interact(MSLPPlayer player);
+    // The local player stopped aiming at it
     public void NotInteract();
+    // A player stopped aiming at it
     public void NotInteract(MSLPPlayer player);
+    // That player can sit here now
     public bool CanSeat(MSLPPlayer player);
+    // That player is close enough
     public bool IsInReach(MSLPPlayer player);
+    // The player gets out at the exit point
     public void RequestExit(MSLPPlayer player);
     // Thrown out by a crash: the body leaves from where it sits, not through the door
     public void Eject(MSLPPlayer player);
     // Puts the player in this seat on this machine. Ownership (who may sit) is decided before calling it.
     public void Sit(MSLPPlayer player);
+    // The player gets up at the exit point
     public void GetUp(MSLPPlayer player);
+    // A seat of a vehicle by its network id
     public static VehicleSeat Find(VehicleManager vehicle, string seatNetworkID);
     // The seat this player drives from in this vehicle, if any
     public static VehicleSeat FindOccupied(VehicleManager vehicle, MSLPPlayer player);
@@ -3943,9 +4370,12 @@ public class VehicleSeat : MonoBehaviour, IPlayerInteractable, ISeatPose
 [Serializable]
 public class RigTarget
 {
+    // An object of the same prefab
     public Transform transform;
+    // Or a RigPoint by name (on another part)
     public string point;
 
+    // A target is set
     public bool IsSet { get; }
 }
 
@@ -3953,16 +4383,27 @@ public class RigTarget
 // While a target is missing (its part is not installed) the model goes back to where it was.
 public class RigLink : MonoBehaviour
 {
+    // The model that is moved
     public Transform moved;
+    // How it follows
     public RigLink.Mode mode;
+    // What it points at or follows
     public RigTarget target = new RigTarget();
+    // What it is attached to
     public RigTarget anchor = new RigTarget();
+    // Position offset
     public Vector3 positionOffset;
+    // Rotation offset
     public Vector3 rotationOffset;
+    // Also copies the rotation
     public bool copyRotation;
+    // Only turns around X
     public bool onlyX;
+    // Stretches to reach the target (springs)
     public bool stretch;
+    // Scale over the stretch
     public AnimationCurve stretchCurve = new AnimationCurve(new Keyframe(-1f, 1f, 0f, 0f), new Keyframe(1f, 1f, 0f, 0f));
+    // Axis that stretches
     public RigLink.Axis stretchAxis = RigLink.Axis.Y;
 
     public enum Mode
@@ -3992,9 +4433,12 @@ public class RigLink : MonoBehaviour
 // the point without a side. Anything else needs a name that exists once on the vehicle.
 public class RigPoint : MonoBehaviour
 {
+    // Name RigLinks use to find it
     public string pointName;
+    // The point (this object when empty)
     public Transform source;
 
+    // The point
     public Transform Point { get; }
 }
 ```
@@ -4007,8 +4451,11 @@ public class RigPoint : MonoBehaviour
 // Visual rig of a motorcycle.
 public class MotorcycleRig : MonoBehaviour
 {
+    // The motorcycle model
     public SkinnedMeshRenderer motorcycleRenderer;
+    // Rear axle bone
     public Transform rearAxle;
+    // Rotation applied to it
     public float euler;
 }
 ```
@@ -4032,6 +4479,7 @@ public class EngineSteeringRack : MonoBehaviour
     [Min(0f)]
     public float damagePerKilometer = 0.001f;
 
+    // Sends the steering angle to the physics
     public void ApplyAngle();
 }
 ```
@@ -4045,6 +4493,7 @@ public class EngineSteeringRack : MonoBehaviour
 public class SteeringRackScrewsReference : MonoBehaviour
 {
     public PartBolt rightScrew;
+    // The rack's right and left bolts
     public PartBolt leftScrew;
 }
 ```
@@ -4059,6 +4508,7 @@ public class SteeringRackScrewsReference : MonoBehaviour
 // No VehicleSpec = the vehicle always steers.
 public class VehicleSteering : MonoBehaviour
 {
+    // The vehicle
     public VehicleManager vehicleManager;
     [Tooltip("Position of the front left / front right wheel on the axles of the VehicleSetup, in order, left then right.")]
     [Min(0f)]
@@ -4084,6 +4534,7 @@ public class ShockAbsorberPartReference : MonoBehaviour
 {
     public Renderer downRendererToPaint;  // Sincronizar down com o up qnd pintar
 
+    // Puts the shock model straight again
     public void ResetRotation();
 }
 ```
@@ -4096,8 +4547,11 @@ public class ShockAbsorberPartReference : MonoBehaviour
 // Spring and damper values of a shock absorber part.
 public class ShockAbsorberValues : MonoBehaviour
 {
+    // Spring force of this shock
     public float springMaxForce;
+    // Damping when compressing
     public float damperBumpRate;
+    // Damping when extending
     public float damperReboundRate;
 }
 ```
@@ -4110,6 +4564,7 @@ public class ShockAbsorberValues : MonoBehaviour
 // Spring part: how far its wheel travels. Its model follows the suspension with RigLinks.
 public class SpringValues : MonoBehaviour
 {
+    // Spring travel (m)
     public float springMaxLength;
 }
 ```
@@ -4122,6 +4577,7 @@ public class SpringValues : MonoBehaviour
 // How a kind of tire grips on each terrain, on top of what the terrain itself gives. Many tires can share one.
 public class TireCompound : ScriptableObject
 {
+    // Grip on each kind of ground
     public List<TireCompound.SurfaceGrip> grips = new List<TireCompound.SurfaceGrip>();
 
     // 1 = 100% of the wheel's own grip
@@ -4130,7 +4586,9 @@ public class TireCompound : ScriptableObject
     [Serializable]
     public struct SurfaceGrip
     {
+        // A kind of ground
         public SurfaceKind surface;
+        // Grip on it (1 = normal)
         public float grip;
     }
 }
@@ -4145,6 +4603,7 @@ public class TireCompound : ScriptableObject
 // oldest, so it never grows. Drawn with Graphics.RenderMesh: the GPU Resident Drawer does not expect a mesh that changes.
 public class TireTracks : MonoBehaviour
 {
+    // Draws a piece of tire track on the ground
     public static void AddQuad(Vector3 fromLeft, Vector3 fromRight, Vector3 toLeft, Vector3 toRight, float fromAlong, float toAlong, float strength);
 }
 ```
@@ -4162,6 +4621,7 @@ public class TireTracks : MonoBehaviour
 // (VehicleTireGrip), and it can be taken off but not mounted again (MountSlot). Scrap at the junkyard.
 public class VehicleTire : MonoBehaviour, ISaveable
 {
+    // Rubber of the tire (grip on each surface)
     public TireCompound compound;
     [Tooltip("Outer radius, the one that touches the ground. 0 = keeps the wheel's own size.")]
     [Min(0f)]
@@ -4170,13 +4630,17 @@ public class VehicleTire : MonoBehaviour, ISaveable
     [Min(0f)]
     public float width;
 
+    // Its saved state was read
     public bool IsLoaded { get; private set; }
     // 0 empty, 1 at the right pressure
     public float Pressure { get; }
     // 0 clean, 1 at its dirtiest
     public float Dirt { get; }
+    // Co-op: id of the tire item
     public int NetworkUID { get; }
+    // Like new
     public bool IsNew { get; }
+    // Burst
     public bool IsBurst { get; }
     // 0 new, 1 worn through (it bursts)
     public float Wear { get; }
@@ -4189,14 +4653,18 @@ public class VehicleTire : MonoBehaviour, ISaveable
     public float RadiusRatio { get; }
     // 0 full of air, 1 empty or burst: how much this tire shakes the car (VehicleTireGrip)
     public float Softness { get; }
+    // Grip left, 0 to 1 (pressure, wear, burst)
     public float GripRatio { get; }
     // Newton meters on top of the wheel's normal rolling resistance
     public float ExtraRollingTorque { get; }
     // Share of its price it sells for (JunkyardSellTrigger): new 100%, bald about 30%, a hole takes 40% off, burst 5%
     public float SellShare { get; }
+    // Co-op: its state
     public MSLPTireMessage NetworkState { get; }
 
+    // Saves pressure, wear and dirt (called by the game when saving)
     public void Save();
+    // Restores them (called by the game when loading)
     public void Load();
     // playSound: it burst just now on another machine (a joining client only takes the state)
     public void ApplyNetworkState(MSLPTireMessage state, bool playSound = true);
@@ -4212,11 +4680,15 @@ public class VehicleTire : MonoBehaviour, ISaveable
     public void Leak(float deltaTime);
     // Host: meters driven burst. True once it has come apart (the caller removes it).
     public bool AddBurstMeters(float meters);
+    // Plays the burst sound
     public void PlayBurstSound();
     // VehicleTireGrip, while the tire is on a wheel. Down is the direction of the ground, in the world.
     public void UpdateContact(Vector3 down, float flatTarget, float deltaTime);
+    // Forgets the flat spot on the ground
     public void ClearContact();
+    // Adds dirt
     public void AddDirt(float amount);
+    // Washes dirt off
     public void WashDirt(float amount);
 
     public enum DebugLook
@@ -4246,7 +4718,9 @@ public class WheelFollower : MonoBehaviour
     [Tooltip("Position on the axles of the VehicleSetup, in order, left then right (0 FL, 1 FR, 2 RL, 3 RR). -1 = the closest wheel.")]
     [Min(-1f)]
     public int wheelIndex = -1;
+    // How it follows the wheel's position
     public WheelFollower.PositionMode positionMode;
+    // How it follows the wheel's rotation
     public WheelFollower.RotationMode rotationMode = WheelFollower.RotationMode.SteerAndSpin;
     [Tooltip("Position offset, e.g. the knuckle pivot 0.1 m inside the wheel.")]
     public Vector3 positionOffset;

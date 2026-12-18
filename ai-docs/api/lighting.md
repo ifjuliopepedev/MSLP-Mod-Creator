@@ -26,6 +26,7 @@ public class FakeLightSource : MonoBehaviour
     [SerializeField]
     private float cutoff;
 
+    // Lit now
     public bool On { get; }
 
     // Spot and point lights go through the shader; any other type stays a Unity light
@@ -62,16 +63,22 @@ public class FakeLightVolume : MonoBehaviour
 // (LightQuality), its real light fades in and the fake one fades out by the same amount.
 public class LightController : MonoBehaviour
 {
+    // The real light, used up close
     public Light normalLight;
+    // The cheap glow used from far
     public GameObject fakeLight;
 
     // Off by day or switched off: nothing to shine on the water
     public bool FakeLightOn { get; }
+    // Where the bulb is
     public Vector3 BulbPosition { get; }
+    // Range of the light (m)
     public float Range { get; }
+    // Color of the far glint
     public Vector4 GlintColor { get; }
     // How much of this lamp the real light carries right now
     public float RealWeight { get; }
+    // The real light is on and casts shadows
     public bool CastsShadows { get; }
 
     // Every half second: decides if this light is near enough to be faded every frame
@@ -89,19 +96,27 @@ public class LightController : MonoBehaviour
 // Turns lights and their emissive materials on and off, by the clock or by code.
 public class ObjectsLightController : MonoBehaviour
 {
+    // Light objects switched on and off
     public GameObject[] lights;
+    // Renderer whose material slot shows on / off
     public Renderer _renderer;
-    [Tooltip("Renderers adicionais que devem trocar o mesmo slot de material que o Renderer principal.")]
+    [Tooltip("Other renderers that swap the same material slot as the main Renderer.")]
     public Renderer[] additionalRenderers;
     public Material onMat;
+    // Materials for on and off
     public Material offMat;
+    // Material slot that is swapped
     public int rendererMatIndex;
+    // Not switched by the time of day
     public bool ignoreTimeLightController;
 
     // SkyController, every game minute: only a change does anything
     public void ApplyClock(float hour24);
+    // On or off, after a delay in seconds
     public void SetLightState(bool state, float delay = 0f);
+    // Turns it on now
     public void EnableLight();
+    // Turns it off now
     public void DisableLight();
 
     private enum Fault

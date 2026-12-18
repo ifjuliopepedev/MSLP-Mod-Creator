@@ -8,7 +8,9 @@ public static class StandardStores
     #region Classes
     public sealed class Kind
     {
+        // Kind of store
         public readonly string name;
+        // What it sells
         public readonly ItemCategory[] categories;
 
         public Kind(string name, params ItemCategory[] categories)
@@ -20,6 +22,7 @@ public static class StandardStores
     #endregion
 
     #region Kinds
+    // The usual kinds of store and their categories
     public static readonly IReadOnlyList<Kind> All = new[]
     {
         new Kind("Auto Parts", ItemCategory.Engine, ItemCategory.Valves, ItemCategory.Intake, ItemCategory.Exhaust,

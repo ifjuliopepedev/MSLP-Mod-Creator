@@ -31,8 +31,11 @@ public static class GameApiVersion
 [Serializable]
 public class Mod
 {
+    // The mod's manifest (modinfo.json)
     public ModInfo ModInfo;
+    // The mod's main bundle (null for a code-only mod)
     public AssetBundle modBundle;
+    // The mod's banner shown in the Mods menu
     public Sprite icon;
     // Folder the mod was loaded from (extracted temp folder for .mslp packages)
     [NonSerialized]
@@ -40,10 +43,13 @@ public class Mod
     // The .mslp file this mod came from. Empty for loose folders and Workshop items without a package.
     [NonSerialized]
     public string packagePath;
+    // Steam Workshop id, 0 for a local mod
     [NonSerialized]
     public ulong workshopItemId;
+    // The mod's DLL once loaded (null without scripts)
     [NonSerialized]
     public global::System.Reflection.Assembly assembly;
+    // One instance of every ModBehaviour in the mod's DLL
     [NonSerialized]
     public List<ModBehaviour> behaviours = new List<ModBehaviour>();
     // Kept for code that still reads them: same order as 'behaviours'
@@ -55,13 +61,17 @@ public class Mod
     public List<global::System.Reflection.MethodInfo> OnLateUpdateMethod = new List<global::System.Reflection.MethodInfo>();
     [NonSerialized]
     public List<global::System.Reflection.MethodInfo> OnFixedUpdateMethod = new List<global::System.Reflection.MethodInfo>();
+    // Same objects as behaviours (older name)
     [NonSerialized]
     public List<object> classInstances = new List<object>();
     // Objects instantiated for this mod (prefabs with instantiateOnStart, ModBehaviour.Instantiate). Destroyed on unload.
     [NonSerialized]
     public List<GameObject> spawnedObjects = new List<GameObject>();
+    // Enabled by the player in the Mods menu
     public bool canLoad;
+    // Its DLL and bundles are loaded
     public bool modLoaded;
+    // OnStart has run on its behaviours
     public bool isStarted;
     // Why the game refused this mod (bad package, blocked code...). Listed in the Mods menu, never loaded
     [NonSerialized]
@@ -72,11 +82,16 @@ public class Mod
 
     // Identity: "author.name" (see ModInfo.ID)
     public string ID { get; }
+    // Refused by the game: see blockReason
     public bool IsBlocked { get; }
 
+    // An asset of the mod's bundle by name, or null
     public T GetAsset<T>(string assetName) where T : global::UnityEngine.Object;
+    // A type of the mod's DLL by full name, or null
     public global::System.Type GetModType(string fullTypeName);
+    // The ModBehaviour instance of this mod with that class name, or null
     public object GetCustomModInstance(string typeName);
+    // Forgets the behaviour instances (used when the mod unloads)
     public void ClearBehaviours();
     public override string ToString();
 }
@@ -92,21 +107,34 @@ public abstract class ModBehaviour
 {
     protected ModBehaviour();
 
+    // This mod's manifest (name, author, version)
     public ModInfo ModInfo { get; private set; }
+    // This mod's bundle (null for a code-only mod)
     public AssetBundle Bundle { get; private set; }
 
+    // Once, after the mod has loaded in a game
     public virtual void OnStart();
+    // Every frame, like Update
     public virtual void OnUpdate();
+    // Every frame after OnUpdate, like LateUpdate
     public virtual void OnLateUpdate();
+    // Every physics step, like FixedUpdate
     public virtual void OnFixedUpdate();
     // Coroutines run on ModLoader, but each behaviour only stops its own
     protected Coroutine StartCoroutine(IEnumerator routine);
+    // Stops one coroutine started by this behaviour
     protected void StopCoroutine(Coroutine coroutine);
+    // Stops every coroutine of this behaviour (other mods keep theirs)
     protected void StopAllCoroutines();
+    // Runs the action once, after delay seconds
     protected void Invoke(Action action, float delay);
+    // Runs the action after delay seconds, then every interval seconds. Stop it with StopCoroutine
     protected Coroutine InvokeRepeating(Action action, float delay, float interval);
+    // An asset of this mod's bundle by name, or null (logs an error without a bundle)
     protected T LoadAsset<T>(string assetName) where T : global::UnityEngine.Object;
+    // Like LoadAsset, returning false when the asset is not there
     protected bool TryGetAsset<T>(string assetName, out T asset) where T : global::UnityEngine.Object;
+    // Spawns a prefab of the bundle by name. It gets the game's shaders and is destroyed if the mod unloads
     protected GameObject Instantiate(string prefabName, Vector3 position = default, Quaternion rotation = default);
     // Older Mod Creator versions exposed this overload: mods built with them still call it
     protected GameObject Instantiate(GameObject prefab, Vector3 position = default, Quaternion rotation = default);
@@ -125,17 +153,25 @@ public abstract class ModBehaviour
 [Serializable]
 public class ModInfo
 {
+    // Mod name, as typed in the Mod Creator
     public string name;
+    // Author name: with the name it makes the mod ID
     public string author;
+    // Text shown in the Mods menu
     public string description;
+    // Free text set by the author ("1.0")
     public string version;
+    // Package size, written by the exporter
     public long sizeInBytes;
     // Written by the Mod Creator (GameApiVersion.Current at export time). Compared with ModLoader.currentAPIVersion.
     public int gameApiVersion;
     // Unused: no exporter ever wrote this key. Kept so old JSON files still parse the same way.
     public string mySleeperVersion;
+    // The package has a bundle (content)
     public bool exportBundle;
+    // The package has a DLL (scripts)
     public bool exportCustomScripts;
+    // The player's switch in the Mods menu
     [NonSerialized]
     public bool enabledByUser = true;
 
@@ -143,8 +179,11 @@ public class ModInfo
     // Same rule as the Mod Creator's EffectiveModID.
     public string ID { get; }
 
+    // The mod ID for an author and a name: lower case, other characters become "_"
     public static string BuildID(string author, string name);
+    // Name and author are set
     public bool IsValid();
+    // Reads a modinfo.json; null when missing or invalid
     public static ModInfo LoadFromJson(string jsonPath);
 }
 ```
@@ -157,6 +196,7 @@ public class ModInfo
 // Finds, checks and loads the mods, with events when a mod loads, is blocked or fails.
 public class ModLoader : MonoBehaviour
 {
+    // Menu: only lists the mods. InGame: loads their code and content
     [Header("Context")]
     public ModLoader.ModLoaderContext context = ModLoader.ModLoaderContext.InGame;
     [Tooltip("Overwritten on Awake with GameApiVersion.Current. Mods exported with another value show the red checkmark.")]
@@ -170,36 +210,53 @@ public class ModLoader : MonoBehaviour
     public Sprite defaultIcon;
     [ShowIf("IsMenuContext")]
     public global::UnityEngine.UI.Toggle useModsToggle;
+    // Every mod found, enabled or not (blocked for mods: use GetMod / GetModByID)
     public List<Mod> loadedMods = new List<Mod>();
+    // The "use mods" switch of the menu (blocked for mods)
     public bool loadMods;
 
+    // A mod finished loading
     public static event Action<Mod> OnModLoaded;
+    // Every enabled mod has loaded; gives the list
     public static event Action<IReadOnlyList<Mod>> OnAllModsLoaded;
+    // A mod was refused: mod name, reason
     public static event Action<string, string> OnModBlocked;
+    // A mod failed to load: its folder, the exception
     public static event Action<string, Exception> OnModLoadError;
 
+    // True once every enabled mod has loaded (or failed)
     public bool ModsLoaded { get; private set; }
     public static ModLoader Instance { get; private set; }
 
+    // Finds and loads every enabled mod (the game calls it; blocked for mods)
     public global::System.Threading.Tasks.Task LoadModsAsync(List<string> workshopPaths = null);
     // Every object instantiated for a mod goes through here: shaders remapped and tracked for unload
     public static void RegisterSpawnedObject(Mod mod, GameObject obj);
     // Called from the menu after an uninstall or a toggle
     public void ReloadMods();
+    // Unloads the mods the player switched off (blocked for mods)
     public void VerifyAndUnloadDisabledMods();
+    // Stops a mod and unloads its bundles and objects (blocked for mods)
     public void UnloadMod(Mod mod);
     // Deletes what the user installed: the .mslp package, or the loose mod folder. Workshop items are unsubscribed instead.
     public bool DeleteLocalModFiles(Mod mod);
+    // A loaded mod by its name (case ignored), or null
     public Mod GetMod(string modName);
+    // A loaded mod by its ID "author.name", or null
     public Mod GetModByID(string modID);
+    // The mod a DLL belongs to, or null
     public Mod GetModByAssembly(global::System.Reflection.Assembly assembly);
     // The enabled, loaded mod whose regular bundle contains this asset (e.g. a VehicleDefinition)
     public Mod GetModOwningAsset(global::UnityEngine.Object asset);
+    // The main bundle of a mod, by name
     public AssetBundle GetBundle(string modName);
+    // The DLL of a mod, by name
     public global::System.Reflection.Assembly GetAssembly(string modName);
+    // A type from any loaded mod DLL, by full name, or null
     public global::System.Type GetRegisteredType(string fullTypeName);
     // Every asset of type T in the enabled mods' regular bundles
     public List<T> GetAllModAssets<T>() where T : global::UnityEngine.Object;
+    // The mod has map scenes
     public bool HasScenes(string modName);
     // Full scene paths inside the mod's scene bundles, e.g. "Assets/MSLP Mod Creator/Assets/Maps/Track.unity"
     public IReadOnlyList<string> GetScenePaths(string modName);
@@ -209,12 +266,15 @@ public class ModLoader : MonoBehaviour
     // All valid MapDefinition assets from enabled, loaded mods. Works in both contexts: it only needs the bundles.
     // Each returned map has sourceModName set and mapScenePath resolved to the real scene path.
     public IReadOnlyList<MapDefinition> GetModMaps();
+    // Saves the "use mods" switch of the menu (blocked for mods)
     public void SetLoadAllMods();
     // Single source of truth for the per-mod toggle (menu and in-game read the same key)
     public bool IsModEnabled(Mod mod);
+    // Turns one mod on or off for the next load (blocked for mods)
     public void SetModEnabled(Mod mod, bool enabled);
     // Kept for existing callers
     public void SetModEnabled(string modName, bool enabled);
+    // Opens Documents/My Sleeper/Mods (blocked for mods)
     public void OpenModsFolder();
 
     public enum ModLoaderContext
@@ -258,6 +318,7 @@ public class ModMonoBehaviour : MonoBehaviour
 // Put it on a prefab of your mod: with Instantiate On Start, the game spawns it when the mod loads.
 public class ModPrefabInfo : MonoBehaviour
 {
+    // On: the game spawns this prefab when the mod loads, at the prefab's position and rotation
     public bool instantiateOnStart;
 
     // Kept for compatibility with existing mods. ModLoader now remaps the materials of every mod

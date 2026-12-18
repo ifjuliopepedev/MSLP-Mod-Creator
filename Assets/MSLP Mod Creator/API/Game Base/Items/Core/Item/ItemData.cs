@@ -99,7 +99,9 @@ public class ItemData : ScriptableObject
     public bool disassembleWithLMB;
     public bool forceGetWhenDisassemble;
     public bool canDisassembleWhileDriving;
-    public bool canDisassembleIfIsFused;
+    [Tooltip("On: a seized (fused) part can still be removed, and a broken or seized one can still be mounted. Off: a seized part is stuck in its slot and a damaged one can't go in.")]
+    [global::UnityEngine.Serialization.FormerlySerializedAs("canDisassembleIfIsFused")]
+    public bool canDisassembleIfSeized;
     [Tooltip("On: the stores sell it. Every store that sells its category shows it, on any map (or only the maps below).")]
     public bool soldInStores;
     [Tooltip("Its category (the store tab it shows in), price and picture.")]

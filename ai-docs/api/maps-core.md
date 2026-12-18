@@ -32,8 +32,10 @@ public class GarageSlot : MonoBehaviour
     public Vector2 cellSize = new Vector2(1f, 1f);
 
     public static GarageSlot Offline { get; }
+    // The garage's area
     public BoxCollider Area { get; }
 
+    // Spawns a new game's starter items in the garage
     public void SpawnStarterItems(IReadOnlyList<ItemData> items);
     // World positions of the cells, row by row from the back left corner of the box
     public List<Vector3> Cells();
@@ -81,21 +83,33 @@ public class MapContent : MonoBehaviour
 // them. Cars, items and voices belong in the MapContent of the map scene.
 public class MapDefinition : ScriptableObject
 {
+    // Name shown in the menus
     public string mapName = "My Map";
+    // Unique id: "author_map". Saves are tied to it, never change it once published
     public string mapID = "yourName_mapName";
+    // Path of the map's scene
     [Header("Scene")]
     public string mapScenePath;
+    // Name of the map's scene
     public string mapSceneName;
+    // Light and post effects over the day
     public DayNightVolumeData dayNightVolumeData;
+    // Clock of the map
     [Header("Rules")]
     public MapTimeRules timeRules = new MapTimeRules();
+    // Weather of the map
     public MapWeatherRules weatherRules = new MapWeatherRules();
+    // Sky of the map
     public MapSkyRules skyRules = new MapSkyRules();
+    // Money of the map
     public MapEconomyRules economyRules = new MapEconomyRules();
+    // What the player has on this map (phone, needs...)
     public MapPlayerRules playerRules = new MapPlayerRules();
     [Tooltip("Adds the game's generic items and parts to this map: wheels, tires, engine parts, tools, food, drinks... They are only sold by the Stores of the map scene, so a map without a Store never shows them (unless a script or mod spawns them). Off = only this map's own items (Map Content) and its vehicles' parts.")]
     public bool spawnGenericItems = true;
+    // How the map looks in the menus
     public MapDefinition.MapSelector mapSelector = new MapDefinition.MapSelector();
+    // Scene loaded for this map (set by the game)
     [HideInInspector]
     public string sceneNameToLoad;
     // Runtime only (never serialized): name of the mod that shipped this map.
@@ -105,16 +119,19 @@ public class MapDefinition : ScriptableObject
     // The game's languages, in LocalizationManager's order
     public const int LanguageCount = 27;
 
+    // The map comes from a mod
     public bool IsModMap { get; }
 
     [Serializable]
     public class MapSelector
     {
+        // Banner of the map in the menus
         [Header("Visuals")]
         [Tooltip("1280 × 720 (16:9). Shown cropped to fill: the New Game card (about the middle half of it), the save cards of Load Game (a wide strip) and the hub's Continue tile (a square). Keep what matters in the middle.")]
         public Sprite selectorBanner;
         [Tooltip("1920 × 1080 (16:9). Fills the loading screen, cropped to fill; the panels cover its bottom ~300 px. Empty: the selector banner is used.")]
         public Sprite loadingScreenBG;
+        // Description by language (27, LocalizationManager's order)
         [TextArea(2, 5)]
         public string[] description = new string[27];
         [Tooltip("Short facts shown as chips on the New Game card (\"Countryside\", \"Tropical\", \"Dirt roads\"...). As many as you want; empty ones are skipped.")]
@@ -130,6 +147,7 @@ public class MapDefinition : ScriptableObject
 
         public IEnumerable<MapDefinition.MapSelector.MapInfoItem> InfoChips { get; }
 
+        // Editor: moves the old three chips into info
         public void MoveOldInfo();
 
         [Serializable]
@@ -162,6 +180,7 @@ public enum MapTimeMode
 [Serializable]
 public class MapTimeRules
 {
+    // The clock runs or stays at a fixed hour
     public MapTimeMode mode;
     [Tooltip("Game minutes that pass each real second.")]
     [Min(0.01f)]
@@ -180,6 +199,7 @@ public class MapTimeRules
     [Range(0f, 59f)]
     public int fixedMinute;
 
+    // Game minutes per real second
     public float Speed { get; }
 }
 
@@ -204,6 +224,7 @@ public enum MapWeatherPreset
 [Serializable]
 public class WeatherProfile
 {
+    // It can rain
     public bool rains = true;
     [Tooltip("Clouds between rains (0 = clean sky, 1 = covered sky).")]
     public Vector2 dryCloudCover = new Vector2(0.1f, 0.45f);
@@ -224,6 +245,7 @@ public class WeatherProfile
     [Range(0f, 1f)]
     public float wind;
 
+    // The weather of a preset
     public static WeatherProfile For(MapWeatherPreset preset);
 }
 
@@ -231,10 +253,12 @@ public class WeatherProfile
 [Serializable]
 public class MapWeatherRules
 {
+    // Weather preset (Custom = customWeather)
     public MapWeatherPreset preset;
     [Tooltip("Only used by the Custom preset.")]
     public WeatherProfile customWeather = new WeatherProfile();
 
+    // The weather in use
     public WeatherProfile Profile { get; }
 }
 
@@ -267,9 +291,11 @@ public enum MapCurrency
 [Serializable]
 public class MapEconomyRules
 {
+    // Money of the map
     public MapCurrency currency;
     [Tooltip("Only used by the Custom currency.")]
     public string customSymbol = "$";
+    // Custom currency: "100 kr" instead of "kr 100"
     [Tooltip("Only used by the Custom currency: 100 kr instead of kr 100. The other currencies already know their side (Euro after the value, the rest before it).")]
     public bool symbolAfterValue;
     [Tooltip("Money of a brand new save, picked between these values.")]
@@ -317,13 +343,18 @@ public class MapEconomyRules
 [Serializable]
 public class MapPlayerRules
 {
+    // The player has a phone
     public bool phone = true;
+    // The player has an inventory
     public bool inventory = true;
     [Tooltip("The big map opened with the map key (M). Also needs a baked world map in the scene (My Sleeper/Map/Bake World Map).")]
     public bool worldMap = true;
+    // Energy drains (sleep needed)
     [Header("Needs")]
     public bool energy = true;
+    // Hunger drains
     public bool hunger = true;
+    // Thirst drains
     public bool thirst = true;
     [Tooltip("Off = running never tires the player.")]
     public bool stamina = true;
@@ -340,11 +371,16 @@ public static class MapRules
 {
     // Rules of the loaded map (the normal game when there is none, like in the main menu)
     public static MapTimeRules Clock { get; }
+    // Weather rules of the map being played
     public static MapWeatherRules Weather { get; }
+    // Sky rules of the map being played
     public static MapSkyRules Sky { get; }
+    // Money rules of the map being played
     public static MapEconomyRules Economy { get; }
+    // Player rules of the map being played
     public static MapPlayerRules Player { get; }
 
+    // The map being played (the game sets it)
     public static void SetCurrent(MapDefinition map);
     // "R$ 10.00", "100.00 €"
     public static string Money(double value, string format = "F2");
@@ -354,6 +390,7 @@ public static class MapRules
     public static string MoneyOf(MapDefinition map, double value, string format = "F2");
     // Mods built against the float API still find these
     public static string Money(float value, string format = "F2");
+    // Same as MoneyCompact(double)
     public static string MoneyCompact(float value, string format = "F2");
 }
 ```
@@ -367,17 +404,23 @@ public static class MapRules
 // files in the project. A new official map: add it below with its stores.
 public static class OfficialMaps
 {
+    // Map id of Brazil
     public const string Brazil = "mslp_brazil";
+    // Map id of the sandbox map
     public const string Sandbox = "mslp_sandbox";
+    // The game's maps and their stores
     public static readonly IReadOnlyList<OfficialMaps.MapInfo> All;
 
+    // An official map by id, or null
     public static OfficialMaps.MapInfo Find(string mapID);
     // The official map that has this store, or null
     public static OfficialMaps.MapInfo FindByStore(string storeID);
 
     public struct StoreInfo
     {
+        // Store id
         public readonly string id;
+        // Store name
         public readonly string name;
 
         public StoreInfo(string id, string name) : this();
@@ -385,8 +428,11 @@ public static class OfficialMaps
 
     public sealed class MapInfo
     {
+        // Map id
         public readonly string id;
+        // Map name
         public readonly string name;
+        // The map's stores
         public readonly OfficialMaps.StoreInfo[] stores;
 
         public MapInfo(string id, string name, params OfficialMaps.StoreInfo[] stores);

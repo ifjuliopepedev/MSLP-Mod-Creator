@@ -5,7 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: DayHourWindow, LimitWallLayer, NightEmissionController, KnockableProp, KnockSound, RainRoofAudio, SkyController, TimeWindowEvents, WaterSplash, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
+Types: DayHourWindow, NightEmissionController, KnockableProp, SkyController, TimeWindowEvents, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
 
 ## DayHourWindow
 
@@ -18,6 +18,7 @@ Types: DayHourWindow, LimitWallLayer, NightEmissionController, KnockableProp, Kn
 [Serializable]
 public struct DayHourWindow
 {
+    // Days the window is open
     public DayMask days;
     [Range(0f, 24f)]
     public int startHour;
@@ -26,7 +27,9 @@ public struct DayHourWindow
 
     public DayHourWindow(DayMask days, int startHour, int endHour) : this();
 
+    // The window is open at that day and hour (windows can cross midnight)
     public bool Contains(int day, int hour);
+    // That day is in the window (0 = Sunday)
     public bool HasDay(int day);
 }
 ```
@@ -49,25 +52,6 @@ namespace Enviro
 // The map's limit walls (shader My Sleeper/Invisible Wall) stop the players, their vehicles and their items, while the
 // NPCs that drive and walk the streets go through them. The walls sit on the "Limit Wall" layer
 // (My Sleeper > Map > Set Up Limit Walls puts them there).
-public static class LimitWallLayer
-{
-    public const string LayerName = "Limit Wall";
-    public static readonly string[] PassThroughLayers = { "NPC Vehicle", "Humans NPC", "NPC Vehicle Obstacle" };
-
-    // The project's collision matrix already has this; it is applied again so a reset matrix never blocks the NPCs
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    public static void Apply()
-    {
-        int wall = LayerMask.NameToLayer(LayerName);
-        if (wall < 0) return;
-
-        foreach (string name in PassThroughLayers)
-        {
-            int other = LayerMask.NameToLayer(name);
-            if (other >= 0) Physics.IgnoreLayerCollision(wall, other, true);
-        }
-    }
-}
 ```
 
 ## NightEmissionController
@@ -108,6 +92,7 @@ public class KnockableProp : MonoBehaviour
     public float mass = 25f;
     [Tooltip("Momentum it takes to knock it over: vehicle mass (kg) x speed (m/s). A 1000 kg car at 10 km/h is about 2800.")]
     public float strength = 2500f;
+    // What happens when a car hits it
     [Tooltip("Nothing: a light dent. Breaks Parts: parts near the hit can come off, by the speed. Crash: it stops the vehicle like a wall (a real crash: dazed, thrown out or dead by the vehicle's limits) and then falls.")]
     public KnockableProp.HitEffect hitEffect;
     [Tooltip("The vehicle hitting it.")]
@@ -123,6 +108,7 @@ public class KnockableProp : MonoBehaviour
     // Hit Effect Nothing: the biggest dent it makes (km/h of the hit, VehicleImpactDents)
     public const float SOFT_DENT_KMH = 25f;
 
+    // Knocked over
     public bool IsKnocked { get; private set; }
     // The same on every machine: the scene and the place of each object in it (props with the same name included)
     public string NetworkId { get; }
@@ -130,6 +116,7 @@ public class KnockableProp : MonoBehaviour
     // A hit that knocks it (or on it lying) is no crash: below its strength it is a wall like any other.
     // momentum: the vehicle's mass x the speed of the hit.
     public bool Softens(float momentum);
+    // The prop a collider belongs to, or null
     public static KnockableProp Of(Collider collider);
     // point and velocity: where it was hit and the vehicle's speed (m/s). tell: this machine saw it happen.
     public void Knock(Vector3 point, Vector3 velocity, bool tell);
@@ -155,58 +142,6 @@ public class KnockableProp : MonoBehaviour
 }
 ```
 
-## KnockSound
-
-`Environment/Props/KnockSound.cs`
-
-```csharp
-// The sounds of a prop knocked over by a vehicle (KnockableProp): the hit, and the fall when it reaches the ground.
-// One per kind of prop is the game's default (MSLPAudios > Environment > Knock Sounds); a prop can have its own.
-public class KnockSound : ScriptableObject
-{
-    [Tooltip("The vehicle hitting it. One picked at random.")]
-    public AudioClip[] hitClips;
-    [Tooltip("It reaching the ground. Empty = a quieter hit.")]
-    public AudioClip[] fallClips;
-    [Range(0f, 1f)]
-    public float volume = 0.9f;
-    public Vector2 pitch = new Vector2(0.9f, 1.1f);
-
-    // strength01: how hard (0 = barely, 1 = hard)
-    public void PlayHit(Vector3 position, float strength01);
-    public void PlayFall(Vector3 position, float strength01);
-}
-```
-
-## RainRoofAudio
-
-`Environment/Rain/RainRoofAudio.cs`
-
-```csharp
-// Rain drumming on a roof, with the game's rain: louder the harder it rains, fading in and out with it.
-// A building: put it under the roof (in the room), set the AudioSource's 3D distances to the room's size, and give it a
-// clip if this roof sounds different (tin, tiles...). Empty plays the game's default for buildings.
-// Inside a house: give it a Room (a trigger box over the inside) and the muffled indoor clip. It plays only while the
-// player is in there, the same everywhere in it, and the sounds outside are muffled meanwhile (CabinAudio).
-// Cars get one on the roof by themselves (VehicleManager), silent while something covers them (a garage, a gas station).
-// A car prefab with its own Rain Roof Audio keeps that one.
-[RequireComponent(typeof(AudioSource))]
-public class RainRoofAudio : MonoBehaviour
-{
-    [Tooltip("Rain on this roof. Empty = the game's default (MSLPAudios, Environment, Rain On Roof; cars: Rain On Car Roof).")]
-    public AudioClip clip;
-    [Range(0f, 1f)]
-    public float volume = 1f;
-    [Tooltip("Silent while something is over it (a car in a garage). Off for a building: its roof is the cover.")]
-    public bool silentWhenCovered;
-    [Tooltip("Optional: a trigger box over the inside of the house. Then it plays only while the player is in there (2D, the same in the whole room) and the sounds outside are muffled. Empty = heard around it, by its 3D distances.")]
-    public Collider room;
-
-    // On top of the body, where the roof is: the highest point of its meshes
-    public static void Attach(VehicleManager vehicle);
-}
-```
-
 ## SkyController
 
 `Environment/SkyController.cs`
@@ -215,6 +150,7 @@ public class RainRoofAudio : MonoBehaviour
 // Time, calendar and weather of the map: hour, minutes, day, weeks, isNight, currentRain01, and HourChanged every game hour.
 public class SkyController : MonoBehaviour, ISaveable
 {
+    // Game minutes per real second (set from the map's clock)
     public float minutesPerRealSecond = 0.5f;
     [HideInInspector]
     public float defaultTimeMultiplier;
@@ -231,10 +167,13 @@ public class SkyController : MonoBehaviour, ISaveable
     [Range(0f, 24f)]
     [ReadOnly]
     public float dayProgress24;
+    // Current game time: seconds, minutes, hour
     public int seconds;
     public int minutes;
     public int hour;
+    // Day of the week: 0 = Sunday ... 6 = Saturday
     public int day;
+    // Weeks since the save started
     public int weeksCount;
     [ReadOnly]
     public string dayName;
@@ -244,34 +183,49 @@ public class SkyController : MonoBehaviour, ISaveable
     [Tooltip("Fog visibility by hour (x = 0-24): lower values make night and dawn fog stronger; higher values keep daytime clear. Blended smoothly with map, rain and render distance.")]
     public AnimationCurve fogDensityCurve;
     public AnimationCurve depthOfFieldApertureCurve;  // Caso pretenda usar no futuro
+    // Material of the clouds
     public Material cloudMaterial;
+    // Cloud color over the day
     public Gradient cloudColorLight;
     [Tooltip("How fast the clouds change shape: x = no wind, y = full wind.")]
     public Vector2 cloudShapeSpeed = new Vector2(0.01f, 0.04f);
     [Tooltip("How fast the edges of the clouds ripple: x = no wind, y = full wind.")]
     public Vector2 cloudTurbulenceSpeed = new Vector2(0f, 0.05f);
+    // Sun intensity, color temperature, flare and shadows over the day
     [Header("Celestial Bodies")]
     [Space(5f)]
     public AnimationCurve sunLightIntensityCurve;
     public AnimationCurve sunTemperatureIntensityCurve;
     public AnimationCurve sunFlareIntensityCurve;
     public AnimationCurve sunShadowStrenghtCurve;
+    // Moon intensity over the night
     public AnimationCurve moonLightIntensityCurve;
+    // The sun
     public Light sunLight;
+    // The sun's flare
     public global::UnityEngine.Rendering.LensFlareComponentSRP sunFlare;
+    // The moon
     public Light moonLight;
+    // Light and post effects over the day (from the map)
     public DayNightVolumeData dayNightVolumeData;
+    // The volume those effects are applied to
     public global::UnityEngine.Rendering.Volume dayNightVolume;
+    // Rain particles
     public ParticleSystem rainParticle;
+    // Rain sound
     public AudioSource rainSource;
+    // Thunder sounds
     public AudioClip[] lightningClips;
+    // Lightning bolt
     public GameObject lightningPrefab;
+    // Wind of the trees and particles
     public WindZone windZone;
     [Header("Weather Limits & Audio")]
     [Tooltip("Drops per second at full rain with Particle Quality on Medium. Read when the game starts.")]
     public float maxEmissionRate = 500f;
     [Tooltip("Read when the game starts.")]
     public RainParticles.Settings rainParticleSettings = new RainParticles.Settings();
+    // Rain volume and pitch range at full rain
     public float maxVolume = 1f;
     public Vector2 pitchRange = new Vector2(0.85f, 1.05f);
     [Tooltip("The weather's wind (the host's, sent to everyone): it picks a mood every few hours, stronger more often in the rain.")]
@@ -307,51 +261,70 @@ public class SkyController : MonoBehaviour, ISaveable
     [Range(0f, 1f)]
     public float maxGroundWater = 0.5f;
     public float wetIncreaseSpeed = 0.05f;
+    // How fast the ground gets wet in the rain and dries after
     public float wetDrySpeed = 0.02f;
+    // Events run every game minute
     [Header("Time Events")]
     public List<SkyController.NormalEvent> OnMinutePassed = new List<SkyController.NormalEvent>();
+    // Events run every game hour
     public List<SkyController.NormalEvent> OnHourPassed = new List<SkyController.NormalEvent>();
+    // Events run every game day
     public List<SkyController.NormalEvent> OnDayPassed = new List<SkyController.NormalEvent>();
+    // Events run every game week
     public List<SkyController.NormalEvent> OnWeekPassed = new List<SkyController.NormalEvent>();
+    // Events at a day and hour, or time windows (shop hours...)
     public List<SkyController.ScheduledEvent> scheduledEvents = new List<SkyController.ScheduledEvent>();
+    // Lights switched by the time of day
     [Header("Controllers")]
     public List<ObjectsLightController> objectsLightController = new List<ObjectsLightController>();
 
     // Static so map-scene listeners (TimeWindowEvents) can subscribe before or after this loads
     // A game hour went by on the real clock (also while sleeping). Host and single player only.
     public static event Action HourChanged;
+    // The clock jumped (sleep, taxi, a loaded save): time windows were checked again
     public static event Action ScheduleClockChanged;
+    // Co-op: a lightning bolt from the host
     public static event Action NetworkLightningStruck;
 
+    // Null outside the game scene
     public static SkyController Instance { get; private set; }
     // The clock is stopped by the map: nothing moves the hour. What is not the clock keeps running
     // (totalGameTime, weather, crops, minute / hour / day events), so jobs and timers still work.
     public bool IsTimeFixed { get; }
+    // The time windows have been checked once after loading
     public bool ScheduleReady { get; }
+    // Minutes since Sunday 00:00
     public int MinuteOfWeek { get; }
     // The wind felt right now, gusts included (0..1): plants, water, wind sound
     public float Wind01 { get; }
+    // Current stage of the weather (dry, rain...)
     public WeatherSimulation.Stage WeatherStage { get; }
     // Game hours until this rain ends, -1 when not raining. Only the host simulates the weather: -1 on a joined client.
     public float RainHoursLeft { get; }
+    // Reflections of the sky
     public SkyReflections Reflections { get; }
+    // How much the rain washed the road dust, 0 to 1
     public float RoadDustWashed { get; }
     // Read by DustyAir boxes
     public float Daylight01 { get; }
     // 0 = dry ground, 1 = soaked. Rises with the rain and dries after it (tire grip, dust).
     public float SurfaceWater01 { get; }
+    // Time is skipping (sleep, taxi)
     public bool IsFastForwarding { get; private set; }
     // True for the whole skip, also its low FPS catch-up (IsFastForwarding is already off there)
     public bool IsSkippingTime { get; }
     // Game minutes since the start (weeks, days, hours, minutes): goes up one by one through a skip too
     public long AbsoluteMinutes { get; }
 
+    // Saves time and weather (called by the game when saving)
     public void Save();
+    // Restores time and weather (called by the game when loading)
     public void Load();
     // Called while the map loads, before the save is read
     public void ApplyMapRules();
     // My Sleeper/Lit and the terrain: dirt on surfaces (texture quality) and puddles with their drops (particle quality)
     public static void SetSurfaceWear(bool enabled);
+    // Turns rain puddles on the ground on or off
     public static void SetPuddles(bool enabled);
     // Procedural ground detail (MSLPSurfaceCommon.hlsl): 0 off, 1 High, 2 Ultra (one more octave and relief)
     public static void SetGroundDetail(int level);
@@ -362,12 +335,17 @@ public class SkyController : MonoBehaviour, ISaveable
     public void ApplyNetworkState(int networkDay, int networkHour, int networkMinutes, int networkSeconds, int networkWeeks, long networkTotalGameTime, float networkCurrentRain, float networkTargetRain, float networkGroundWater, float networkWindForce, float networkCloudCover, float networkTargetCloudCover, float networkRoadDustWashed);
     // day: 0 = Sunday ... 6 = Saturday. Windows can cross midnight and the end of the week.
     public static bool IsInsideWindow(bool anyDay, int day, int hour, int minutes, int durationMinutes, int minuteOfWeek);
+    // A scheduled window with that name is open now
     public bool IsScheduledEventActive(string eventName);
     // Console: no clouds coming first, and the visuals jump straight to it. 0 = stops at once.
     public void SetRainNow(float intensity, float hours);
+    // Co-op: plays a lightning bolt sent by the host
     public void PlayNetworkLightning();
+    // Uses other light and post effects for the day
     public void SetDayNightVolumeData(DayNightVolumeData newData);
+    // It is raining (more than a drizzle)
     public bool IsRainning();
+    // Sets the day of the week (0 = Sunday)
     public void SetDay(int dayIndex);
     // The console's set-time (GameCommands) goes through here
     public void SetFixedTime(int h, int m = 0);
@@ -383,14 +361,18 @@ public class SkyController : MonoBehaviour, ISaveable
     [Serializable]
     public class NormalEvent
     {
+        // Name, for the Inspector and logs
         public string eventName;
+        // What runs
         public global::UnityEngine.Events.UnityEvent Event;
     }
 
     [Serializable]
     public class ScheduledEvent
     {
+        // Name: IsScheduledEventActive finds it by this
         public string eventName;
+        // Every day, not only on day
         public bool anyDay;
         [Tooltip("0 = Sunday, 1 = Monday ... 6 = Saturday.")]
         [Range(0f, 6f)]
@@ -409,6 +391,7 @@ public class SkyController : MonoBehaviour, ISaveable
         [NonSerialized]
         public bool isActive;
 
+        // Has a duration (opens and closes)
         public bool IsWindow { get; }
     }
 }
@@ -432,14 +415,18 @@ public class TimeWindowEvents : MonoBehaviour
     [Tooltip("Fired when the windows close. Driven objects must start in this 'closed' state.")]
     public global::UnityEngine.Events.UnityEvent onClose;
 
+    // One of the windows is open now
     public bool IsOpen { get; private set; }
 
+    // Checks the windows now and fires open / close
     public void Evaluate();
+    // One window contains that minute of the week
     public bool IsInsideAnyWindow(int minuteOfWeek);
 
     [Serializable]
     public class TimeWindow
     {
+        // Every day, not only on day
         public bool anyDay;
         [Tooltip("0 = Sunday, 1 = Monday ... 6 = Saturday.")]
         [Range(0f, 6f)]
@@ -452,19 +439,6 @@ public class TimeWindowEvents : MonoBehaviour
         [Min(1f)]
         public int durationMinutes = 240;
     }
-}
-```
-
-## WaterSplash
-
-`Environment/Water/WaterSplash.cs`
-
-```csharp
-// Something falling into the water: a splash and its sound, small or big by how hard it came (0 = barely, 1+ = big)
-public static class WaterSplash
-{
-    // size: across what hit the water (m): a car makes wider rings than a bottle
-    public static void Play(Vector3 position, float strength, float size = 0.5f);
 }
 ```
 
@@ -496,6 +470,7 @@ public sealed class WaterSystem : MonoBehaviour
 [AddComponentMenu("")]
 public sealed class WaterTrigger : MonoBehaviour
 {
+    // The water volume this trigger belongs to
     public WaterVolume Owner { get; set; }
 }
 ```
@@ -511,12 +486,16 @@ public sealed class WaterTrigger : MonoBehaviour
 [AddComponentMenu("")]
 public sealed class WaterVolume : MonoBehaviour
 {
+    // Color of deep water seen from below
     public Color DeepColor { get; private set; }
 
+    // Debug text: shape and what is floating
     public string Describe();
     // How deep the water is here: from the surface down to the first thing that doesn't move
     public string BottomDepth(Vector3 position);
+    // The point is inside the water's area and depth
     public bool Contains(Vector3 position);
+    // Height of the surface above a point
     public bool TryGetSurface(Vector3 position, out float height);
 }
 ```
@@ -534,25 +513,36 @@ public sealed class WaterVolume : MonoBehaviour
 //   Clearing: the rain is over, the clouds only open afterwards
 public sealed class WeatherSimulation
 {
+    // Current stage (dry, clouding, raining, clearing)
     public WeatherSimulation.Stage CurrentStage { get; private set; }
     // Saved, so a loaded game continues the same rain
     public float StageHours { get; private set; }
+    // How long this stage lasts (game hours)
     public float StageLength { get; private set; }
+    // Strongest rain of this shower, 0 to 1
     public float Peak { get; private set; }
+    // This rain is a storm (lightning)
     public bool IsStorm { get; private set; }
+    // Cloud cover when the stage began
     public float StartCover { get; private set; }
+    // Offset of the random variation
     public float NoiseTime { get; private set; }
+    // Cloud cover it is heading to, 0 to 1
     public float TargetCover { get; private set; }
+    // Rain it is heading to, 0 to 1
     public float TargetRain { get; private set; }
     // Lightning only comes with a storm in full swing
     public bool Stormy { get; }
 
+    // Starts the weather with a profile, dry
     public void Begin(WeatherProfile profile);
+    // Continues a saved weather
     public void Restore(WeatherProfile profile, WeatherSimulation.Stage stage, float stageHours, float stageLength, float peak, bool storm, float startCover);
     // Console: starts a rain now, with the clouds coming first
     public void ForceRain(float peak, float hours);
     // Console: rains now at this strength, the sky already closed
     public void RainNow(float peak, float hours);
+    // Moves the weather on by game hours
     public void Tick(float gameHours);
 
     public enum Stage

@@ -19,7 +19,7 @@ public class InitialSpawnItem : MonoBehaviour
     public MountSlot slot;
     public ItemSpawnEvent OnSpawn;
     [SerializeField]
-    private string spawnerID = "ec9171eb4552";
+    private string spawnerID = "ae2efd9e0df1";
     #endregion
 
     #region Properties

@@ -9,39 +9,7 @@ Scripts of the official Brazil map: jobs (farming, ethanol mill, gas delivery, p
 body shop and other places of that map. They only exist while the Brazil map is loaded: on any other map (official or
 from a mod) their singletons and objects are missing, so always null-check them.
 
-Types: BodyShopComputer, GetCurrentCarInTrigger, Grill, GasCylinderDeliveryHornSpeaker, GasCylinderEmpty, GasCylinderNPCInteract, GasCylinderNPCSpawner, GasCylindersDelivery, GasDepotComputer, JobNPCInteract, JobNPCSpawner, PizzaBagFlap, Pizzeria, PizzeriaBell, PizzeriaNPCInteract, PizzeriaNPCSpawner, JunkyardSellTrigger, LawnMowerGrassCutter, MosquitoRacket, RaceCheckpoints, RacerProfile, RaceZone, StreetRaceController, StripClub
-
-## BodyShopComputer
-
-`Maps/Brazil/Scripts/Auto Paint/BodyShopComputer.cs`
-
-```csharp
-// The body shop's computer: the quote page of its website. The color (with the preview sphere), the services the car in
-// the booth needs, the window film, the total and the hours; confirming leaves the car in the booth. Prices, hours and
-// the work itself are still AutoPaintingCatalogPanel's: this page only reads and presses it.
-public class BodyShopComputer : SiteComputer
-{
-    protected override ValueTuple<InputDevices.MenuButton, string>[] Hints { get; }
-
-    public static bool Open(AutoPaintingCatalogPanel shop, WebsiteTheme theme);
-    protected override void OnEnable();
-    protected override void BuildBody(RectTransform page, float top);
-    protected override void RefreshBody();
-}
-```
-
-## GetCurrentCarInTrigger
-
-`Maps/Brazil/Scripts/Auto Paint/GetCurrentCarInTrigger.cs`
-
-```csharp
-// Finds the car parked inside a trigger area (used by the body shop).
-public class GetCurrentCarInTrigger : MonoBehaviour
-{
-    public List<VehiclePaint> allVehiclePaints = new List<VehiclePaint>();
-    public VehicleManager currentVehicleManager;
-}
-```
+Types: Grill, JunkyardSellTrigger, RaceCheckpoints, RacerProfile, RaceZone, StreetRaceController
 
 ## Grill
 
@@ -78,497 +46,20 @@ public class Grill : MonoBehaviour, IInteractable
     [HideIf("isTrigger")]
     [SerializeField]
     private float emissionFadeSpeed = 0.03f;
+    // The grill this lid or trigger belongs to
     [Header("Trigger")]
     public Grill grill;
+    // Renderer outlined while aimed
     public Renderer rendererToOutline;
 
+    // Shows or hides the coal
     public void SetCoalState(bool enabled);
+    // Lights the fire
     public void EnableFire();
+    // The local player lights the grill or opens the lid
     public void Interact();
+    // The local player stopped aiming at it
     public void NotInteract();
-}
-```
-
-## GasCylinderDeliveryHornSpeaker
-
-`Maps/Brazil/Scripts/Jobs/Gas Delivery/GasCylinderDeliveryHornSpeaker.cs`
-
-```csharp
-// The delivery jingle speaker (an item, usually put on a car). While it plays, gas customers near it come out (GasCylindersDelivery).
-// Online the host plays it for everyone; a client's click toggles it on the host.
-public class GasCylinderDeliveryHornSpeaker : MonoBehaviour, IInteractable
-{
-    public bool isPlaying;
-    public AudioSource audioSource;
-
-    public static GasCylinderDeliveryHornSpeaker Instance { get; private set; }
-
-    public void Interact();
-    public void NotInteract();
-    // Host / single player
-    public void Toggle();
-    public void SetPlaying(bool playing);
-    // 0 = low, 1 = medium, 2 = high (the texts of the job panel)
-    public int GetDemandMultiplier();
-    // How likely a customer comes out, by demand. Low demand still brings a few (it brought none before).
-    public float GetDemandChanceMultiplier();
-    public void ToggleEnabled(bool state);
-}
-```
-
-## GasCylinderEmpty
-
-`Maps/Brazil/Scripts/Jobs/Gas Delivery/GasCylinderEmpty.cs`
-
-```csharp
-// The empty cylinder a gas customer leaves outside. It can't be picked up until the customer got a full one,
-// and counts as a delivery once mounted on the depot rack. Not there when the job ends: fined, and it no longer counts.
-// Online the host's values reach everyone (MSLPNetworkPartStates).
-public class GasCylinderEmpty : MonoBehaviour, INetworkPartState
-{
-    public bool cameFromNPC;
-
-    public bool CanReportNetworkState { get; }
-
-    // Host / single player: left by a customer, not pickable yet
-    public void MarkFromCustomer();
-    public void SetPickable(bool pickable);
-    // Host / single player: the job ended without it, it was fined. Just an empty cylinder from now on.
-    public void CloseNotReturned();
-    public void OnAssemble();
-    public void CaptureNetworkState(List<float> values);
-    public void ApplyNetworkState(IReadOnlyList<float> values);
-}
-```
-
-## GasCylinderNPCInteract
-
-`Maps/Brazil/Scripts/Jobs/Gas Delivery/GasCylinderNPCInteract.cs`
-
-```csharp
-// On the gas customer (also on an online client's copy): aim with a full cylinder and left click to hand it over.
-// All of it is JobNPCInteract; this class stays so the NPC prefab keeps its component.
-public class GasCylinderNPCInteract : JobNPCInteract
-{
-    protected override string HintText { get; }
-}
-```
-
-## GasCylinderNPCSpawner
-
-`Maps/Brazil/Scripts/Jobs/Gas Delivery/GasCylinderNPCSpawner.cs`
-
-```csharp
-// A gas customer's house. Comes out when the delivery jingle passes by (once a day), leaving its empty cylinder
-// outside: it takes a full one in exchange. The empty one counts as a delivery once back on the depot rack.
-// Waits customerWaitTime (slower with a player near, faster with everyone far), then goes back in with its empty.
-public class GasCylinderNPCSpawner : JobNPCSpawner
-{
-    public Transform emptyGasCylinderSpawn;
-    public bool hasAppearedToday;
-
-    public bool CanSpawnToday { get; }
-    protected override GameObject NPCPrefab { get; }
-    protected override ItemData DeliveryItem { get; }
-    protected override MSLPJobAction DeliverAction { get; }
-    protected override string ThanksVoiceLine { get; }
-
-    protected override AnimationClip HoldIdleClip(NPCHumanAI npc);
-    protected override AnimationClip HoldWalkClip(NPCHumanAI npc);
-    // The empty cylinder can be picked up now (it stays unpickable until the customer gets the full one).
-    // From now on the job waits for it on the depot rack: one missing when the job ends is fined.
-    protected override void OnReceived(MSLPPlayer player);
-    // Waits longer while a player is near, gives up sooner while everyone is far
-    protected override float WaitTimeScale(float nearestPlayerDistance);
-    // Gave up without the full one (waited too long, knocked down, reset): it takes its empty back home, instead of leaving
-    // one nobody can ever pick up
-    protected override void OnResolved();
-    public bool CheckRangeTransition(bool isInRange);
-    // Host / single player
-    public void SpawnCustomer();
-    public void ResetSpawner();
-}
-```
-
-## GasCylindersDelivery
-
-`Maps/Brazil/Scripts/Jobs/Gas Delivery/GasCylindersDelivery.cs`
-
-```csharp
-// Gas delivery: start the job at the depot computer, drive with the horn playing, swap customers' empty cylinders for
-// full ones and put the empties back on the depot rack (on foot or by car, only the rack counts). Finishing the job
-// pays what was returned to whoever finishes it, and fines whoever started it for each customer's empty not returned.
-// Online the host runs the job (customers, counts, money); a client's panel buttons and horn act on the host.
-public class GasCylindersDelivery : MonoBehaviour, IComputerApp
-{
-    public const int PickableLayer = 15;
-    public const int LockedLayer = 0;
-    public GameObject npcPrefab;
-    public AnimationClip manIdle;
-    public AnimationClip womanIdle;
-    public AnimationClip manWalk;
-    public AnimationClip womanWalk;
-    public ItemData gasCylinderFullData;
-    public ItemData gasCylinderEmptyData;
-    public int deliveredGasCylindersCount;
-    public float pendingMoney;
-    public bool isJobActive;
-    // Empties handed over by customers during this job and not back on the depot rack yet (the host's count, sent to clients)
-    public int missingEmptiesCount;
-    [Header("Payment")]
-    [Tooltip("Paid per customer's empty cylinder put back on the depot rack.")]
-    public float moneyPerDelivery = 30f;
-    [Tooltip("Charged, when the job ends, to who started it for each empty a customer handed over that is not back on the depot rack.")]
-    public float emptyNotReturnedFine = 50f;
-    [Header("NPC Demand System")]
-    public GasCylinderNPCSpawner[] npcSpawners;
-    public float hornHearingRadius = 30f;
-    public float spawnCheckInterval = 1f;
-    public Vector2 spawnChanceRange = new Vector2(0.2f, 0.42f);
-    [Range(0f, 1f)]
-    public float secondSpawnChance = 0.15f;
-    public Vector2Int dailyDemandRange = new Vector2Int(0, 5);
-    [Header("Customer Wait")]
-    [Tooltip("Seconds a customer waits for its cylinder at normal speed, then goes back in (no fine).")]
-    public float customerWaitTime = 300f;
-    [Tooltip("Up to this far from the nearest player its wait passes at Near Time Scale.")]
-    public float waitNearDistance = 15f;
-    [Range(0.05f, 1f)]
-    public float waitNearTimeScale = 0.25f;
-    [Tooltip("From this far on its wait passes at Far Time Scale; in between it goes from one to the other.")]
-    public float waitFarDistance = 150f;
-    [Range(1f, 10f)]
-    public float waitFarTimeScale = 3f;
-    [Header("Depot Restock")]
-    [Tooltip("Week days (0 = Sunday ... 6 = Saturday) the depot rack gets its full cylinders back and the returned empties are taken away.")]
-    public int[] restockDays = new int[] { 1, 3, 5 };
-    [Tooltip("slotType of the depot's empty cylinder slots.")]
-    public string emptySlotID = "gas_cylinder_empty";
-
-    // Who started the job: pays the fine of the empties not brought back
-    public MSLPPlayer JobOwner { get; private set; }
-    // What ending the job now would pay (negative: the fine is bigger than the deliveries)
-    public float NetPayout { get; }
-    public static GasCylindersDelivery Instance { get; private set; }
-
-    // The depot's computer shows the job's website
-    public bool OpenOn(Computer computer);
-    // How fast a waiting customer's time passes with the nearest player this far
-    public float WaitTimeScale(float distance);
-    // Today's demand for the panels (null without the horn or the texts)
-    public static string DemandText();
-    // Panel button of the local player
-    public void StartJob();
-    // Panel button of the local player
-    public void CompleteJob();
-    // Host / single player
-    public void StartJob(MSLPPlayer player);
-    // Host / single player: whoever finishes the job takes its money; who started it pays for the empties
-    // not brought back (the same player in one payment)
-    public void CompleteJob(MSLPPlayer player);
-    // Host / single player: a customer got its full cylinder, its empty is out there now
-    public void OnEmptyReleased(GasCylinderEmpty empty);
-    // Host / single player: an empty from a customer was put back on the depot rack
-    public void OnEmptyReturned(GasCylinderEmpty empty);
-    public void OnSpawnHornSpeaker(ItemBehaviour hornSpeaker);
-    // Kept for the scene's item events: the full cylinders are found by their item data now
-    public void AddFullGasCylinder(ItemBehaviour gasCylinder);
-    public void RemoveFullGasCylinder(ItemBehaviour gasCylinder);
-    // Host / single player
-    public void AddDeliveredGasCount();
-    public void ResetDeliveredGasAmount();
-    public MSLPGasJobStateMessage CaptureNetworkState();
-    public void SendState();
-    // Client: the host's job
-    public void ApplyNetworkState(MSLPGasJobStateMessage state);
-    // Host / single player: the truck came. The returned empties go, every empty full cylinder spot gets one again.
-    // Online the new cylinders reach the clients as items; MSLPNetworkJobs tells them which spot each goes in.
-    public void RestockDepot();
-    // Client already in the game: the host's new cylinders, into the same spots. A client joining later needs none
-    // of this: the host's world (MSLPNetworkWorld) sends each mounted item with its slot, like the first ones.
-    public void ApplyNetworkRestock(MSLPGasRestockMessage message);
-    public void ResetGasDeliverySystem();
-}
-```
-
-## GasDepotComputer
-
-`Maps/Brazil/Scripts/Jobs/Gas Delivery/GasDepotComputer.cs`
-
-```csharp
-// The gas depot's computer: the delivery job's website. Who is driving, whether the job is on, how many cylinders went
-// out, what is owed and how much demand there is today; start the job, or end it and take the money. The job itself
-// is still GasCylindersDelivery (host side online), this only shows it and presses its buttons.
-public class GasDepotComputer : SiteComputer
-{
-    protected override string AddressPath { get; }
-
-    public static bool Open(GasCylindersDelivery job, WebsiteTheme theme);
-    protected override void BuildBody(RectTransform page, float top);
-    protected override void RefreshBody();
-}
-```
-
-## JobNPCInteract
-
-`Maps/Brazil/Scripts/Jobs/JobNPCInteract.cs`
-
-```csharp
-// On a job customer (also on an online client's copy): aim with the item it waits for and left click to hand it over,
-// with the key hint like the other things you use. Once delivered it holds the item in the hand of its gender.
-// Its spawner (JobNPCSpawner) links itself at the spawn.
-// The old pizza / gas components were the same code with other field names: those names still load.
-public abstract class JobNPCInteract : MonoBehaviour, IInteractable
-{
-    public JobNPCSpawner npcSpawner;
-    public CopyPosRos holder;
-    public GameObject malePivot;
-    public GameObject femalePivot;
-
-    protected JobNPCInteract();
-
-    // The key hint ("Hand over the pizza")
-    protected abstract string HintText { get; }
-
-    public void Interact();
-    public void NotInteract();
-}
-```
-
-## JobNPCSpawner
-
-`Maps/Brazil/Scripts/Jobs/JobNPCSpawner.cs`
-
-```csharp
-// A customer that waits at its spot for a delivery (pizza, gas cylinder): faces and waves at the nearest player,
-// takes the item, thanks, and walks away along one of its splines.
-// The host (or single player) simulates it. An online client sees a copy moved by MSLPNetworkJobs and sends its
-// delivery to the host, which pays the player who delivered.
-public abstract class JobNPCSpawner : MonoBehaviour
-{
-    // MSLPJobNPCState.flags
-    public const byte FlagHolding = (byte)1;  // has the delivered item in hand
-    public const byte FlagResolved = (byte)2;  // delivery over (map icon gone), walking away
-    public const byte FlagDown = (byte)4;  // knocked down
-    public const byte FlagGettingUp = (byte)8;
-    // MSLPJobNPCEventMessage.evt
-    public const byte EventWave = (byte)1;
-    public const byte EventThanks = (byte)2;
-    [Header("References")]
-    public global::UnityEngine.Splines.SplineContainer[] splineToFollow;
-    [Header("Leaving")]
-    [Tooltip("Seconds walking away before it is removed anyway (stuck on something).")]
-    public float leaveTimeout;
-    [Tooltip("Doors and gates this close to the spline it leaves by are opened as it passes.")]
-    public float doorSearchRadius;
-    [Tooltip("Opens a door on its way when this close to it.")]
-    public float doorOpenDistance;
-    [Tooltip("Closes the doors it opened once this far from them. Keep it above the open distance.")]
-    public float doorCloseDistance;
-    protected NPCHumanAI _npcAI;
-
-    protected JobNPCSpawner();
-
-    public int NetworkKey { get; private set; }
-    public bool IsAvailable { get; }
-    // A copy of the host's NPC (online client)
-    public bool IsReplica { get; private set; }
-    public bool IsWaitingDelivery { get; }
-    public bool IsHolding { get; }
-    public float ReplicaSeenAt { get; private set; }
-    protected abstract GameObject NPCPrefab { get; }
-    protected abstract ItemData DeliveryItem { get; }
-    protected abstract MSLPJobAction DeliverAction { get; }
-    protected abstract string ThanksVoiceLine { get; }
-
-    protected abstract AnimationClip HoldIdleClip(NPCHumanAI npc);
-    protected abstract AnimationClip HoldWalkClip(NPCHumanAI npc);
-    // The item this customer waits for (its interact component checks what the player holds)
-    public bool Accepts(ItemData data);
-    protected virtual void Awake();
-    protected virtual void OnDestroy();
-    protected virtual void Update();
-    // Knocked down before the delivery was over
-    protected virtual void OnGaveUp();
-    // Host / single player: waits this many seconds for the item (WaitTimeScale makes them pass slower or faster),
-    // then OnWaitTimedOut and it goes home
-    protected void StartWaitTimeout(float seconds);
-    // More time for the customer still waiting
-    public void AddWaitTime(float seconds);
-    // How fast its wait passes with the nearest player this far (1 = real time)
-    protected virtual float WaitTimeScale(float nearestPlayerDistance);
-    // Waited too long: right before it leaves
-    protected virtual void OnWaitTimedOut();
-    // The player aimed at the NPC with the item and pressed interact
-    public void RequestDeliver();
-    // Host / single player: that player hands over the item it holds
-    public bool TryDeliver(MSLPPlayer player);
-    // Just before the delivered item is removed
-    protected virtual void OnItemDelivered(ItemBehaviour item);
-    // The NPC got the item
-    protected virtual void OnReceived(MSLPPlayer player);
-    // The NPC thanked (the moment to pay)
-    protected virtual void OnThanked(MSLPPlayer player);
-    // The delivery is over, delivered or not (NPC leaving or gone)
-    protected virtual void OnResolved();
-    // Delivered or given up: the delivery is resolved now, not when the NPC finishes walking away
-    protected void LeaveAndDespawn();
-    // Host / single player
-    protected NPCHumanAI SpawnNPC();
-    public void DespawnNPC();
-    // Host: this NPC for the clients
-    public bool TryCaptureNetworkState(out MSLPJobNPCState state);
-    // Client: the host's NPC, created the first time it arrives
-    public void ApplyNetworkState(MSLPJobNPCState state);
-    public void DestroyReplica();
-    public void OnNetworkEvent(byte evt);
-}
-```
-
-## PizzaBagFlap
-
-`Maps/Brazil/Scripts/Jobs/Pizza Delivery/PizzaBagFlap.cs`
-
-```csharp
-// The pizza bag's lid. Online everyone sees it open or closed (MSLPNetworkPartStates).
-public class PizzaBagFlap : MonoBehaviour, IInteractable, INetworkPartState
-{
-    public Animator anim;
-    public bool isOpen;
-
-    public bool CanReportNetworkState { get; }
-
-    public void Interact();
-    public void NotInteract();
-    public void CaptureNetworkState(List<float> values);
-    public void ApplyNetworkState(IReadOnlyList<float> values);
-}
-```
-
-## Pizzeria
-
-`Maps/Brazil/Scripts/Jobs/Pizza Delivery/Pizzeria.cs`
-
-```csharp
-// Pizza delivery: ringing the bell (18h-22h, no rain) sends 1-3 orders, each a pizza at the counter and a customer
-// somewhere waiting for it. Online the host runs it; a client's bell rings it on the host.
-public class Pizzeria : MonoBehaviour
-{
-    [Header("NPC")]
-    public GameObject npcPrefab;
-    public AnimationClip idleAnim;
-    public AnimationClip walkAnim;
-    [Header("Delivery")]
-    public ItemData pizzaDeliveryItemData;
-    public Transform pizzaSpawnPoint;
-    public float timeoutPenalty = 20f;
-    public float deliveryTimeBonus = 30f;
-    [Header("Pay")]
-    [Tooltip("What the customer closest to the pizzeria pays. Each customer always pays the same (unless it has a Fixed Pay).")]
-    public float minPay = 35f;
-    [Tooltip("What the customer farthest from the pizzeria pays; the others in between by distance.")]
-    public float maxPay = 80f;
-    [Header("Daily Limit")]
-    public int dailyLimitMin = 8;
-    public int dailyLimitMax = 15;
-    [Header("Dispatch")]
-    public float spawnDelay = 1.5f;
-    public const string MapIconId = "pizza";
-
-    public static Pizzeria Instance { get; private set; }
-    // Who took the current orders: pays the penalty of a customer that gave up
-    public MSLPPlayer JobOwner { get; private set; }
-
-    // The bell of the local player
-    public void RingBell();
-    // Host / single player
-    public void RingBell(MSLPPlayer player);
-    public void OnDeliveryFinished();
-    // Host / single player: a customer timed out or gave up, who took the orders pays
-    public void ChargePenalty();
-    // This customer's price: its Fixed Pay, or by how far it lives from the pizzeria (whole money)
-    public float PayFor(PizzeriaNPCSpawner spawner);
-    public void ExtendOtherDeliveries(PizzeriaNPCSpawner deliveredSpawner);
-    public MSLPPizzaJobStateMessage CaptureNetworkState();
-    // Client: the host's orders
-    public void ApplyNetworkState(MSLPPizzaJobStateMessage state);
-}
-```
-
-## PizzeriaBell
-
-`Maps/Brazil/Scripts/Jobs/Pizza Delivery/PizzeriaBell.cs`
-
-```csharp
-// The pizzeria's counter bell: rings for everyone online, and after a moment asks for orders (Pizzeria.RingBell)
-public class PizzeriaBell : MonoBehaviour, IInteractable
-{
-    public AudioClip[] bellClips;
-    public Renderer renderToOutline;
-    [Tooltip("3D sound: full volume up close, silent at this distance (meters).")]
-    [Min(1f)]
-    public float audioMaxDistance = 15f;
-
-    public int NetworkKey { get; private set; }
-
-    public static PizzeriaBell Find(int key);
-    public void Interact();
-    public void NotInteract();
-    // Also for a ring that came from another player
-    public void PlayClip(int index);
-}
-```
-
-## PizzeriaNPCInteract
-
-`Maps/Brazil/Scripts/Jobs/Pizza Delivery/PizzeriaNPCInteract.cs`
-
-```csharp
-// On the pizza customer (also on an online client's copy): aim with the delivery pizza and left click to hand it over.
-// All of it is JobNPCInteract; this class stays so the NPC prefab keeps its component.
-public class PizzeriaNPCInteract : JobNPCInteract
-{
-    protected override string HintText { get; }
-}
-```
-
-## PizzeriaNPCSpawner
-
-`Maps/Brazil/Scripts/Jobs/Pizza Delivery/PizzeriaNPCSpawner.cs`
-
-```csharp
-// A pizza customer's spot. Waits for the pizza until it times out (slower while any player is near):
-// delivered = the deliverer is paid this customer's own price (farther from the pizzeria pays more),
-// timed out = the player who took the orders pays the penalty.
-public class PizzeriaNPCSpawner : JobNPCSpawner
-{
-    [Header("Config")]
-    [Range(0f, 1f)]
-    public float spawnChance = 1f;
-    [Tooltip("What this customer pays. 0 = by its distance from the pizzeria (Pizzeria's Min/Max Pay).")]
-    public float fixedPay;
-    public float deliveryTimeout = 60f;
-    public float nearPlayerDistance = 8f;
-    [Range(0.1f, 1f)]
-    public float nearPlayerTimeScale = 0.4f;
-
-    protected override GameObject NPCPrefab { get; }
-    protected override ItemData DeliveryItem { get; }
-    protected override MSLPJobAction DeliverAction { get; }
-    protected override string ThanksVoiceLine { get; }
-
-    protected override AnimationClip HoldIdleClip(NPCHumanAI npc);
-    protected override AnimationClip HoldWalkClip(NPCHumanAI npc);
-    protected override void OnReceived(MSLPPlayer player);
-    protected override void OnThanked(MSLPPlayer player);
-    // Run over or bumped down before it was paid: same penalty as a timeout, for who took the orders
-    protected override void OnGaveUp();
-    protected override void OnResolved();
-    // Host / single player
-    public void SpawnCustomer();
-    // The timer runs slower while any player is close to the customer
-    protected override float WaitTimeScale(float nearestPlayerDistance);
-    protected override void OnWaitTimedOut();
 }
 ```
 
@@ -581,66 +72,8 @@ public class PizzeriaNPCSpawner : JobNPCSpawner
 // itself for the same item the host paid for. The money goes to whoever held / threw the item last.
 public class JunkyardSellTrigger : MonoBehaviour
 {
+    // Where an item that can't be sold is put back
     public Transform cantSellPosition;
-}
-```
-
-## LawnMowerGrassCutter
-
-`Maps/Brazil/Scripts/LawnMowerGrassCutter.cs`
-
-```csharp
-// Cuts the terrain's grass where the lawn mower drives.
-public class LawnMowerGrassCutter : MonoBehaviour
-{
-    public VehicleManager vehicleManager;
-    public Transform lawnmower;
-    public Terrain terrain;
-
-    public void Cut();
-    public void CutGrass(Terrain terrain, Vector3 worldPos, int radius);
-
-    [Serializable]
-    public class GrassSaveData
-    {
-        public byte[] map;
-        public int width;
-        public int height;
-        public int layers;
-    }
-}
-```
-
-## MosquitoRacket
-
-`Maps/Brazil/Scripts/MosquitoRacket.cs`
-
-```csharp
-// Electric racket that kills nearby mosquitos.
-// Uses MosquitoManager cache — no FindObjectsByType per frame.
-// Kill is distance-based with falloff: closer = more effective.
-// Zap count and intensity scale with battery and mosquito density.
-public class MosquitoRacket : MonoBehaviour
-{
-    [Header("Animation")]
-    public Animator animator;
-    public float duration = 1f;
-    [Header("Audio")]
-    public AudioSource zapSource;
-    public AudioClip[] zapClips;
-    [Header("Kill")]
-    [Tooltip("Maximum effect radius of the racket.")]
-    public float killRadius = 3f;
-    [Tooltip("Guaranteed full-effect radius (100% kill percent, no falloff).")]
-    public float innerRadius = 1f;
-    [Tooltip("Base kill percentage with full battery at innerRadius.")]
-    [Range(0f, 1f)]
-    public float baseKillPercent = 0.35f;
-    [Header("Dynamic Zap")]
-    [Tooltip("Minimum zaps per swing.")]
-    public int minZapCount = 1;
-    [Tooltip("Maximum zaps per swing.")]
-    public int maxZapCount = 5;
 }
 ```
 
@@ -657,27 +90,37 @@ public class RaceCheckpoints
 {
     public RaceCheckpoints(global::UnityEngine.Splines.SplineContainer spline, RaceCheckpoints.Settings settings);
 
+    // A race is using the checkpoints
     public bool Running { get; }
+    // How many checkpoints
     public int Count { get; }
+    // Positions of the checkpoints
     public IReadOnlyList<Vector3> Points { get; }
 
     // Also used by the editor gizmos
     public static void Build(global::UnityEngine.Splines.SplineContainer container, float spacing, List<Vector3> points);
     // Flat direction to go from checkpoint i: toward the next one (the last one: the way it was reached)
     public static Vector3 DirectionAt(IReadOnlyList<Vector3> points, int i);
+    // Shows the first checkpoint
     public void Start();
+    // Hides them
     public void Stop();
     // True the frame the local driver crosses the last checkpoint
     public bool Tick();
 
     public struct Settings
     {
+        // Meters between checkpoints along the route
         public float spacing;
+        // Size of a checkpoint's trigger (m)
         public float radius;
         // Half width (m) of the line across the route that counts as passing the checkpoint
         public float passWidth;
+        // Size of the checkpoint marker
         public float visualSize;
+        // Color of the markers
         public Color color;
+        // Color of the finish marker
         public Color finishColor;
     }
 }
@@ -697,8 +140,11 @@ public class RacerProfile : ScriptableObject
     [Header("Racer")]
     [Tooltip("Saves and network key. Empty = the asset name. Keep it unique.")]
     public string id;
+    // Picture shown before the race
     public Sprite photo;
+    // Racer name
     public string racerName;
+    // Racer age
     public int age = 20;
     [Tooltip("0 Low, 1 Medium, 2 High, 3 Very High, 4 Top")]
     [Range(0f, 4f)]
@@ -706,13 +152,16 @@ public class RacerProfile : ScriptableObject
     [Header("Car")]
     [Tooltip("Any NPC car prefab with VehiclePhysics and VehicleAI. Power and turbo / supercharger are read from it.")]
     public GameObject carPrefab;
+    // Name of the racer's car
     public string carName;
     [Header("Bets")]
     [Tooltip("One per route of the controller, in order. Fewer than the routes: the last one repeats.")]
     public int[] bets = new int[] { 150, 200, 250 };
 
+    // Id of the racer (the asset name when empty)
     public string Key { get; }
 
+    // Bet for a route
     public int BetFor(int route);
 }
 ```
@@ -788,6 +237,7 @@ public class StreetRaceController : MonoBehaviour, ISaveable
     public int hornCount = 3;
     [Tooltip("Seconds between honks.")]
     public float hornInterval = 2f;
+    // Moving this far before the start is a false start (m)
     [Tooltip("False start: a lined-up car that moves this many metres ahead between the first honk and the last one calls the race off. The opponent honks long and goes back to its spot; nobody pays, and it can race again tonight.")]
     public float falseStartDistance = 2.5f;
     [Header("Rules")]
@@ -822,11 +272,13 @@ public class StreetRaceController : MonoBehaviour, ISaveable
     [ReadOnly]
     public float currentBetValue;
 
+    // Null on a map without street races
     public static StreetRaceController Instance { get; private set; }
     // Set by the map's time window (TimeWindowEvents: onOpen = OpenStreetRaces or EnableAllCars, onClose = the Close ones)
     public bool RacesOpen { get; private set; }
     // Someone is racing or about to: nobody else can bet now
     public bool IsBusy { get; }
+    // How many routes
     public int RouteCount { get; }
 
     // Where a race on this route starts (its spline's beginning) and the way it goes from there
@@ -836,12 +288,17 @@ public class StreetRaceController : MonoBehaviour, ISaveable
     // still waiting (set-day closed the window, set-time opened it again, the console paused the game in between) ran
     // after the cars came out and hid them, and a save loaded inside the window got its cars hidden 10 s later.
     public void OpenStreetRaces();
+    // No more races (the time window closed)
     public void CloseStreetRaces();
+    // Starts the honk countdown
     public void StartCountdown();
+    // Cancels the countdown
     public void CancelCountdown();
+    // Starts the race
     public void StartRace();
     // Debug: the opponent stuck somewhere it can't drive out of
     public void PushOpponentFree();
+    // Puts the opponent back on the route
     public void ResetOpponentOntoRoute();
     // A racer crossed the last checkpoint (on its own machine)
     public void PlayerFinishRace();
@@ -853,12 +310,17 @@ public class StreetRaceController : MonoBehaviour, ISaveable
     public void EnableAllCars();
     // Waits for any race or race setup in progress before hiding the cars
     public void DisableAllCars();
+    // Co-op: state of the races
     public MSLPRaceStateMessage CaptureNetworkState();
+    // Co-op: positions of the racers' cars
     public void CaptureNetworkCars(List<MSLPRaceCarState> cars);
+    // Co-op: takes the races' state from the host
     public void ApplyNetworkState(MSLPRaceStateMessage state);
+    // Co-op: takes the cars from the host
     public void ApplyNetworkCars(MSLPRaceCarState[] cars);
     // The races are the host's: a client never writes them
     public void Save();
+    // Restores the races (called by the game when loading)
     public void Load();
 
     [Serializable]
@@ -891,37 +353,5 @@ public class StreetRaceController : MonoBehaviour, ISaveable
         AfterStopping = 1,
         AfterFinishing = 2
     }
-}
-```
-
-## StripClub
-
-`Maps/Brazil/Scripts/StripClub.cs`
-
-```csharp
-// The strip club show: interaction, music and the money it costs.
-public class StripClub : MonoBehaviour, IInteractable
-{
-    [Header("Visuals")]
-    public Renderer _renderer;
-    public Material onMat;
-    public Material offMat;
-    public Renderer rendererToOutline;
-    [Header("Show")]
-    [Tooltip("The video player of the show: its Target Texture is shown over the screen while it plays.")]
-    public GameObject videoPlayer;
-    public float showTimeMultiplier = 6f;
-    public float minDrainInterval = 5f;
-    public float maxDrainInterval = 10f;
-    public int minDrainAmount = 2;
-    public int maxDrainAmount = 25;
-    [Header("Music")]
-    public AudioClip[] songs;
-
-    public void Show();
-    public void Hide();
-    public void Interact();
-    public void NotInteract();
-    public void CheckLights();
 }
 ```
