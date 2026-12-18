@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 764f4b54f419da1448f766806f00695b, type: 3}
+  m_Name: Mega Store Website
+  m_EditorClassIdentifier: MSLP.GameBase::WebsiteTheme
+  siteName: Mega Store
+  domain: megastore.com
+  tagline:
+    english: 
+    portuguese: 
+    spanish: 
+    italian: 
+    french: 
+    russian: 
+    chineseTraditional: 
+    chineseSimplified: 
+    japanese: 
+    korean: 
+    more:
+      german: 
+      polish: 
+      turkish: 
+      ukrainian: 
+      swedish: 
+      finnish: 
+      dutch: 
+      czech: 
+      hungarian: 
+      romanian: 
+      danish: 
+      norwegian: 
+      indonesian: 
+      vietnamese: 
+      greek: 
+      bulgarian: 
+      thai: 
+  notice:
+    english: 
+    portuguese: 
+    spanish: 
+    italian: 
+    french: 
+    russian: 
+    chineseTraditional: 
+    chineseSimplified: 
+    japanese: 
+    korean: 
+    more:
+      german: 
+      polish: 
+      turkish: 
+      ukrainian: 
+      swedish: 
+      finnish: 
+      dutch: 
+      czech: 
+      hungarian: 
+      romanian: 
+      danish: 
+      norwegian: 
+      indonesian: 
+      vietnamese: 
+      greek: 
+      bulgarian: 
+      thai: 
+  logoImage: {fileID: 0}
+  logo: 0
+  wallpaperImage: {fileID: 0}
+  wallpaper: {r: 0, g: 0, b: 0, a: 0}
+  retro: 0
+  radius: 12
+  page: {r: 1, g: 1, b: 1, a: 1}
+  header: {r: 1, g: 1, b: 1, a: 1}
+  headerText: {r: 0.105882354, g: 0.11372549, b: 0.12156863, a: 1}
+  logoColor: {r: 0.8901961, g: 0.105882354, b: 0.13725491, a: 1}
+  detail: {r: 0, g: 0, b: 0, a: 0}
+  stripes: []
+  text: {r: 0.105882354, g: 0.11372549, b: 0.12156863, a: 1}
+  muted: {r: 0.37254903, g: 0.4, b: 0.42745098, a: 1}
+  accent: {r: 0.8901961, g: 0.105882354, b: 0.13725491, a: 1}
+  accentText: {r: 1, g: 1, b: 1, a: 1}
+  card: {r: 1, g: 1, b: 1, a: 1}
+  cardLine: {r: 0.8901961, g: 0.9019608, b: 0.9137255, a: 1}
+  tile: {r: 0.95686275, g: 0.9607843, b: 0.9647059, a: 1}
+  line: {r: 0.9254902, g: 0.93333334, b: 0.9411765, a: 1}

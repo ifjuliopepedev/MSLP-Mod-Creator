@@ -1,0 +1,190 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9b932b21a53e92439f37f751aff9f19, type: 3}
+  m_Name: Map Template
+  m_EditorClassIdentifier: MSLP.GameBase::MapDefinition
+  mapName: Map Template
+  mapID: template_map
+  mapScenePath: Assets/MSLP Mod Creator/Templates/Map/Map Template.unity
+  mapSceneName: Map Template
+  dayNightVolumeData: {fileID: 0}
+  timeRules:
+    mode: 0
+    minutesPerRealSecond: 0.5
+    startDay: 1
+    startHour: 8
+    startMinute: 1
+    fixedHour: 12
+    fixedMinute: 0
+  weatherRules:
+    preset: 0
+    customWeather:
+      rains: 1
+      dryCloudCover: {x: 0.1, y: 0.45}
+      dryHours: {x: 18, y: 60}
+      cloudBuildHours: {x: 2, y: 4}
+      rainHours: {x: 3, y: 10}
+      rainPeak: {x: 0.35, y: 0.85}
+      clearHours: {x: 2, y: 5}
+      stormChance: 0.15
+      wind: 0
+  skyRules:
+    sunIntensity: 1
+    sunTemperatureOffset: 0
+    fogDistance: 1
+  economyRules:
+    currency: 0
+    customSymbol: $
+    symbolAfterValue: 0
+    startingMoney: {x: 1800, y: 2200}
+    taxi: 1
+    taxiPricePerKm: 100
+    taxiMinPrice: 25
+    towTruck: 1
+    towCalloutFee: 50
+    towPricePerKm: 500
+    towMinPrice: 20
+    towMaxPrice: 600
+    taxiPriceMultiplier: 1
+    towPriceMultiplier: 1
+    hospitalBill: 300
+  playerRules:
+    phone: 1
+    inventory: 1
+    worldMap: 1
+    energy: 1
+    hunger: 1
+    thirst: 1
+    stamina: 1
+    canDie: 1
+    hospitalHours: 6
+  spawnGenericItems: 1
+  mapSelector:
+    selectorBanner: {fileID: 0}
+    loadingScreenBG: {fileID: 0}
+    description:
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    - 
+    info: []
+    mapInfo01:
+      translations:
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+    mapInfo02:
+      translations:
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+    mapInfo03:
+      translations:
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+      - 
+  sceneNameToLoad: 
