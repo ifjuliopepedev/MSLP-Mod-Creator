@@ -48,7 +48,7 @@ public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
     public static bool IsHittingItem { get; }
     public static float PickupCooldownUntil { get; }
     [Header("Data")]
-    public ItemData Data { get; private set; }
+    public global::ItemData Data { get; private set; }
     public string UniqueName { get; private set; }
     public bool IsMoving { get; private set; }
     public bool IsDirty { get; private set; }
@@ -70,9 +70,9 @@ public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
     #region Methods
     public void MarkDespawning() { }
     public void CallValidate() { }
-    public static string UniqueNameFor(ItemData data, int uid) { return default; }
-    public static string SavePrefixFor(ItemData data, int uid) { return default; }
-    public void Initialize(ItemData newData, int uid, bool applyPhysics = false) { }
+    public static string UniqueNameFor(global::ItemData data, int uid) { return default; }
+    public static string SavePrefixFor(global::ItemData data, int uid) { return default; }
+    public void Initialize(global::ItemData newData, int uid, bool applyPhysics = false) { }
     public void RememberRest() { }
     public void Save() { }
     public void Load() { }
@@ -81,6 +81,7 @@ public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
     public void SetInventoryOwner(string playerId) { }
     public void SetRigidbodyLastPositionDebug() { }
     public void Tick() { }
+    public void PlayPartSound(global::ItemData data, bool mounted) { }
     public void Interact() { }
     public void Interact(MSLPPlayer player) { }
     public void NotInteract() { }

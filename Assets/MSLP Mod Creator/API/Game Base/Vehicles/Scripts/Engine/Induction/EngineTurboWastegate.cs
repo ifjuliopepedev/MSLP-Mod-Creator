@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EngineTurboWastegate : MonoBehaviour, ISaveable, IPlayerInteractable, INetworkPartState
+public class EngineTurboWastegate : MonoBehaviour, ISaveable, INetworkPartState, IPlayerInteractable
 {
     #region Fields
     [HideIf("isScrew")]

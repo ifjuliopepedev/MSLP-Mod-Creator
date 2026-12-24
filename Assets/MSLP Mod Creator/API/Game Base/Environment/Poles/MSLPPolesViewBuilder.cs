@@ -68,11 +68,8 @@ namespace MSLP.Poles
 
             BuildWireMeshes(manager, config, wiresRoot);
 
-            // Runtime builds: poles never move, so collapse their renderers into static batches
-            // (with cascaded shadows every unbatched renderer costs several draws). The editor
-            // skips this so handle drags stay individually posable. Requires readable meshes;
-            // art meshes with Read/Write off are skipped and the SRP batcher stays the fallback.
-            if (Application.isPlaying) StaticBatchingUtility.Combine(polesRoot.gameObject);
+            // No static batching: the GPU Resident Drawer instances identical poles in one draw (shadows included),
+            // and a statically batched renderer is left out of it
 
             ApplyGeneratedFlags(container);
         }

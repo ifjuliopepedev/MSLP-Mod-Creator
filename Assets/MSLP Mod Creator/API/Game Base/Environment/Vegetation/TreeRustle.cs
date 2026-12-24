@@ -7,4 +7,7 @@ using UnityEngine;
 
 public sealed class TreeRustle : MonoBehaviour
 {
+    #region Properties
+    public static int NearbyTrees { get; private set; }
+    #endregion
 }

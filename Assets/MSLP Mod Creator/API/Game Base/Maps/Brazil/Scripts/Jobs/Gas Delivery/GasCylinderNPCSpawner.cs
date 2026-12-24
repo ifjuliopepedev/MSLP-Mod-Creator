@@ -15,7 +15,7 @@ public class GasCylinderNPCSpawner : JobNPCSpawner
     #region Properties
     public bool CanSpawnToday { get; }
     protected override GameObject NPCPrefab { get; }
-    protected override ItemData DeliveryItem { get; }
+    protected override global::ItemData DeliveryItem { get; }
     protected override MSLPJobAction DeliverAction { get; }
     protected override string ThanksVoiceLine { get; }
     #endregion

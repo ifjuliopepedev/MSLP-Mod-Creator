@@ -28,7 +28,7 @@ public class GarageSlot : MonoBehaviour
     #endregion
 
     #region Methods
-    public void SpawnStarterItems(IReadOnlyList<ItemData> items) { }
+    public void SpawnStarterItems(IReadOnlyList<global::ItemData> items) { }
     public List<Vector3> Cells() { return default; }
     #endregion
 }

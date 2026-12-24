@@ -18,6 +18,8 @@ public class MapContent : MonoBehaviour
     public PedestrianRules pedestrianRules;
     [Tooltip("Voice lines of this map's NPCs. Empty = NPCs stay silent.")]
     public List<NPCVoiceBank> npcVoiceBanks = new List<NPCVoiceBank>();
+    [Tooltip("Animals and distant sounds of this map. Empty = the one in Resources/Ambience named after the Map ID (the game's own maps), or none.")]
+    public AmbientSounds ambientSounds;
     [Tooltip("Phone apps only this map has (a job of the map, its taxi...). Prefabs with a PhoneApp on their root.")]
     public List<PhoneApp> phoneApps = new List<PhoneApp>();
     [Tooltip("Ground height for the surface shaders. Made by My Sleeper/Graphics/Bake Ground Map. Empty = no extra dirt at the base of walls.")]
@@ -26,5 +28,9 @@ public class MapContent : MonoBehaviour
     public Vector4 groundMapRect;
     [Tooltip("The terrain under the meshes using My Sleeper/Lit's Terrain Blend. Made by My Sleeper/Terrain/Bake Terrain Blend. Empty = no blending.")]
     public MSLPTerrainBlendData terrainBlend;
+    #endregion
+
+    #region Properties
+    public static MapContent Current { get; private set; }
     #endregion
 }

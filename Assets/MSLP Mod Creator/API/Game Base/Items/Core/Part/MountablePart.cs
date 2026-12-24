@@ -10,7 +10,7 @@ public class MountablePart : MonoBehaviour
 {
     #region Fields
     [NonSerialized]
-    public ItemData data;
+    public global::ItemData data;
     public int slotIndex;
     public List<PartBolt> utilityScrews = new List<PartBolt>();
     public ItemBehaviour MyItem;
@@ -64,7 +64,7 @@ public class MountablePart : MonoBehaviour
     public void Load() { }
     public void CheckColliders() { }
     public void CallValidate() { }
-    public void Initialize(ItemData itemData) { }
+    public void Initialize(global::ItemData itemData) { }
     public ActionCheck CanAssemble(MSLPPlayer player = null) { return default; }
     public ActionCheck CanDisassemble(MSLPPlayer player = null) { return default; }
     public ActionCheck CanScrew(PartAction screwAction, MSLPPlayer player = null) { return default; }

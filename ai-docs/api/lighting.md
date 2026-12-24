@@ -28,6 +28,8 @@ public class FakeLightSource : MonoBehaviour
 
     // Lit now
     public bool On { get; }
+    // perf-vehicle-lights: none drawn, for a performance test
+    public static bool Suppressed { get; set; }
 
     // Spot and point lights go through the shader; any other type stays a Unity light
     public static bool Supports(Light light);

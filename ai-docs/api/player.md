@@ -173,9 +173,8 @@ public class MSLPPlayer : MonoBehaviour
 // player, which falls there at once, and tells the owner. Waiting for the owner let the car drive into the body.
 // The owner then says what happens (MSLPMirrorPlayer), and every copy follows it.
 // The moment of death: time almost stops, the view kicks out and then creeps in, tilting, with the sound muffled.
-// Thrown out by a deadly crash it starts as the glass goes and follows the flight: just before the body hits something
-// time snaps back, the impact lands at full speed and the view shakes. Any other death (hitting the ground, crushed,
-// drowned) already is the impact: it lasts slowMotionDeathTime. Alone in the world the whole world slows down
+// It always starts at the impact that kills: the body hitting the ground, a wall or a car, crushed or drowned. Then time
+// snaps back and the view shakes. Alone in the world the whole world slows down
 // (Time.timeScale). Online only this body does (HumanRagdoll.SetTimeScale): the others see it all at normal speed, and
 // the host's time is everyone's.
 [DisallowMultipleComponent]
@@ -203,9 +202,16 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     public float flyImpulse = 450f;
     [Tooltip("...if it also comes at least this fast (m/s). 14 m/s = 50 km/h.")]
     public float flySpeed = 14f;
+    [Tooltip("Chance (0-1) of dying from a hit that isn't always deadly, on maps where players can die.")]
+    [Range(0f, 1f)]
+    public float deathChance = 0.3f;
+    [Tooltip("Hit strength from which that chance counts. Above anything thrown at the player: only vehicles reach it.")]
+    public float riskyImpulse = 200f;
+    [Tooltip("...if it also comes at least this fast (m/s). 5.5 m/s = 20 km/h.")]
+    public float riskySpeed = 5.5f;
     [Tooltip("Fastest the body is thrown (m/s), however hard the hit.")]
     public float maxBodySpeed = 16f;
-    [Tooltip("Two people closing faster than this (m/s) both fall. Running into someone standing is about 5, walking 2.3.")]
+    [Tooltip("Two people closing faster than this (m/s): one of them falls, sometimes both. Running into someone standing is about 5, walking 2.3.")]
     public float bumpSpeed = 4f;
     [Tooltip("Seconds on the ground before getting up (random between the two).")]
     public Vector2 downTime = new Vector2(2f, 5f);
@@ -226,8 +232,10 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     [Header("Falls")]
     [Tooltip("Falling this fast (m/s) the player goes limp. 14 m/s = a fall of about 6 m.")]
     public float fallRagdollSpeed = 14f;
-    [Tooltip("A drop this high (m) or more kills when the body reaches the ground, on maps where players can die. A roof is 3 to 4 m; below this the player gets up.")]
-    public float fallDeathHeight = 10f;
+    [Tooltip("A drop this high (m) or more kills when the body reaches the ground, on maps where players can die. From the risky height up to this one the chance of dying grows, slowly at first.")]
+    public float fallDeathHeight = 15f;
+    [Tooltip("A drop this high (m) or more knocks the player down, and from here up it can kill. Lower ones never do.")]
+    public float fallRiskHeight = 5f;
     [Tooltip("After reaching the ground, seconds still rolling down until the player dies, on maps where players can die. Also how long a fall that never reaches the ground lasts (out of the map).")]
     public float rollDeathTime = 8f;
     [Tooltip("Going down ground at least this steep (degrees) too fast, the player loses balance. Streets are far less: this is for mountains and ravines.")]
@@ -243,16 +251,10 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     [Tooltip("How slow it gets (1 = normal speed).")]
     [Range(0.03f, 1f)]
     public float slowMotionScale = 0.08f;
-    [Tooltip("Real seconds it takes to slow down: the glass breaking still reads as a hit.")]
+    [Tooltip("Real seconds it takes to slow down: the impact still reads as a hit.")]
     public float slowMotionEaseIn = 0.08f;
-    [Tooltip("Longest the slow motion of a flight out of a vehicle lasts (real seconds).")]
-    public float slowMotionMaxTime = 2.2f;
-    [Tooltip("How long it lasts for any other death, already on the ground (real seconds).")]
+    [Tooltip("How long it lasts (real seconds).")]
     public float slowMotionDeathTime = 1.4f;
-    [Tooltip("Shortest the slow motion of a flight out of a vehicle lasts (real seconds), even with something right in front: the glass breaking and the wall or car it hit are the scene.")]
-    public float slowMotionMinTime = 0.9f;
-    [Tooltip("Back to full speed when the body would hit something within this time at full speed (s).")]
-    public float slowMotionSnapAhead = 0.1f;
     [Tooltip("Sounds muffled down to this frequency at the slowest (Hz).")]
     public float slowMotionMuffle = 700f;
     [Header("Death Camera")]
@@ -280,6 +282,9 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     public AnimationClip walkClip;
     [Tooltip("Plays fully at the controller's run speed. Empty = walk only.")]
     public AnimationClip runClip;
+    [Tooltip("Speed of the run animation. Lower = longer, calmer strides (the steps heard follow the controller's Stride).")]
+    [Range(0.5f, 1.5f)]
+    public float runClipSpeed = 0.9f;
     [Tooltip("Smoothing of the speed (s).")]
     public float speedSmoothTime = 0.1f;
     // Sitting (empty = idle)
@@ -292,6 +297,8 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
 
     public Vector3 BodyVelocity { get; }
     public float BumpSpeed { get; }
+    public bool IsSimulatedHere { get; }
+    public int BumpOrder { get; }
     public bool IsKnockedDown { get; }
     // The player has a body model
     public bool HasBody { get; }
@@ -314,8 +321,12 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     public void TakeHit(float hit, float speed, Vector3 contact, Vector3 velocity);
     // Ran into someone: an ordinary fall
     public void TakeBump(Vector3 contact, Vector3 push);
+    public void TakeShove(Vector3 shove);
+    // Another player drags this one by a part of the body. The time on the ground keeps counting: nobody can be held
+    // down for good.
+    public void PullBody(int part, Vector3 target);
     // Owner: a car or a person simulated on another machine hit this player there
-    public void ApplyRemoteHit(Vector3 contact, Vector3 push, bool flies);
+    public void ApplyRemoteHit(Vector3 contact, Vector3 push, bool deadly);
     // Out of breath under water (PlayerWater). Always to the hospital, even where falls and crashes can't kill: lying
     // at the bottom forever is no way out.
     public void Drown();
@@ -456,9 +467,9 @@ public class PlayerController : MonoBehaviour
         public float bodyMass = 80f;
         // Meters per step, for footsteps: walking, running, crouching
         [Header("Stride (m per step)")]
-        public float walkStrideLength = 0.85f;
-        public float runStrideLength = 1.3f;
-        public float crouchStrideLength = 0.55f;
+        public float walkStrideLength = 1.1f;
+        public float runStrideLength = 2.9f;
+        public float crouchStrideLength = 0.7f;
         [Header("Carrying")]
         [Tooltip("Held item mass (kg) that does not slow the player at all.")]
         public float carryFreeMass = 6f;
@@ -584,6 +595,8 @@ public class PlayerControlLocks
 // inside of the car blurred and the scenery stayed sharp. So the focus sits right in front of the eyes, everything is
 // beyond it by about the same, and the lens says how much. That needs its Volume at full weight, or the focus would
 // blend with the map's: only the edges fade by weight, over whatever the map has there.
+// The lens blur is one of the heaviest effects there is and dropped the FPS of weaker PCs at every fall: only the Ultra
+// post processing has it. Medium and High use the soft (Gaussian) one, several times lighter, and Low has no blur.
 // The Volumes stay on the Default layer: that is the only one the player's camera listens to (Volume Mask).
 [DisallowMultipleComponent]
 public class PlayerDaze : MonoBehaviour
@@ -658,6 +671,8 @@ public class PlayerHands : MonoBehaviour
     public Transform ActiveHoldPoint { get; }
     // Where dragged items hang from
     public Transform ActiveDragParent { get; }
+    // What dragging someone by the arm feels like (kg), 0 = nobody (PlayerBodyDrag)
+    public float DraggedBodyMass { get; set; }
     // Mass of what is in the hands (kg). Dragged items weigh half: part of the weight stays on the ground/vehicle.
     public float HeldMass { get; }
 
@@ -792,6 +807,8 @@ public class PlayerLook : MonoBehaviour
     public float Yaw { get; }
     // The zoom key is held
     public bool IsZooming { get; private set; }
+    // The options' field of view, across the screen (degrees). 0: the camera's own defaultFov
+    public float HorizontalFov { get; set; }
     public float Sensitivity { get; set; }
     // The mouse can turn the view now (not paused or locked)
     public bool CanLook { get; }

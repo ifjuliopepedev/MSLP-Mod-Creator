@@ -54,6 +54,7 @@ public class PlayerLook : MonoBehaviour
     public Transform AimTransform { get; }
     public float Yaw { get; }
     public bool IsZooming { get; private set; }
+    public float HorizontalFov { get; set; }
     public float Sensitivity { get; set; }
     public bool CanLook { get; }
     public static float PadSpeed { get; set; }

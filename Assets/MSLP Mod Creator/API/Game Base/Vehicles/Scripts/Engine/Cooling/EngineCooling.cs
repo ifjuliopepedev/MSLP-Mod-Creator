@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EngineCooling : MonoBehaviour, ISaveable, IFluidStore, IVehicleStartCondition
+public class EngineCooling : MonoBehaviour, IVehicleStartCondition, IFluidStore, ISaveable
 {
     #region Fields
     public const float AMBIENT_TEMPERATURE = 34f;

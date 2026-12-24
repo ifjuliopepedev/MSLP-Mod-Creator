@@ -9,11 +9,16 @@ namespace NPC.Vehicle
 {
     public static class RouteNetwork
     {
+        #region Properties
+        public static IReadOnlyCollection<global::NPC.Vehicle.Route> Routes { get; }
+        #endregion
+
         #region Methods
         public static void Add(global::NPC.Vehicle.Route route) { }
         public static void Remove(global::NPC.Vehicle.Route route) { }
         public static void MarkDirty() { }
         public static void EnsureBuilt() { }
+        public static string Audit() { return default; }
         #endregion
     }
 }

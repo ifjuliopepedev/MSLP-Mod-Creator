@@ -14,6 +14,7 @@ public sealed class MapReflectionProbes
     #region Methods
     public void Setup(ReflectionProbe skyProbe) { }
     public void Dispose() { }
+    public void SetMaxResolution(int resolution) { }
     public void SetEnabled(bool enabled) { }
     public void Tick(float sunHeight, float clearSky, float hour) { }
     #endregion

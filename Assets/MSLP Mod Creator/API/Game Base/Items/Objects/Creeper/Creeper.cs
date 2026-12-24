@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Creeper : MonoBehaviour, IPlayerInteractable, ISeatPose
+public class Creeper : MonoBehaviour, ISeatPose, IPlayerInteractable
 {
     #region Fields
     [SerializeField]

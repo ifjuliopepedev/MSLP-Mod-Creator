@@ -46,6 +46,11 @@ public class NPCHumanManager : MonoBehaviour
     public float stuckRecycleTime = 8f;
     [Tooltip("Someone running from the rain for this long is recycled when the camera isn't looking (s). Whoever spawns in its place comes with an umbrella.")]
     public float rainRunRecycleTime = 20f;
+    [Header("Variety")]
+    [Tooltip("After about this long on the street (s), someone is swapped for a new person when the camera is away and not looking: walking around, the player doesn't keep meeting the same people.")]
+    public float refreshTime = 120f;
+    [Tooltip("...only when the camera is at least this far from them (m).")]
+    public float refreshMinDistance = 45f;
     [Header("Bodies")]
     [Tooltip("Someone who won't get up is removed after the camera stays at least this far from the body (m)...")]
     public float bodyRemoveDistance = 30f;
@@ -66,6 +71,7 @@ public class NPCHumanManager : MonoBehaviour
     public float limitUpdateInterval = 5f;
     [Tooltip("Initial pool size. Grows to the map's maxPedestrians if smaller.")]
     public int poolSize = 35;
+    public static bool Suppressed;
     #endregion
 
     #region Properties
@@ -78,6 +84,8 @@ public class NPCHumanManager : MonoBehaviour
     public void CaptureNetworkPedestrians(List<NetworkPedestrian> pedestrians) { }
     public bool ReportHit(NPCHumanAI npc, Vector3 contact, Vector3 push, bool flies) { return default; }
     public void ServerApplyHit(int id, Vector3 contact, Vector3 push, bool flies) { }
+    public bool TryGetNetworkId(NPCHumanAI npc, out int id) { id = default; return default; }
+    public void ServerPullBody(int id, int part, Vector3 target) { }
     public void ApplyNetworkPedestrians(NetworkPedestrian[] pedestrians) { }
     public void RegisterWanderZone(NPCWanderZone zone) { }
     public void UnregisterWanderZone(NPCWanderZone zone) { }

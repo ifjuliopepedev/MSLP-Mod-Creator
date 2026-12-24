@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EngineCarburetor : MonoBehaviour, ISaveable, IEngineFuelSystem, IPlayerInteractable, IEnginePowerModifier, IVehicleStartCondition, INetworkPartState
+public class EngineCarburetor : MonoBehaviour, IEnginePowerModifier, IVehicleStartCondition, ISaveable, IEngineFuelSystem, INetworkPartState, IPlayerInteractable
 {
     #region Fields
     public const float RICHEST_AFR = 10.5f;

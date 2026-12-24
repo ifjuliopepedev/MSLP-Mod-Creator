@@ -13,13 +13,13 @@ public class ItemSpawnEvent : global::UnityEngine.Events.UnityEvent<ItemBehaviou
 public class InitialSpawnItem : MonoBehaviour
 {
     #region Fields
-    public ItemData itemData;
+    public global::ItemData itemData;
     [Tooltip("Unique name of the item, for items this scene must not reference directly (a vehicle's parts). Used when Item Data is empty.")]
     public string itemID;
     public MountSlot slot;
     public ItemSpawnEvent OnSpawn;
     [SerializeField]
-    private string spawnerID = "ae2efd9e0df1";
+    private string spawnerID = "e3727756d0de";
     #endregion
 
     #region Properties

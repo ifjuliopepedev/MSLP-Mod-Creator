@@ -9,6 +9,6 @@ public class ItemBundle : ScriptableObject
 {
     #region Fields
     public bool autoLoadOnStart = true;
-    public List<ItemData> items;
+    public List<global::ItemData> items;
     #endregion
 }

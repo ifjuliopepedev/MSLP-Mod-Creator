@@ -8,6 +8,12 @@ using UnityEngine;
 public class PedestrianRules : ScriptableObject
 {
     #region Fields
+    [Header("People")]
+    [Tooltip("Share of men among the pedestrians (0.7 = 70% men, 30% women).")]
+    [Range(0f, 1f)]
+    public float maleShare = 0.7f;
+    [Tooltip("How often each outfit is worn here, by its name in the Outfits assets. Not listed = 1.")]
+    public List<PedestrianRules.OutfitChance> outfitWeights = new List<PedestrianRules.OutfitChance>();
     [Header("Amount")]
     [Tooltip("Pedestrians at the lowest population option.")]
     public int minPedestrians = 5;
@@ -37,6 +43,7 @@ public class PedestrianRules : ScriptableObject
     public int GetTargetCount(float populationOption, int day, int hour, float exactHour) { return default; }
     public float GetDensity(int day, int hour, float exactHour) { return default; }
     public float BaseDensity(float hour) { return default; }
+    public float GetOutfitWeight(string outfit) { return default; }
     public int GetCap(int day, int hour) { return default; }
     #endregion
 
@@ -56,6 +63,17 @@ public class PedestrianRules : ScriptableObject
 
         #region Methods
         public int Resolve(int maxPedestrians) { return default; }
+        #endregion
+    }
+
+    [Serializable]
+    public class OutfitChance
+    {
+        #region Fields
+        public string outfit;
+        [Tooltip("1 = like the outfits not listed. 0 = never, 4 = four times as often.")]
+        [Range(0f, 10f)]
+        public float weight = 1f;
         #endregion
     }
     #endregion

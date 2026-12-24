@@ -5,7 +5,127 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: MSLPAudios, ObjectVibration, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NewInput, MSLPDebug, MSLPManager, MSLPReferences, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, CallTicks, DisableByDistance, MSLPSave, ISaveable, SaveGameManager, SaveTransform, GameSettingsConfig, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationManager, MoreLanguages, TMPLocalizer
+Types: AmbientPlace, AmbientSounds, AmbientZone, MSLPAudios, ObjectVibration, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NewInput, MSLPDebug, MSLPManager, MSLPReferences, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, CallTicks, DisableByDistance, RuntimePerformance, MSLPSave, ISaveable, SaveGameManager, SaveTransform, GameSettingsConfig, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationManager, MoreLanguages, TMPLocalizer
+
+## AmbientPlace, AmbientSounds
+
+`Core/Audios/AmbientSounds.cs`
+
+```csharp
+// Where a sound of the ambience belongs. AmbientAudio finds the place by itself; an Ambient Zone can say it.
+public enum AmbientPlace
+{
+    // Streets and buildings
+    City = 0,
+    // Grass and dirt with few trees: pasture, farms, roadside
+    Field = 1,
+    // Many trees around
+    Forest = 2,
+    // The bank of a river or a lake
+    Water = 3,
+    // Around the buildings of a farm. Comes on top of what the ground is.
+    Farm = 4
+}
+
+// The life heard around the player on a kind of map: birds by day, frogs and dogs at night, each in its place.
+// AmbientAudio plays it: one animal at a time, with silence in between. Each map has its own: in its Map Content, or in
+// a Resources/Ambience folder with the Map ID as its name, so it only loads with that map.
+[CreateAssetMenu(menuName = "My Sleeper/Environment/Ambient Sounds", fileName = "Ambient Sounds")]
+public class AmbientSounds : ScriptableObject
+{
+    [Range(0f, 1f)]
+    public float volume = 1f;
+    [Tooltip("Seconds of silence between one animal and the next (random between the two). Higher = rarer.")]
+    public Vector2 silence = new Vector2(40f, 110f);
+    public List<AmbientSounds.Sound> sounds = new List<AmbientSounds.Sound>();
+    [Header("Farms")]
+    [Tooltip("Where the farms of this map are. Filled by My Sleeper/Map/Find Farms For Ambience. An Ambient Zone of type Farm in the map does the same.")]
+    public List<AmbientSounds.Farm> farms = new List<AmbientSounds.Farm>();
+    [Header("Distant City")]
+    [Tooltip("Loop of the traffic of a city far away, heard from its side. Only outside: in the streets the real cars are heard. The city is where the traffic routes of type City are. Empty = none.")]
+    public AudioClip distantCity;
+    [Range(0f, 1f)]
+    public float distantCityVolume = 0.25f;
+    [Tooltip("Meters out of the last streets where it starts to be heard (x) and is at its loudest (y).")]
+    public Vector2 distantCityFadeIn = new Vector2(60f, 220f);
+    [Tooltip("Meters out where it starts to fade (x) and is gone (y).")]
+    public Vector2 distantCityFadeOut = new Vector2(400f, 1100f);
+
+    [Serializable]
+    public class Sound
+    {
+        // Only to tell them apart here
+        public string name;
+        [Tooltip("One picked at random each time. A loop plays the first.")]
+        public AudioClip[] clips;
+        [Tooltip("On: sings for a while from one spot near the player, then stops, and starts again later from another. Off: once, now and then, from somewhere near.")]
+        public bool loop;
+        [Tooltip("Loops: seconds it sings, and seconds of rest until the next (random between the two).")]
+        public Vector2 loopLength = new Vector2(25f, 60f);
+        public Vector2 loopPause = new Vector2(40f, 140f);
+        [Range(0f, 1f)]
+        public float volume = 0.5f;
+        [Header("When")]
+        [Tooltip("Hour of the day it starts and ends. It can cross midnight (19 to 5).")]
+        [Range(0f, 24f)]
+        public float fromHour;
+        [Range(0f, 24f)]
+        public float toHour = 24f;
+        [Tooltip("Quiet when it rains more than this (0-1).")]
+        [Range(0f, 1f)]
+        public float maxRain = 0.15f;
+        [Header("Where (chance against the others)")]
+        [Range(0f, 1f)]
+        public float inCity;
+        [Range(0f, 1f)]
+        public float inField;
+        [Range(0f, 1f)]
+        public float inForest;
+        [Range(0f, 1f)]
+        public float nearWater;
+        [Tooltip("Heard around the map's farms (Farms, below), and it comes from the farm itself.")]
+        [Range(0f, 1f)]
+        public float nearFarm;
+        [Header("Position")]
+        [Tooltip("How far from the player it comes from (m).")]
+        public Vector2 distance = new Vector2(15f, 40f);
+        [Tooltip("How high above the player (m): birds in the trees, frogs on the ground.")]
+        public Vector2 height = new Vector2(3f, 10f);
+        public Vector2 pitch = new Vector2(0.95f, 1.05f);
+    }
+
+    [Serializable]
+    public class Farm
+    {
+        public string name;
+        public Vector3 position;
+        [Min(1f)]
+        public float radius = 50f;
+    }
+}
+```
+
+## AmbientZone
+
+`Core/Audios/AmbientZone.cs`
+
+```csharp
+// Says which place this is for the ambience, where the guess of AmbientAudio isn't what the map wants: a park in the
+// middle of the city, a farm among trees... Put it in the map and set the radius. Optional: without any, it is guessed.
+// Always, so Show Ambience lists it in the Scene view too
+[AddComponentMenu("My Sleeper/Ambient Zone")]
+public class AmbientZone : MonoBehaviour
+{
+    public AmbientPlace place = AmbientPlace.Forest;
+    [Min(1f)]
+    public float radius = 60f;
+
+    public static IReadOnlyList<AmbientZone> All { get; }
+
+    // The zone this point is in (the smallest, where two overlap), or false. A farm doesn't say what the ground is.
+    public static bool TryGet(Vector3 point, out AmbientPlace place);
+}
+```
 
 ## MSLPAudios
 
@@ -19,6 +139,10 @@ public class MSLPAudios : MonoBehaviour
     public MSLPAudios.Vehicles vehicles;
     // Sounds of the world: doors, wind, rain
     public MSLPAudios.Environment environment;
+    // Sounds of the player
+    public MSLPAudios.Player player;
+    [Tooltip("What each type of item sounds like when mounted, removed and dropped.")]
+    public ItemSoundLibrary itemSounds;
 
     // Null outside the game scene
     public static MSLPAudios Instance { get; private set; }
@@ -79,6 +203,26 @@ public class MSLPAudios : MonoBehaviour
         public AudioClip rainOnCarRoof;
         [Tooltip("A vehicle passing close and fast: the rush of air. Heard on foot and driving.")]
         public AudioClip passByWhoosh;
+        [Header("Doors and Gates")]
+        [Tooltip("Sounds of each door material (wood, metal, gate), for doors with no clips of their own.")]
+        public DoorSounds doorSounds;
+    }
+
+    [Serializable]
+    public class Player
+    {
+        [Tooltip("Eating, one picked at random.")]
+        public AudioClip[] eatClips;
+        [Tooltip("Drinking (food that takes more thirst than hunger), one picked at random.")]
+        public AudioClip[] drinkClips;
+        [Tooltip("An item going into the inventory, one picked at random.")]
+        public AudioClip[] inventoryStoreClips;
+        [Tooltip("An item coming out of the inventory, one picked at random.")]
+        public AudioClip[] inventoryTakeClips;
+        [Tooltip("Loop of heavy breathing of the male character, louder the more tired from running (PlayerBreathing).")]
+        public AudioClip breathingLoop;
+        [Tooltip("The same for the female character. Empty = the male one with a higher pitch.")]
+        public AudioClip femaleBreathingLoop;
     }
 }
 ```
@@ -842,6 +986,9 @@ namespace AudioUtilities
     // Every sound goes through the game mixer (GameSettingsConfig): Game follows the effects volume, UI the interface one.
     public static class PlayAudioQuickly
     {
+        // The group of the effects volume, for sources made elsewhere
+        public static global::UnityEngine.Audio.AudioMixerGroup GameGroup { get; }
+
         // priority: 0 (most important) to 256; -1 = the default for its kind. channel: which volume option it follows.
         public static void PlayAudio(Transform target, AudioClip clip, bool destroyWhenFinish = false, float delay = 0f, float volume = 1f, float pitch = 1f, float spatialBlend = 0f, bool playOnAwake = false, bool loop = false, int priority = -1, global::AudioUtilities.PlayAudioQuickly.Channel channel = global::AudioUtilities.PlayAudioQuickly.Channel.Game);
         // A sound at a point in the world (a whoosh, an impact): pooled, nothing left behind
@@ -963,6 +1110,23 @@ public class DisableByDistance : MonoBehaviour
     public void SetDrawDistance();
     // colliderMargin: extra meters for the colliders, from how fast the view is moving (CallTicks)
     public void Tick(Vector3 viewPosition, float colliderMargin);
+}
+```
+
+## RuntimePerformance
+
+`Core/Optimizers/RuntimePerformance.cs`
+
+```csharp
+// Engine settings set from code before the first scene, so they are the same in the Editor and in every build.
+// Physics: the solver used to run 30 position and 30 velocity iterations on every contact of every body (6 and 1 are
+// Unity's defaults). 12 and 6 keep stacks, ragdolls and wheels steady; the trailer hitch raises its own two bodies
+// (TrailerHitch). Texture uploads: a larger buffer, so big textures stream in without the buffer growing mid-game.
+// LOD bias: the project's 2 kept every object on its detailed model up to twice the distance its LODs were made for.
+public static class RuntimePerformance
+{
+    public const int SolverIterations = 12;
+    public const int SolverVelocityIterations = 6;
 }
 ```
 

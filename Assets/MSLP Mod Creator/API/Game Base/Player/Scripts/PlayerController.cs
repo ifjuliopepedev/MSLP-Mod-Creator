@@ -81,9 +81,9 @@ public class PlayerController : MonoBehaviour
         [Tooltip("Body mass (kg), used to weigh what the player carries.")]
         public float bodyMass = 80f;
         [Header("Stride (m per step)")]
-        public float walkStrideLength = 0.85f;
-        public float runStrideLength = 1.3f;
-        public float crouchStrideLength = 0.55f;
+        public float walkStrideLength = 1.1f;
+        public float runStrideLength = 2.9f;
+        public float crouchStrideLength = 0.7f;
         [Header("Carrying")]
         [Tooltip("Held item mass (kg) that does not slow the player at all.")]
         public float carryFreeMass = 6f;

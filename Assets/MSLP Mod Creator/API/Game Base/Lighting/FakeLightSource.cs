@@ -20,6 +20,7 @@ public class FakeLightSource : MonoBehaviour
 
     #region Properties
     public bool On { get; }
+    public static bool Suppressed { get; set; }
     #endregion
 
     #region Methods

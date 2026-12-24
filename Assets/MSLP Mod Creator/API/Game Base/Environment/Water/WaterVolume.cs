@@ -10,11 +10,13 @@ public sealed class WaterVolume : MonoBehaviour
 {
     #region Properties
     public Color DeepColor { get; private set; }
+    public bool IsOpenWater { get; }
     #endregion
 
     #region Methods
     public string Describe() { return default; }
     public string BottomDepth(Vector3 position) { return default; }
+    public bool Covers(Vector3 position) { return default; }
     public bool Contains(Vector3 position) { return default; }
     public bool TryGetSurface(Vector3 position, out float height) { height = default; return default; }
     #endregion

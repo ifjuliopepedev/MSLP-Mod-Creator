@@ -145,6 +145,8 @@ public class NPCHumanAI : MonoBehaviour, IHumanImpactTarget
     #region Properties
     public Vector3 BodyVelocity { get; }
     public float BumpSpeed { get; }
+    public bool IsSimulatedHere { get; }
+    public int BumpOrder { get; }
     public bool ReactsToRain { get; private set; }
     public bool HasUmbrella { get; }
     public float RainRunTime { get; private set; }
@@ -178,6 +180,8 @@ public class NPCHumanAI : MonoBehaviour, IHumanImpactTarget
     public static bool IsAgentCollider(Collider collider) { return default; }
     public bool IsStandingOn(Rigidbody body) { return default; }
     public void TakeBump(Vector3 contact, Vector3 push) { }
+    public void TakeShove(Vector3 shove) { }
+    public void PullBody(int part, Vector3 target) { }
     public void TakeHit(float hit, float speed, Vector3 contact, Vector3 velocity) { }
     public void ApplyRemoteHit(Vector3 contact, Vector3 push, bool flies) { }
     public void BeginRainReaction() { }

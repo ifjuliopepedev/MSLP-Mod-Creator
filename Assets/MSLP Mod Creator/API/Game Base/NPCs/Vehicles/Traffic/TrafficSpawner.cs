@@ -58,6 +58,7 @@ namespace NPC.Vehicle
         [Header("Debug")]
         [Tooltip("When ON: NPCs spawn kinematic, frozen and never despawn, so you can inspect the raw spawn state (position / rotation / height).")]
         public bool debugFreezeOnSpawn;
+        public static bool Suppressed;
         public readonly HashSet<GameObject> activeVehicles = new HashSet<GameObject>();
         #endregion
 

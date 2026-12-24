@@ -22,6 +22,9 @@ public static class MSLPRoadBuilder
         public readonly List<Vector2> uvs = new List<Vector2>();
         public readonly List<Material> materials = new List<Material>();
         public readonly List<List<int>> submeshes = new List<List<int>>();
+        // Set on chunks of a bigger piece (worked out on the whole piece, so the cuts don't show); empty = recalculated
+        public List<Vector3> normals;
+        public List<Vector4> tangents;
         // The sloped skirts: they go into the terrain, so carving leaves them out
         public readonly HashSet<int> skirtVertices = new HashSet<int>();
         // Bumps from this profile instead of the piece's own (a piece lying on another road follows that road's bumps)
@@ -319,8 +322,18 @@ public static class MSLPRoadBuilder
         mesh.SetUVs(0, piece.uvs);
         mesh.subMeshCount = piece.submeshes.Count;
         for (int i = 0; i < piece.submeshes.Count; i++) mesh.SetTriangles(piece.submeshes[i], i, false);
-        mesh.RecalculateNormals();
-        mesh.RecalculateTangents();
+
+        if (piece.normals != null && piece.normals.Count == piece.vertices.Count)
+        {
+            mesh.SetNormals(piece.normals);
+            if (piece.tangents != null && piece.tangents.Count == piece.vertices.Count) mesh.SetTangents(piece.tangents);
+            else mesh.RecalculateTangents();
+        }
+        else
+        {
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+        }
         mesh.RecalculateBounds();
     }
 
@@ -331,6 +344,7 @@ public static class MSLPRoadBuilder
             int hash = 17;
             foreach (Vector3 vertex in piece.vertices) hash = hash * 31 + vertex.GetHashCode();
             foreach (Vector2 uv in piece.uvs) hash = hash * 31 + uv.GetHashCode();
+            if (piece.normals != null) foreach (Vector3 normal in piece.normals) hash = hash * 31 + normal.GetHashCode();
             foreach (List<int> submesh in piece.submeshes)
             {
                 hash = hash * 31 + submesh.Count;
@@ -338,6 +352,86 @@ public static class MSLPRoadBuilder
             }
             return hash;
         }
+    }
+    #endregion
+
+    #region Chunks
+    // A whole road in one mesh was drawn (and shadowed) entirely as soon as any bit of it was on screen: a dirt road came
+    // to 660k triangles. Big pieces are cut into square cells of the road's local space, each culled on its own.
+    private const float ChunkSize = 100f;
+    private const int ChunkMinVertices = 20000;
+
+    public static List<BuiltPiece> Chunks(BuiltPiece piece)
+    {
+        var result = new List<BuiltPiece>();
+        if (piece.vertices.Count < ChunkMinVertices)
+        {
+            result.Add(piece);
+            return result;
+        }
+
+        ComputeShading(piece, out Vector3[] normals, out Vector4[] tangents);
+        bool hasUVs = piece.uvs.Count == piece.vertices.Count;
+
+        var cells = new Dictionary<Vector2Int, BuiltPiece>();
+        var remaps = new Dictionary<Vector2Int, Dictionary<int, int>>();
+        for (int s = 0; s < piece.submeshes.Count; s++)
+        {
+            List<int> triangles = piece.submeshes[s];
+            Material material = piece.materials[s];
+
+            for (int t = 0; t + 2 < triangles.Count; t += 3)
+            {
+                Vector3 center = (piece.vertices[triangles[t]] + piece.vertices[triangles[t + 1]] + piece.vertices[triangles[t + 2]]) / 3f;
+                var cell = new Vector2Int(Mathf.FloorToInt(center.x / ChunkSize), Mathf.FloorToInt(center.z / ChunkSize));
+
+                if (!cells.TryGetValue(cell, out BuiltPiece chunk))
+                {
+                    chunk = new BuiltPiece
+                    {
+                        key = $"{piece.key} {cell.x}_{cell.y}", profile = piece.profile, collider = piece.collider,
+                        castShadows = piece.castShadows, bumpProfile = piece.bumpProfile, bumped = true,
+                        normals = new List<Vector3>(), tangents = new List<Vector4>()
+                    };
+                    cells[cell] = chunk;
+                    remaps[cell] = new Dictionary<int, int>();
+                }
+
+                Dictionary<int, int> remap = remaps[cell];
+                List<int> target = chunk.Submesh(material);
+                for (int k = 0; k < 3; k++)
+                {
+                    int index = triangles[t + k];
+                    if (!remap.TryGetValue(index, out int mapped))
+                    {
+                        mapped = chunk.vertices.Count;
+                        remap[index] = mapped;
+                        chunk.vertices.Add(piece.vertices[index]);
+                        chunk.uvs.Add(hasUVs ? piece.uvs[index] : Vector2.zero);
+                        chunk.normals.Add(normals[index]);
+                        chunk.tangents.Add(tangents[index]);
+                        if (piece.skirtVertices.Contains(index)) chunk.skirtVertices.Add(mapped);
+                    }
+                    target.Add(mapped);
+                }
+            }
+        }
+
+        foreach (BuiltPiece chunk in cells.Values)
+        {
+            chunk.hash = Hash(chunk);
+            result.Add(chunk);
+        }
+        return result;
+    }
+
+    private static void ComputeShading(BuiltPiece piece, out Vector3[] normals, out Vector4[] tangents)
+    {
+        var mesh = new Mesh();
+        Upload(mesh, piece);
+        normals = mesh.normals;
+        tangents = mesh.tangents;
+        Object.DestroyImmediate(mesh);
     }
     #endregion
 

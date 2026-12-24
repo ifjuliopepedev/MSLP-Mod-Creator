@@ -14,13 +14,13 @@ public class PlayerFootsteps : MonoBehaviour
     public AudioClip[] defaultClips;
     [Header("Volume")]
     [Range(0f, 1f)]
-    public float walkVolume = 0.55f;
+    public float walkVolume = 0.42f;
     [Range(0f, 1f)]
-    public float runVolume = 0.9f;
+    public float runVolume = 0.68f;
     [Range(0f, 1f)]
-    public float crouchVolume = 0.25f;
+    public float crouchVolume = 0.17f;
     [Range(0f, 1f)]
-    public float landingVolume = 1f;
+    public float landingVolume = 0.75f;
     #endregion
 
     #region Methods

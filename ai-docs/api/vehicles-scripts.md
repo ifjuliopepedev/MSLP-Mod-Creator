@@ -564,7 +564,7 @@ public class BrakePadsValues : MonoBehaviour
 // The service brakes of every vehicle. Brakes the wheels of VehicleSystems.Wheels by axle, with the settings of the
 // VehicleSetup (Brakes): force, front / rear share and ABS. The VehicleSpec says which parts they need (Brake stage):
 // nothing listed = fixed brakes, always full. With a master cylinder listed they also scale with the brake fluid.
-public class VehicleBrakes : MonoBehaviour, ISaveable, IFluidStore
+public class VehicleBrakes : MonoBehaviour, IFluidStore, ISaveable
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -612,7 +612,7 @@ public class VehicleBrakes : MonoBehaviour, ISaveable, IFluidStore
 ```csharp
 // The handbrake lever: its state, look and save. VehicleBrakes applies the torque, so only one script writes to the
 // wheels. The axles marked Handbrake on VehicleSetup are held; a vehicle without axles there holds its rear wheels.
-public class VehicleHandbrake : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding
+public class VehicleHandbrake : MonoBehaviour, IUsableWhileHolding, ISaveable, IPlayerInteractable
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -804,7 +804,7 @@ public class VehicleDefinition : ScriptableObject
     [Tooltip("Parts and items of this vehicle. Registered in ItemsManager when it spawns as the main vehicle.")]
     public List<ItemBundle> itemBundles = new List<ItemBundle>();
     [Tooltip("Spawned in the player's garage (GarageSlot) when a new save starts with this vehicle, e.g. the boxes with its parts.")]
-    public List<ItemData> starterItems = new List<ItemData>();
+    public List<global::ItemData> starterItems = new List<global::ItemData>();
     [Header("Map Placements")]
     [Tooltip("Spawns this vehicle on maps that cannot be edited (e.g. base-game maps).")]
     public List<VehicleMapPlacement> placements = new List<VehicleMapPlacement>();
@@ -2474,7 +2474,7 @@ public class EngineAirCooling : MonoBehaviour, IEngineCooler
 ```csharp
 // Engine temperature and coolant: heat from the RPM, heat removed by every installed IEngineCooler
 // (radiator, fan shroud, oil cooler...) while the thermostat is open, coolant level, leaks and pressure.
-public class EngineCooling : MonoBehaviour, ISaveable, IFluidStore, IVehicleStartCondition
+public class EngineCooling : MonoBehaviour, IVehicleStartCondition, IFluidStore, ISaveable
 {
     // Air temperature (°C)
     public const float AMBIENT_TEMPERATURE = 34f;
@@ -2699,7 +2699,7 @@ public class EngineAlternator : MonoBehaviour
 
 ```csharp
 // The battery part: voltage, drain and whether it can crank the engine.
-public class EngineBattery : MonoBehaviour, ISaveable, IInteractable, IVehicleStartCondition, INetworkPartState
+public class EngineBattery : MonoBehaviour, IVehicleStartCondition, ISaveable, INetworkPartState, IInteractable
 {
     // Empty
     public float minVoltage = 9f;
@@ -2791,7 +2791,7 @@ public interface IVehicleStartCondition
 // No key: click and hold to crank. With key: click to insert / remove it, then click and hold to crank.
 // It asks every IVehicleStartCondition the vehicle has (battery, fuel, temperature, engine...): a system the vehicle
 // does not have never stops it, so a vehicle with nothing but this ignition still starts.
-public class VehicleIgnition : MonoBehaviour, IPlayerInteractable, IUsableWhileHolding
+public class VehicleIgnition : MonoBehaviour, IUsableWhileHolding, IPlayerInteractable
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -3508,11 +3508,11 @@ public class EngineWear : MonoBehaviour, IVehicleStartCondition
 // An exhaust part's sound: idle and running clips, bangs and crackles.
 public class ExhaustSoundSource : MonoBehaviour
 {
-    // Where the running sound plays
+    [Tooltip("Where the engine sound and the smoke come out while this is the last part connected. The smoke goes along its forward (blue arrow).")]
     public Transform runningSoundPosition;
-    // Idle sound of this exhaust
+    [Tooltip("Idle loop of the engine through this part. Empty = the game's engine sound.")]
     public AudioClip idleClip;
-    // Running sound of this exhaust
+    [Tooltip("Loop of the engine revving through this part. Empty = the game's engine sound.")]
     public AudioClip runningClip;
     // Pitch change over RPM
     public float pitchRange;
@@ -3559,7 +3559,7 @@ public class ExhaustSoundSource : MonoBehaviour
 //   - Power Bonus / Low RPM Torque: a better flowing carburetor (e.g. a twin choke for naturally aspirated
 //     engines) gives more power, and more pull from low RPM. Only without boost.
 //   - Consumption: how much fuel it uses.
-public class EngineCarburetor : MonoBehaviour, ISaveable, IEngineFuelSystem, IPlayerInteractable, IEnginePowerModifier, IVehicleStartCondition, INetworkPartState
+public class EngineCarburetor : MonoBehaviour, IEnginePowerModifier, IVehicleStartCondition, ISaveable, IEngineFuelSystem, INetworkPartState, IPlayerInteractable
 {
     // The same on every carburetor: AFR with the mixture screw fully rich (0) and fully lean (1), the middle
     // being the factory setting; how much richer it gets at full throttle (power valve) and at idle
@@ -3671,7 +3671,7 @@ public class EngineFuelFeed : MonoBehaviour
 // no screws to tune. A programmable ECU part can change the map values later.
 // Put it on the injection part (role FuelInjection). The EngineSpec can still require
 // FuelInjector per cylinder / ThrottleBody like any other role.
-public class EngineFuelInjection : MonoBehaviour, ISaveable, IEngineFuelSystem, IVehicleStartCondition
+public class EngineFuelInjection : MonoBehaviour, IVehicleStartCondition, ISaveable, IEngineFuelSystem
 {
     [Tooltip("Foot off the pedal.")]
     [Range(10f, 17f)]
@@ -3956,7 +3956,7 @@ public class EngineTurbo : MonoBehaviour, IEngineInduction
 
 ```csharp
 // The turbo blow-off valve part, with its adjustable pressure.
-public class EngineTurboBlowOff : MonoBehaviour, ISaveable, IPlayerInteractable, INetworkPartState
+public class EngineTurboBlowOff : MonoBehaviour, ISaveable, INetworkPartState, IPlayerInteractable
 {
     [HideIf("isScrew")]
     [Range(0f, 1f)]
@@ -3998,7 +3998,7 @@ public class EngineTurboBlowOff : MonoBehaviour, ISaveable, IPlayerInteractable,
 
 ```csharp
 // The turbo wastegate part, with its adjustable pressure.
-public class EngineTurboWastegate : MonoBehaviour, ISaveable, IPlayerInteractable, INetworkPartState
+public class EngineTurboWastegate : MonoBehaviour, ISaveable, INetworkPartState, IPlayerInteractable
 {
     [HideIf("isScrew")]
     [Range(0f, 3f)]
@@ -4068,7 +4068,7 @@ public interface IEngineInduction
 ```csharp
 // Engine oil: level, quality, lubrication, pressure, leaks and the no-oil warning sound.
 // Engines without oil to manage (EngineSpec lubrication None, or no EngineSpec) always lubricate perfectly.
-public class EngineLubrication : MonoBehaviour, ISaveable, IFluidStore
+public class EngineLubrication : MonoBehaviour, IFluidStore, ISaveable
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -4164,8 +4164,9 @@ public static class ParticlePivot
 `Vehicles/Scripts/Interaction/TrailerHitch.cs`
 
 ```csharp
-// Hooks / unhooks the trailer. Online the machine simulating the vehicle does it (its trailer is part of its
-// snapshots); anyone else's click is forwarded there, and copies follow the hooked state (SetAttachedFromNetwork).
+// Hooks / unhooks the trailer with a click on its hitch. A light trailer (Pull By Hand) is also pulled around by
+// holding the click on it, and let go by releasing it. Online the machine simulating the vehicle hooks it (its trailer
+// is part of its snapshots); anyone else's click is forwarded there, and copies follow the hooked state.
 public class TrailerHitch : MonoBehaviour, IPlayerInteractable
 {
     public Transform bikeHitchTarget;
@@ -4177,15 +4178,24 @@ public class TrailerHitch : MonoBehaviour, IPlayerInteractable
     public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerModuleWrapper trailerModule;
     // Renderer outlined while aimed
     public Renderer rendererToOutline;
+    [Header("Pull By Hand")]
+    [Tooltip("Light trailers: holding the click on the hitch pulls it around, releasing it lets go.")]
+    public bool pullByHand;
+    [Tooltip("How far in front of the player the hitch is held (m).")]
+    public float holdDistance = 1f;
+    [Tooltip("Let go when the hitch is this far from the hand (stuck on something) (m).")]
+    public float breakDistance = 2f;
 
     // The trailer's rigidbody
     public Rigidbody TrailerBody { get; }
     // The trailer is attached
     public bool IsAttached { get; }
+    // A player has it by the hitch
+    public bool IsPulled { get; }
 
     // The local player attaches or detaches it
     public void Interact();
-    // A player attaches or detaches it
+    // A player aims at the hitch: a click hooks / unhooks it, held it pulls the trailer (Pull By Hand)
     public void Interact(MSLPPlayer player);
     // The local player stopped aiming at it
     public void NotInteract();
@@ -4204,7 +4214,7 @@ public class TrailerHitch : MonoBehaviour, IPlayerInteractable
 
 ```csharp
 // After VehicleNetwork, which moves the proxy car body each physics step before the doors follow it
-public class VehicleDoor : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding
+public class VehicleDoor : MonoBehaviour, IUsableWhileHolding, ISaveable, IPlayerInteractable
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -4286,7 +4296,7 @@ public class VehicleHeadMotion : MonoBehaviour
 // (the hold circle fills meanwhile, so a tap meant for a door or a window never gets the player in or out).
 // isDriverSeat: this seat drives (the driver also simulates the car online). Off = rides along, no controls.
 // Online the host decides who sits where (VehicleNetwork), so two players never take the same seat.
-public class VehicleSeat : MonoBehaviour, IPlayerInteractable, ISeatPose
+public class VehicleSeat : MonoBehaviour, ISeatPose, IPlayerInteractable
 {
     // The vehicle
     public VehicleManager vehicleManager;

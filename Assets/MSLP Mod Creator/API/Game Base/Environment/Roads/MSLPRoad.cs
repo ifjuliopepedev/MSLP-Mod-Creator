@@ -175,7 +175,9 @@ public class MSLPRoad : MonoBehaviour
             if (piece != null && piece.gameObject != null && !byKey.ContainsKey(piece.key)) byKey[piece.key] = piece;
 
         var kept = new List<Piece>(geometry.pieces.Count);
-        foreach (MSLPRoadBuilder.BuiltPiece result in geometry.pieces)
+        // Cut into chunks on the final build only: dragging a point stays quick
+        foreach (MSLPRoadBuilder.BuiltPiece built in geometry.pieces)
+        foreach (MSLPRoadBuilder.BuiltPiece result in final ? MSLPRoadBuilder.Chunks(built) : new List<MSLPRoadBuilder.BuiltPiece> { built })
         {
             if (!byKey.TryGetValue(result.key, out Piece piece))
                 piece = new Piece { key = result.key, gameObject = CreatePieceObject(result.key, root) };
@@ -237,7 +239,8 @@ public class MSLPRoad : MonoBehaviour
         MeshRenderer renderer = GetOrAdd<MeshRenderer>(go);
         MSLPRoadProfile profile = result.profile;
 
-        if (piece.hash != result.hash || filter.sharedMesh == null)
+        // Meshes from before the packed layout are uploaded again on the next final build
+        if (piece.hash != result.hash || filter.sharedMesh == null || (final && !MSLPMeshPacking.IsPacked(filter.sharedMesh)))
         {
             Mesh mesh = filter.sharedMesh;
             if (mesh == null)
@@ -246,6 +249,7 @@ public class MSLPRoad : MonoBehaviour
                 filter.sharedMesh = mesh;
             }
             MSLPRoadBuilder.Upload(mesh, result);
+            if (final) MSLPMeshPacking.Pack(mesh);
             mesh.name = result.key;
             piece.hash = result.hash;
             piece.colliderReady = false;

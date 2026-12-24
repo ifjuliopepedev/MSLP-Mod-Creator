@@ -73,6 +73,8 @@ public class ItemData : ScriptableObject
     [Tooltip("If true, this item can be sent to the player's inventory.")]
     public bool canSendToInventory = true;
     public bool isFromMod;
+    [Tooltip("What it sounds like when mounted, removed or dropped. Automatic guesses from the unique name, the slot and the weight.")]
+    public ItemSoundType soundType;
     [Tooltip("If true, this item's position and state are saved to the save file.")]
     public bool canSaveData = true;
     [Tooltip("If true, the player's crosshair will snap to this item when looking nearby. Useful for small parts and screws.")]
@@ -93,8 +95,11 @@ public class ItemData : ScriptableObject
     public List<string> family = new List<string>();
     [Tooltip("What this part counts as for the vehicle systems (e.g. 1 Piston). A single part can fill several roles, like a complete engine. Empty = cosmetic / no system uses it.")]
     public List<PartRoleAmount> roles = new List<PartRoleAmount>();
+    [Tooltip("Its own sound when mounted. Empty: the sound type's.")]
     public AudioClip assembleClip;
+    [Tooltip("Its own sound when removed. Empty: the sound type's.")]
     public AudioClip disassembleClip;
+    [Tooltip("On: this part has clips of its own instead of its sound type's.")]
     public bool useCustomAssembleClip;
     public bool disassembleWithLMB;
     public bool forceGetWhenDisassemble;
@@ -112,6 +117,7 @@ public class ItemData : ScriptableObject
 
     #region Methods
     public string GetDisplayName(int language) { return default; }
+    public ItemSoundType GetSoundType() { return default; }
     public int GetRoleAmount(PartRole role) { return default; }
     public bool HasRole(PartRole role) { return default; }
     public StoreOffer GetProduct(bool anyway = false) { return default; }

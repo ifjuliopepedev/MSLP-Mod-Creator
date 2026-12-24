@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
-public class SlidingInteractable : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding, INetworkDoor
+public class SlidingInteractable : MonoBehaviour, IUsableWhileHolding, ISaveable, INetworkDoor, IPlayerInteractable
 {
     #region Fields
     [Header("Requirements")]
@@ -46,7 +46,11 @@ public class SlidingInteractable : MonoBehaviour, ISaveable, IPlayerInteractable
     [Header("Audio Settings")]
     public AudioSource slideAudioSource;
     public AudioSource slamAudioSource;
+    [Tooltip("What it is made of: its sounds when it has no clips below. Automatic guesses from the names of the gate and of its material.")]
+    public DoorMaterial material;
+    [Tooltip("Loop while it slides. Empty: the material's.")]
     public AudioClip slideLoopClip;
+    [Tooltip("Hit at the end of its travel. Empty: the material's.")]
     public AudioClip slamClip;
     [Range(0f, 1f)]
     public float slideVolume = 1f;

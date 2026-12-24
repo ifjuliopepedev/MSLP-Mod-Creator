@@ -37,6 +37,7 @@ public class PlayerHands : MonoBehaviour
     public Transform ActiveAimPoint { get; }
     public Transform ActiveHoldPoint { get; }
     public Transform ActiveDragParent { get; }
+    public float DraggedBodyMass { get; set; }
     public float HeldMass { get; }
     #endregion
 

@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class VehicleSeat : MonoBehaviour, IPlayerInteractable, ISeatPose
+public class VehicleSeat : MonoBehaviour, ISeatPose, IPlayerInteractable
 {
     #region Fields
     public VehicleManager vehicleManager;

@@ -20,7 +20,7 @@ public class StoreOffer
     [Tooltip("Its picture in the store when Custom Picture is on (square, transparent PNG).")]
     public Sprite picture;
     [NonSerialized]
-    public ItemData item;
+    public global::ItemData item;
     [NonSerialized]
     public List<string> maps;
     #endregion

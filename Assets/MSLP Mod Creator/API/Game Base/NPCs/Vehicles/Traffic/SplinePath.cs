@@ -9,10 +9,16 @@ namespace NPC.Vehicle
 {
     public static class SplinePath
     {
+        #region Fields
+        public const float JUNCTION_MIN_GAP = 0.5f;
+        #endregion
+
         #region Methods
         public static bool Measure(global::UnityEngine.Splines.SplineContainer container, out global::UnityEngine.Splines.Spline spline, out float length, out float scale) { spline = default; length = default; scale = default; return default; }
         public static float ToT(global::UnityEngine.Splines.Spline spline, float scale, float distance) { return default; }
         public static float NearestDistance(global::UnityEngine.Splines.SplineContainer container, global::UnityEngine.Splines.Spline spline, float scale, Vector3 world) { return default; }
+        public static void Junction(Vector3 from, Vector3 fromTangent, Vector3 to, Vector3 toTangent, float u, out Vector3 point, out Vector3 tangent) { point = default; tangent = default; }
+        public static float JunctionLength(Vector3 from, Vector3 fromTangent, Vector3 to, Vector3 toTangent) { return default; }
         #endregion
     }
 }

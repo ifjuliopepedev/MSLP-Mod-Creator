@@ -5,13 +5,21 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class HingedInteractable : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding, INetworkDoor
+public class HingedInteractable : MonoBehaviour, IUsableWhileHolding, ISaveable, INetworkDoor, IPlayerInteractable
 {
     #region Fields
     [Header("Audio")]
+    [Tooltip("What it is made of: its sounds when it opens, slams and squeaks. Automatic guesses from the names of the door and of its material.")]
+    public DoorMaterial material;
+    [Tooltip("Its own opening sound. Empty: the material's.")]
     public AudioClip openClip;
+    [Tooltip("Its own closing sound. Empty: the material's.")]
     public AudioClip closeClip;
+    [Tooltip("Its own squeaks while it swings, one picked at random. Empty: the material's.")]
     public AudioClip[] squeakyClip;
+    [Tooltip("How loud and how often it squeaks while it moves. 0 = just oiled, 0.3 = normal, 1 = rusty.")]
+    [Range(0f, 1f)]
+    public float squeakIntensity = 0.3f;
     [Tooltip("Chance per second of a squeak while the door swings fast.")]
     [Range(0f, 5f)]
     public float squeakChancePerSecond = 0.3f;

@@ -34,6 +34,8 @@ namespace NPC.Vehicle
         [Tooltip("Extra lookahead per m/s of speed.")]
         public float lookaheadPerSpeed = 0.45f;
         public float maxLookahead = 32f;
+        [Tooltip("Traffic holds the route line like the racers (no corner cutting). Off = old pure pursuit, which cuts the inside of corners.")]
+        public bool trackingSteer = true;
         [Tooltip("Max lateral offset change (m/s) for lane changes, wander and dodges.")]
         public float lateralShiftSpeed = 1.6f;
         [Header("Layers (shared by every NPC driving script)")]
@@ -159,6 +161,7 @@ namespace NPC.Vehicle
         public bool IsSeenByCamera() { return default; }
         public void AddContextBasedSteering() { }
         public static bool IsGround(RaycastHit hit) { return default; }
+        public string DiagContext() { return default; }
         #endregion
 
         #region Nested Types

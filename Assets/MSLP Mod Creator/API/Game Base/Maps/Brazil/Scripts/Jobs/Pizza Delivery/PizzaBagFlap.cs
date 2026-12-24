@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class PizzaBagFlap : MonoBehaviour, IInteractable, INetworkPartState
+public class PizzaBagFlap : MonoBehaviour, INetworkPartState, IInteractable
 {
     #region Fields
     public Animator anim;

@@ -19,6 +19,8 @@ namespace NPC.Vehicle
         [Header("Stop")]
         [Tooltip("Meters kept between the car's front and the player when it stops (plus ~1 m the AI always keeps).")]
         public float stopGap = 1.5f;
+        [Tooltip("Meters each side of the car's center line the player must be within to stop it. Someone on the sidewalk beside the trigger is not in its way.")]
+        public float pathHalfWidth = 1.4f;
         [Header("Patience")]
         [Tooltip("Seconds stopped/honking before creeping forward.")]
         public float maxStopDuration = 8f;

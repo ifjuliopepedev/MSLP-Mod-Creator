@@ -8,19 +8,41 @@ using UnityEngine;
 public class FlyingCapySettings : ScriptableObject
 {
     #region Fields
-    [Header("Pictures")]
+    [Header("Player")]
     [Tooltip("The capybara, facing the player, without the propeller.")]
     public Sprite capybara;
     [Tooltip("One bar of the propeller seen from the side (it is squashed in code to spin).")]
     public Sprite propellerBlade;
-    [Tooltip("Repeats along each obstacle: a square piece.")]
-    public Sprite obstacle;
-    [Tooltip("The open end of each obstacle.")]
-    public Sprite obstacleEnd;
+    [Header("Logs")]
+    [Tooltip("Repeats up along each bottom log: a square piece, its sides outlined.")]
+    [global::UnityEngine.Serialization.FormerlySerializedAs("obstacle")]
+    public Sprite logBody;
+    [Tooltip("The sawn end of each bottom log, at the top of a square picture; the body goes on behind its lower third.")]
+    [global::UnityEngine.Serialization.FormerlySerializedAs("obstacleEnd")]
+    public Sprite logEnd;
+    [Tooltip("Repeats along each top log: a square piece.")]
+    [global::UnityEngine.Serialization.FormerlySerializedAs("obstacleTop")]
+    public Sprite logTopBody;
+    [Tooltip("The sawn end of each top log, drawn like the bottom one (end up): flipped in code.")]
+    [global::UnityEngine.Serialization.FormerlySerializedAs("obstacleTopEnd")]
+    public Sprite logTopEnd;
+    [Tooltip("In front of the foot of each bottom log (a tuft of grass).")]
+    [global::UnityEngine.Serialization.FormerlySerializedAs("rippleFront")]
+    public Sprite footGrass;
+    [Header("Scenery (back to front)")]
     public Sprite sky;
-    [Tooltip("Repeats along the ground: a square piece.")]
+    [Tooltip("The farthest layer, the slowest: repeats sideways, a square piece.")]
+    [global::UnityEngine.Serialization.FormerlySerializedAs("backgroundFar")]
+    public Sprite mountains;
+    [Tooltip("In front of the mountains: repeats sideways, a square piece.")]
+    [global::UnityEngine.Serialization.FormerlySerializedAs("background")]
+    public Sprite forest;
+    [Tooltip("Along the ground, behind the logs, see-through above: repeats sideways, a square piece.")]
+    [global::UnityEngine.Serialization.FormerlySerializedAs("bank")]
+    public Sprite bushes;
+    [Tooltip("The ground, one piece tall (grass on top): repeats sideways, a square piece.")]
     public Sprite ground;
-    public Sprite cloud;
+    [Header("Store")]
     public Sprite appIcon;
     [Header("Sounds")]
     public AudioClip flap;

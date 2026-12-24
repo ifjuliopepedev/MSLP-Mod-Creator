@@ -10,12 +10,15 @@ public class HumanRagdoll : MonoBehaviour
 {
     #region Properties
     public bool IsLimp { get; private set; }
+    public bool IsHeld { get; }
+    public bool IsCopy { get; }
     public bool IsSettled { get; }
     public Transform Hips { get; }
     public Transform Root { get; }
     public Vector3 HipsPosition { get; }
     public float Speed { get; }
     public bool OnGround { get; }
+    public bool HasCrashed { get; private set; }
     public bool FacesUp { get; }
     public Vector3 FeetDirection { get; }
     public float TimeScale { get; }
@@ -29,9 +32,14 @@ public class HumanRagdoll : MonoBehaviour
     public void PartHit(float speed) { }
     public bool Say(string lineId) { return default; }
     public void PartOnGround() { }
+    public void TorsoHit() { }
     public void PushedBy(Rigidbody other) { }
     public void FrozenTouched(Collider other) { }
     public void FollowPosition(Vector3 hips) { }
+    public int PartOf(Transform bone) { return default; }
+    public Vector3 PartPosition(int part) { return default; }
+    public void Pull(int part, Vector3 target) { }
+    public void IgnoreCollider(Collider other, bool ignore) { }
     public bool IsUnderVehicle() { return default; }
     public void SetTimeScale(float scale) { }
     #endregion

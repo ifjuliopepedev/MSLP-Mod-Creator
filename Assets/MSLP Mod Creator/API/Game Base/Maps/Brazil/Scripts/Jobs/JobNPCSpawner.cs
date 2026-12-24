@@ -40,7 +40,7 @@ public abstract class JobNPCSpawner : MonoBehaviour
     public bool IsHolding { get; }
     public float ReplicaSeenAt { get; private set; }
     protected abstract GameObject NPCPrefab { get; }
-    protected abstract ItemData DeliveryItem { get; }
+    protected abstract global::ItemData DeliveryItem { get; }
     protected abstract MSLPJobAction DeliverAction { get; }
     protected abstract string ThanksVoiceLine { get; }
     #endregion
@@ -48,7 +48,7 @@ public abstract class JobNPCSpawner : MonoBehaviour
     #region Methods
     protected abstract AnimationClip HoldIdleClip(NPCHumanAI npc);
     protected abstract AnimationClip HoldWalkClip(NPCHumanAI npc);
-    public bool Accepts(ItemData data) { return default; }
+    public bool Accepts(global::ItemData data) { return default; }
     protected virtual void Awake() { }
     protected virtual void OnDestroy() { }
     protected virtual void Update() { }

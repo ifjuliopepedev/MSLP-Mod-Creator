@@ -13,11 +13,19 @@ public class TrailerHitch : MonoBehaviour, IPlayerInteractable
     public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModuleWrapper trailerHitchModule;
     public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerModuleWrapper trailerModule;
     public Renderer rendererToOutline;
+    [Header("Pull By Hand")]
+    [Tooltip("Light trailers: holding the click on the hitch pulls it around, releasing it lets go.")]
+    public bool pullByHand;
+    [Tooltip("How far in front of the player the hitch is held (m).")]
+    public float holdDistance = 1f;
+    [Tooltip("Let go when the hitch is this far from the hand (stuck on something) (m).")]
+    public float breakDistance = 2f;
     #endregion
 
     #region Properties
     public Rigidbody TrailerBody { get; }
     public bool IsAttached { get; }
+    public bool IsPulled { get; }
     #endregion
 
     #region Methods

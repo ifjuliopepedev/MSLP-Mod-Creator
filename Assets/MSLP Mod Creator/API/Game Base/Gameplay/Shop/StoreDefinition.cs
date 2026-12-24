@@ -19,7 +19,7 @@ public class StoreDefinition : ScriptableObject
     [Tooltip("What it sells, in the order of its tabs.")]
     public List<ItemCategory> categories = new List<ItemCategory>();
     [Tooltip("Items only this store sells, or sells whatever their category. They need a category and a price (the item's Store section).")]
-    public List<ItemData> alwaysSold = new List<ItemData>();
+    public List<global::ItemData> alwaysSold = new List<global::ItemData>();
     #endregion
 
     #region Methods

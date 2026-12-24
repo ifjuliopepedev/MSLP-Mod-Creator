@@ -9,7 +9,7 @@ public class ItemsManager : MonoBehaviour
 {
     #region Fields
     public List<ItemBundle> itemBundles = new List<ItemBundle>();
-    public List<ItemData> allItems = new List<ItemData>();
+    public List<global::ItemData> allItems = new List<global::ItemData>();
     [ReadOnly]
     public List<ItemBehaviour> allItemBehaviours = new List<ItemBehaviour>();
     [ReadOnly]
@@ -23,7 +23,7 @@ public class ItemsManager : MonoBehaviour
     [NonSerialized]
     public Dictionary<string, MountSlot> mountSlotsByID = new Dictionary<string, MountSlot>();
     public const int StableUIDBase = 1000000000;
-    public ItemData debugItemSpawn;
+    public global::ItemData debugItemSpawn;
     #endregion
 
     #region Properties
@@ -47,8 +47,8 @@ public class ItemsManager : MonoBehaviour
     public void UnregisterScrew(PartBolt screw) { }
     public void UnregisterSlot(MountSlot slot) { }
     public ItemBehaviour FindItemByUID(int uid) { return default; }
-    public ItemBehaviour SpawnItem(ItemData data, Vector3 position, Quaternion rotation, int uid = -1, bool applyPhysics = true) { return default; }
-    public ItemData GetItemData(string uniqueName) { return default; }
+    public ItemBehaviour SpawnItem(global::ItemData data, Vector3 position, Quaternion rotation, int uid = -1, bool applyPhysics = true) { return default; }
+    public global::ItemData GetItemData(string uniqueName) { return default; }
     public void DespawnItem(ItemBehaviour item) { }
     public int TakeNewUID() { return default; }
     public void AddBundles(IEnumerable<ItemBundle> bundles) { }

@@ -8,7 +8,13 @@ using UnityEngine;
 public class GetCurrentCarInTrigger : MonoBehaviour
 {
     #region Fields
-    public List<VehiclePaint> allVehiclePaints = new List<VehiclePaint>();
-    public VehicleManager currentVehicleManager;
+    [Tooltip("The parking area (a trigger, only used as a shape). Empty: the collider on this object.")]
+    [SerializeField]
+    private Collider area;
+    #endregion
+
+    #region Properties
+    public VehicleManager currentVehicleManager { get; }
+    public List<VehiclePaint> allVehiclePaints { get; }
     #endregion
 }

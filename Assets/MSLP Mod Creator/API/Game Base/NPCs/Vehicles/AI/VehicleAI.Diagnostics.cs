@@ -5,6 +5,17 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public static class GasStationSceneCheck
+namespace NPC.Vehicle
 {
+    public static class TrafficLog
+    {
+        #region Properties
+        public static bool Enabled { get; }
+        #endregion
+
+        #region Methods
+        public static void Write(string kind, string text) { }
+        public static void Flush() { }
+        #endregion
+    }
 }

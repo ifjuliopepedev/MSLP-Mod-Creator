@@ -5,7 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemsManager, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, Wrench
+Types: ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemsManager, ItemSoundMoment, ItemSoundLibrary, ItemSoundType, ItemSoundGuess, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, Wrench
 
 ## ItemSpawnEvent, InitialSpawnItem
 
@@ -22,7 +22,7 @@ public class ItemSpawnEvent : global::UnityEngine.Events.UnityEvent<ItemBehaviou
 public class InitialSpawnItem : MonoBehaviour
 {
     // The item to spawn
-    public ItemData itemData;
+    public global::ItemData itemData;
     [Tooltip("Unique name of the item, for items this scene must not reference directly (a vehicle's parts). Used when Item Data is empty.")]
     public string itemID;
     // Mounts the spawned item in this slot (empty = loose)
@@ -30,7 +30,7 @@ public class InitialSpawnItem : MonoBehaviour
     // The item was spawned
     public ItemSpawnEvent OnSpawn;
     [SerializeField]
-    private string spawnerID = "ae2efd9e0df1";
+    private string spawnerID = "e3727756d0de";
 
     // Unique id of this spawner, used to remember it already spawned
     public string SpawnerID { get; }
@@ -108,7 +108,7 @@ public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
     public static float PickupCooldownUntil { get; }
     // What this item is (its ItemData asset)
     [Header("Data")]
-    public ItemData Data { get; private set; }
+    public global::ItemData Data { get; private set; }
     // Name in the world and in the save: "<uniqueName>_<UID>"
     public string UniqueName { get; private set; }
     // Its rigidbody is moving
@@ -150,11 +150,11 @@ public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
     // Fills the empty references and sets the item layer (editor setup)
     public void CallValidate();
     // The UniqueName an item of that data and UID gets
-    public static string UniqueNameFor(ItemData data, int uid);
+    public static string UniqueNameFor(global::ItemData data, int uid);
     // Every key this item saves starts with this (GetUniqueID)
-    public static string SavePrefixFor(ItemData data, int uid);
+    public static string SavePrefixFor(global::ItemData data, int uid);
     // Gives the item its data and UID. Called by ItemsManager when it spawns
-    public void Initialize(ItemData newData, int uid, bool applyPhysics = false);
+    public void Initialize(global::ItemData newData, int uid, bool applyPhysics = false);
     // Remembers where it lies, to put it back if it falls out of the world
     public void RememberRest();
     // Saves position, color and state (called by the game when saving)
@@ -171,6 +171,8 @@ public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
     public void SetRigidbodyLastPositionDebug();
     // Slow check of the item (called by CallTicks)
     public void Tick();
+    // A part going in or coming out of its slot: its own clip, its sound type's, or the game's default
+    public void PlayPartSound(global::ItemData data, bool mounted);
     // The local player interacts with it (pick up, drag, use)
     public void Interact();
     // A player interacts with it (pick up, drag, use)
@@ -264,7 +266,7 @@ public class ItemBundle : ScriptableObject
     // Loaded when the game starts (off = loaded by code)
     public bool autoLoadOnStart = true;
     // The items of the bundle
-    public List<ItemData> items;
+    public List<global::ItemData> items;
 }
 ```
 
@@ -300,7 +302,7 @@ public class ItemCrate : MonoBehaviour, IPlayerInteractable
     public class Containers
     {
         // An item the crate holds
-        public ItemData itemData;
+        public global::ItemData itemData;
         // Its unique name, used when itemData is empty
         public string itemID;
         // How many
@@ -386,6 +388,8 @@ public class ItemData : ScriptableObject
     public bool canSendToInventory = true;
     // The item comes from a mod (set by the game)
     public bool isFromMod;
+    [Tooltip("What it sounds like when mounted, removed or dropped. Automatic guesses from the unique name, the slot and the weight.")]
+    public ItemSoundType soundType;
     [Tooltip("If true, this item's position and state are saved to the save file.")]
     public bool canSaveData = true;
     [Tooltip("If true, the player's crosshair will snap to this item when looking nearby. Useful for small parts and screws.")]
@@ -406,11 +410,11 @@ public class ItemData : ScriptableObject
     public List<string> family = new List<string>();
     [Tooltip("What this part counts as for the vehicle systems (e.g. 1 Piston). A single part can fill several roles, like a complete engine. Empty = cosmetic / no system uses it.")]
     public List<PartRoleAmount> roles = new List<PartRoleAmount>();
-    // Sound when mounted (with useCustomAssembleClip)
+    [Tooltip("Its own sound when mounted. Empty: the sound type's.")]
     public AudioClip assembleClip;
-    // Sound when removed (with useCustomAssembleClip)
+    [Tooltip("Its own sound when removed. Empty: the sound type's.")]
     public AudioClip disassembleClip;
-    // Use the two clips above instead of the game's defaults
+    [Tooltip("On: this part has clips of its own instead of its sound type's.")]
     public bool useCustomAssembleClip;
     // Removed with the left mouse button
     public bool disassembleWithLMB;
@@ -431,6 +435,8 @@ public class ItemData : ScriptableObject
     // The name in that language, else English, else the unique name. Many items (and mods) list fewer than the
     // 27 languages, or leave some empty: indexing the list directly threw, and the item could not be picked up.
     public string GetDisplayName(int language);
+    // The sound type to play: the one picked, or the guess (made once)
+    public ItemSoundType GetSoundType();
     // How many of a role this part counts as
     public int GetRoleAmount(PartRole role);
     // This part fills that role
@@ -454,7 +460,7 @@ public class ItemsManager : MonoBehaviour
     // Bundles whose items the game knows (the game's, the map's, the mods' are added)
     public List<ItemBundle> itemBundles = new List<ItemBundle>();
     // Every known item type
-    public List<ItemData> allItems = new List<ItemData>();
+    public List<global::ItemData> allItems = new List<global::ItemData>();
     [ReadOnly]
     public List<ItemBehaviour> allItemBehaviours = new List<ItemBehaviour>();
     [ReadOnly]
@@ -471,7 +477,7 @@ public class ItemsManager : MonoBehaviour
     // This range never touches the save counter.
     public const int StableUIDBase = 1000000000;
     // Debug: item SpawnItemDebug spawns
-    public ItemData debugItemSpawn;
+    public global::ItemData debugItemSpawn;
 
     // The item list is ready
     public bool ItemsInitialized { get; private set; }
@@ -510,9 +516,9 @@ public class ItemsManager : MonoBehaviour
     // The item with that unique number, or null
     public ItemBehaviour FindItemByUID(int uid);
     // Creates an item in the world and returns it. Leave uid at -1 for a new item. On a co-op client the host makes it and this returns null
-    public ItemBehaviour SpawnItem(ItemData data, Vector3 position, Quaternion rotation, int uid = -1, bool applyPhysics = true);
+    public ItemBehaviour SpawnItem(global::ItemData data, Vector3 position, Quaternion rotation, int uid = -1, bool applyPhysics = true);
     // By unique name, among the loaded items (the main vehicle's bundles included)
-    public ItemData GetItemData(string uniqueName);
+    public global::ItemData GetItemData(string uniqueName);
     // Removes an item from the world and from the save
     public void DespawnItem(ItemBehaviour item);
     // A UID for an item made from saved keys (SavedCarTransfer): its keys are written first, then SpawnItem with it
@@ -534,6 +540,135 @@ public class ItemsManager : MonoBehaviour
     public void DeactivateItem(ItemBehaviour item);
     // Shows a hidden item again at a place
     public void ActivateItem(ItemBehaviour item, Vector3 position, Quaternion rotation);
+}
+```
+
+## ItemSoundMoment, ItemSoundLibrary
+
+`Items/Core/Item/ItemSoundLibrary.cs`
+
+```csharp
+// When an item makes a sound
+public enum ItemSoundMoment
+{
+    Mount = 0,
+    Remove = 1,
+    Drop = 2
+}
+
+// The clips of each sound type (ItemData > Sound Type). MSLPAudios points to the game's.
+// A new type: a line in ItemSoundType and an entry here.
+[CreateAssetMenu(menuName = "My Sleeper/Items/Item Sound Library", fileName = "Item Sounds")]
+public class ItemSoundLibrary : ScriptableObject
+{
+    public List<ItemSoundLibrary.Entry> entries = new List<ItemSoundLibrary.Entry>();
+    [Tooltip("Random pitch of every sound.")]
+    public Vector2 pitch = new Vector2(0.94f, 1.06f);
+
+    // False: that type has no clip for that moment
+    public bool TryGet(ItemSoundType type, ItemSoundMoment moment, out AudioClip clip, out float volume, out float randomPitch);
+
+    [Serializable]
+    public class Entry
+    {
+        public ItemSoundType type;
+        [Tooltip("Mounted in its slot. One picked at random.")]
+        public AudioClip[] mountClips;
+        [Tooltip("Removed from its slot. One picked at random.")]
+        public AudioClip[] removeClips;
+        [Tooltip("Hits the ground. One picked at random, louder the harder it hits.")]
+        public AudioClip[] dropClips;
+        [Range(0f, 1f)]
+        public float volume = 1f;
+    }
+}
+```
+
+## ItemSoundType, ItemSoundGuess
+
+`Items/Core/Item/ItemSoundType.cs`
+
+```csharp
+// What an item is made of, for its sounds (ItemSoundLibrary has the clips of each one).
+// Serialized as a number on every item: add new ones at the end.
+public enum ItemSoundType
+{
+    // Guessed by ItemSoundGuess
+    Automatic,
+    MetalSmall,
+    MetalLarge,
+    SheetMetal,
+    PlasticSmall,
+    PlasticLarge,
+    RubberSmall,
+    RubberLarge,
+    Glass,
+    Fabric,
+    Cardboard
+}
+
+// The sound type of an item nobody picked one for. The Mod SDK gets this file as it is: only Unity types here.
+public static class ItemSoundGuess
+{
+    // Metal with no rule of its own: large from this weight on (kg)
+    private const float LARGE_MASS = 4f;
+
+    private readonly struct Rule
+    {
+        public readonly ItemSoundType type;
+        public readonly string[] words;
+
+        public Rule(ItemSoundType type, params string[] words)
+        {
+            this.type = type;
+            this.words = words;
+        }
+    }
+
+    // First match wins, so the order matters: a box of headlights is cardboard, a wheel's rim is not its tire
+    private static readonly Rule[] Rules =
+    {
+        new Rule(ItemSoundType.Cardboard, "_box", "starterpack", "cardboard", "crate"),
+        new Rule(ItemSoundType.RubberSmall, "hose", "_belt", "cable", "gasket_oem", "_wire"),
+        new Rule(ItemSoundType.RubberLarge, "_tire", "_tyre"),
+        new Rule(ItemSoundType.Fabric, "seat", "_bag", "carpet", "cloth"),
+        new Rule(ItemSoundType.Glass, "headlight", "taillight", "windshield", "window", "mirror", "glass"),
+        new Rule(ItemSoundType.PlasticLarge, "fenderflare", "sideskirt", "spoiler", "_lip", "grille", "dashboard", "steeringwheel",
+            "battery", "radiatorfan", "gasgallon", "creeper"),
+        new Rule(ItemSoundType.SheetMetal, "_hood", "_door", "_trunk", "_fender", "_roof", "bumper", "fueltank", "muffler",
+            "oilpan", "radiator"),
+        new Rule(ItemSoundType.PlasticSmall, "_gauge", "distributor", "ignitioncoil", "_fluid", "bottle"),
+        new Rule(ItemSoundType.MetalSmall, "crankshaftpulley", "camshaftpulley", "waterpumppulley"),
+        new Rule(ItemSoundType.MetalLarge, "engineblock", "cylinderhead", "crankshaft", "flywheel", "camshaftcage", "manifold",
+            "alternator", "starter", "differential", "cardan", "gearbox", "transmission", "subframe", "controlarm",
+            "antirollbar", "shockabsorber", "steering_rack", "steeringcolumn", "turbocharger", "_rim", "floorjack", "jackstand")
+    };
+
+    public static ItemSoundType For(string uniqueName, string slotType, GameObject prefab)
+    {
+        // The name first: the slot only knows where it goes
+        if (TryMatch(uniqueName, out ItemSoundType type) || TryMatch(slotType, out type)) return type;
+
+        bool heavy = prefab != null && prefab.TryGetComponent(out Rigidbody body) && body.mass >= LARGE_MASS;
+        return heavy ? ItemSoundType.MetalLarge : ItemSoundType.MetalSmall;
+    }
+
+    private static bool TryMatch(string text, out ItemSoundType type)
+    {
+        type = ItemSoundType.Automatic;
+        if (string.IsNullOrEmpty(text)) return false;
+
+        // The underscore makes the first word match too
+        string name = "_" + text.ToLowerInvariant().Replace(' ', '_');
+        foreach (Rule rule in Rules)
+            foreach (string word in rule.words)
+                if (name.Contains(word))
+                {
+                    type = rule.type;
+                    return true;
+                }
+        return false;
+    }
 }
 ```
 
@@ -862,7 +997,7 @@ public class ItemCondition : MonoBehaviour
 public class MountablePart : MonoBehaviour
 {
     [NonSerialized]
-    public ItemData data;
+    public global::ItemData data;
     public int slotIndex;  // Some parts share a type (two carburetors) but fit different slots
     public List<PartBolt> utilityScrews = new List<PartBolt>();  // Screws that only make sense when bolted to this specific part
     // The item this part is
@@ -943,7 +1078,7 @@ public class MountablePart : MonoBehaviour
     // Adds the missing components (editor setup)
     public void CallValidate();
     // Gives the part its ItemData (called by ItemBehaviour)
-    public void Initialize(ItemData itemData);
+    public void Initialize(global::ItemData itemData);
     // Whether it can be mounted now, and why not
     public ActionCheck CanAssemble(MSLPPlayer player = null);
     // Whether it can be removed now, and why not
@@ -1398,7 +1533,7 @@ public static class SlotTypes
 // Online the rider's own machine simulates it (no input delay) and everyone else follows:
 // - client rider: physics on that client, which sends its pose; the host's copy is kinematic and follows it,
 //   and passes it on to the other clients. Lying down / getting up is replayed on every machine.
-public class Creeper : MonoBehaviour, IPlayerInteractable, ISeatPose
+public class Creeper : MonoBehaviour, ISeatPose, IPlayerInteractable
 {
     [SerializeField]
     private Transform camTarget;
@@ -1455,7 +1590,7 @@ public class Creeper : MonoBehaviour, IPlayerInteractable, ISeatPose
 ```csharp
 // Pumped by anyone; online the pump stage is a part state (MSLPNetworkPartStates), so every machine raises the
 // arm and its lifting collider the same, and the car rises on the machine that simulates it too.
-public class FloorJack : MonoBehaviour, IPlayerInteractable, INetworkPartState
+public class FloorJack : MonoBehaviour, INetworkPartState, IPlayerInteractable
 {
     // Where the lifting pad goes when raised
     public Transform upColliderTarget;

@@ -31,9 +31,16 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     public float flyImpulse = 450f;
     [Tooltip("...if it also comes at least this fast (m/s). 14 m/s = 50 km/h.")]
     public float flySpeed = 14f;
+    [Tooltip("Chance (0-1) of dying from a hit that isn't always deadly, on maps where players can die.")]
+    [Range(0f, 1f)]
+    public float deathChance = 0.3f;
+    [Tooltip("Hit strength from which that chance counts. Above anything thrown at the player: only vehicles reach it.")]
+    public float riskyImpulse = 200f;
+    [Tooltip("...if it also comes at least this fast (m/s). 5.5 m/s = 20 km/h.")]
+    public float riskySpeed = 5.5f;
     [Tooltip("Fastest the body is thrown (m/s), however hard the hit.")]
     public float maxBodySpeed = 16f;
-    [Tooltip("Two people closing faster than this (m/s) both fall. Running into someone standing is about 5, walking 2.3.")]
+    [Tooltip("Two people closing faster than this (m/s): one of them falls, sometimes both. Running into someone standing is about 5, walking 2.3.")]
     public float bumpSpeed = 4f;
     [Tooltip("Seconds on the ground before getting up (random between the two).")]
     public Vector2 downTime = new Vector2(2f, 5f);
@@ -54,8 +61,10 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     [Header("Falls")]
     [Tooltip("Falling this fast (m/s) the player goes limp. 14 m/s = a fall of about 6 m.")]
     public float fallRagdollSpeed = 14f;
-    [Tooltip("A drop this high (m) or more kills when the body reaches the ground, on maps where players can die. A roof is 3 to 4 m; below this the player gets up.")]
-    public float fallDeathHeight = 10f;
+    [Tooltip("A drop this high (m) or more kills when the body reaches the ground, on maps where players can die. From the risky height up to this one the chance of dying grows, slowly at first.")]
+    public float fallDeathHeight = 15f;
+    [Tooltip("A drop this high (m) or more knocks the player down, and from here up it can kill. Lower ones never do.")]
+    public float fallRiskHeight = 5f;
     [Tooltip("After reaching the ground, seconds still rolling down until the player dies, on maps where players can die. Also how long a fall that never reaches the ground lasts (out of the map).")]
     public float rollDeathTime = 8f;
     [Tooltip("Going down ground at least this steep (degrees) too fast, the player loses balance. Streets are far less: this is for mountains and ravines.")]
@@ -71,16 +80,10 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     [Tooltip("How slow it gets (1 = normal speed).")]
     [Range(0.03f, 1f)]
     public float slowMotionScale = 0.08f;
-    [Tooltip("Real seconds it takes to slow down: the glass breaking still reads as a hit.")]
+    [Tooltip("Real seconds it takes to slow down: the impact still reads as a hit.")]
     public float slowMotionEaseIn = 0.08f;
-    [Tooltip("Longest the slow motion of a flight out of a vehicle lasts (real seconds).")]
-    public float slowMotionMaxTime = 2.2f;
-    [Tooltip("How long it lasts for any other death, already on the ground (real seconds).")]
+    [Tooltip("How long it lasts (real seconds).")]
     public float slowMotionDeathTime = 1.4f;
-    [Tooltip("Shortest the slow motion of a flight out of a vehicle lasts (real seconds), even with something right in front: the glass breaking and the wall or car it hit are the scene.")]
-    public float slowMotionMinTime = 0.9f;
-    [Tooltip("Back to full speed when the body would hit something within this time at full speed (s).")]
-    public float slowMotionSnapAhead = 0.1f;
     [Tooltip("Sounds muffled down to this frequency at the slowest (Hz).")]
     public float slowMotionMuffle = 700f;
     [Header("Death Camera")]
@@ -106,6 +109,9 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     public AnimationClip walkClip;
     [Tooltip("Plays fully at the controller's run speed. Empty = walk only.")]
     public AnimationClip runClip;
+    [Tooltip("Speed of the run animation. Lower = longer, calmer strides (the steps heard follow the controller's Stride).")]
+    [Range(0.5f, 1.5f)]
+    public float runClipSpeed = 0.9f;
     [Tooltip("Smoothing of the speed (s).")]
     public float speedSmoothTime = 0.1f;
     [Header("Seats (optional, empty = idle)")]
@@ -118,6 +124,8 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     #region Properties
     public Vector3 BodyVelocity { get; }
     public float BumpSpeed { get; }
+    public bool IsSimulatedHere { get; }
+    public int BumpOrder { get; }
     public bool IsKnockedDown { get; }
     public bool HasBody { get; }
     public HumanLook Look { get; private set; }
@@ -132,7 +140,9 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     public bool IsStandingOn(Rigidbody body) { return default; }
     public void TakeHit(float hit, float speed, Vector3 contact, Vector3 velocity) { }
     public void TakeBump(Vector3 contact, Vector3 push) { }
-    public void ApplyRemoteHit(Vector3 contact, Vector3 push, bool flies) { }
+    public void TakeShove(Vector3 shove) { }
+    public void PullBody(int part, Vector3 target) { }
+    public void ApplyRemoteHit(Vector3 contact, Vector3 push, bool deadly) { }
     public void Drown() { }
     public void ApplyNetworkBody(NPCHumanAI.BodyState state, Vector3 push) { }
     public void ApplyLook(HumanLook look) { }

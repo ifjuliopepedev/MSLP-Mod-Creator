@@ -9,6 +9,10 @@ namespace AudioUtilities
 {
     public static class PlayAudioQuickly
     {
+        #region Properties
+        public static global::UnityEngine.Audio.AudioMixerGroup GameGroup { get; }
+        #endregion
+
         #region Methods
         public static void PlayAudio(Transform target, AudioClip clip, bool destroyWhenFinish = false, float delay = 0f, float volume = 1f, float pitch = 1f, float spatialBlend = 0f, bool playOnAwake = false, bool loop = false, int priority = -1, global::AudioUtilities.PlayAudioQuickly.Channel channel = global::AudioUtilities.PlayAudioQuickly.Channel.Game) { }
         public static void PlayAudioAtPosition(Vector3 position, AudioClip clip, float volume = 1f, float pitch = 1f, float spatialBlend = 1f, global::AudioUtilities.PlayAudioQuickly.Channel channel = global::AudioUtilities.PlayAudioQuickly.Channel.Game) { }

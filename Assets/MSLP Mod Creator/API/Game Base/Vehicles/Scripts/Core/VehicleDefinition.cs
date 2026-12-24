@@ -56,7 +56,7 @@ public class VehicleDefinition : ScriptableObject
     [Tooltip("Parts and items of this vehicle. Registered in ItemsManager when it spawns as the main vehicle.")]
     public List<ItemBundle> itemBundles = new List<ItemBundle>();
     [Tooltip("Spawned in the player's garage (GarageSlot) when a new save starts with this vehicle, e.g. the boxes with its parts.")]
-    public List<ItemData> starterItems = new List<ItemData>();
+    public List<global::ItemData> starterItems = new List<global::ItemData>();
     [Header("Map Placements")]
     [Tooltip("Spawns this vehicle on maps that cannot be edited (e.g. base-game maps).")]
     public List<VehicleMapPlacement> placements = new List<VehicleMapPlacement>();

@@ -5,7 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, CapInteract, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, Computer, SiteComputer, StoreComputer, WebsiteTheme, ItemCategory, ItemCategories, StoreMenu, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, PhoneApp, PhoneAppLibrary, PhoneButton, PhoneController, Taxi, TaxiDestination, Towing, TowingDestination
+Types: Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, CapInteract, DoorMaterial, DoorSounds, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, Computer, SiteComputer, StoreComputer, WebsiteTheme, ItemCategory, ItemCategories, StoreMenu, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, PhoneApp, PhoneAppLibrary, PhoneButton, PhoneController, Taxi, TaxiDestination, Towing, TowingDestination
 
 ## Bed
 
@@ -127,7 +127,7 @@ public class FluidFiller : MonoBehaviour, IPlayerInteractable
 
 ```csharp
 // Liters of one fluid. The level is kept as 0..1 of the capacity. VehicleFuelTank and Gallons build on this.
-public abstract class FluidTank : MonoBehaviour, ISaveable, IFluidContainer
+public abstract class FluidTank : MonoBehaviour, IFluidContainer, ISaveable
 {
     // What it holds
     public FluidType fluid;
@@ -391,21 +391,80 @@ public class CapInteract : MonoBehaviour, IPlayerInteractable
 }
 ```
 
+## DoorMaterial, DoorSounds
+
+`Gameplay/Interactables/DoorSounds.cs`
+
+```csharp
+// What a door or gate is made of, for its sounds. Serialized as a number in scenes: add new ones at the end.
+public enum DoorMaterial
+{
+    // Guessed from names (DoorSounds.Guess)
+    Automatic = 0,
+    Wood = 1,
+    // A solid door of iron or steel
+    Metal = 2,
+    // A gate of iron bars: it rattles
+    MetalGate = 3
+}
+
+// The sounds of each door material, for the hinged doors and sliding gates with no clips of their own.
+// MSLPAudios (Environment, Door Sounds) points to the game's.
+[CreateAssetMenu(menuName = "My Sleeper/Environment/Door Sounds", fileName = "Door Sounds")]
+public class DoorSounds : ScriptableObject
+{
+    public List<DoorSounds.Entry> entries = new List<DoorSounds.Entry>();
+
+    public static AudioClip Open(DoorMaterial material);
+    public static AudioClip Close(DoorMaterial material);
+    public static AudioClip Squeak(DoorMaterial material);
+    public static float SqueakVolume(DoorMaterial material);
+    public static AudioClip Slide(DoorMaterial material);
+    public static AudioClip SlideSlam(DoorMaterial material);
+    // By the names of the door, of what holds it and of its materials. Wood when nothing tells.
+    public static DoorMaterial Guess(Transform door);
+
+    [Serializable]
+    public class Entry
+    {
+        public DoorMaterial material = DoorMaterial.Wood;
+        [Tooltip("Unlatching, starting to open. One picked at random.")]
+        public AudioClip[] openClips;
+        [Tooltip("Slamming shut. One picked at random.")]
+        public AudioClip[] closeClips;
+        [Tooltip("Squeaking while it swings. One picked at random.")]
+        public AudioClip[] squeakClips;
+        [Tooltip("Turns the squeak of every door of this material up or down (each door has its own intensity too).")]
+        [Range(0f, 2f)]
+        public float squeakVolume = 1f;
+        [Tooltip("Loop of a sliding gate rolling. Empty: sliding ones of this material are silent.")]
+        public AudioClip slideLoop;
+        [Tooltip("A sliding gate reaching its end.")]
+        public AudioClip slideSlam;
+    }
+}
+```
+
 ## HingedInteractable
 
 `Gameplay/Interactables/HingedInteractable.cs`
 
 ```csharp
 // A door, hood or lid that swings on a hinge when the player pushes or pulls it, with sounds, limits and locking.
-public class HingedInteractable : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding, INetworkDoor
+public class HingedInteractable : MonoBehaviour, IUsableWhileHolding, ISaveable, INetworkDoor, IPlayerInteractable
 {
-    // Opening sound
     [Header("Audio")]
+    [Tooltip("What it is made of: its sounds when it opens, slams and squeaks. Automatic guesses from the names of the door and of its material.")]
+    public DoorMaterial material;
+    [Tooltip("Its own opening sound. Empty: the material's.")]
     public AudioClip openClip;
-    // Closing (latching) sound
+    [Tooltip("Its own closing sound. Empty: the material's.")]
     public AudioClip closeClip;
-    // Squeaks while it swings, one picked at random
+    [Tooltip("Its own squeaks while it swings, one picked at random. Empty: the material's.")]
     public AudioClip[] squeakyClip;
+    [Tooltip("How loud and how often it squeaks while it moves. 0 = just oiled, 0.3 = normal, 1 = rusty.")]
+    [Range(0f, 1f)]
+    public float squeakIntensity = 0.3f;
     [Tooltip("Chance per second of a squeak while the door swings fast.")]
     [Range(0f, 5f)]
     public float squeakChancePerSecond = 0.3f;
@@ -654,7 +713,7 @@ public interface IUsableWhileHolding
 
 ```csharp
 // A wall switch that turns a group of lights on and off, and saves its state.
-public class LightSwitch : MonoBehaviour, ISaveable, IInteractable, IUsableWhileHolding
+public class LightSwitch : MonoBehaviour, IUsableWhileHolding, ISaveable, IInteractable
 {
     // Lights it turns on and off
     public ObjectsLightController[] lightController;
@@ -704,7 +763,7 @@ public static class SaveIdUtility
 ```csharp
 // Linear sliding interactable: drawers, sliding gates, roller shutters...
 [RequireComponent(typeof(AudioSource))]
-public class SlidingInteractable : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding, INetworkDoor
+public class SlidingInteractable : MonoBehaviour, IUsableWhileHolding, ISaveable, INetworkDoor, IPlayerInteractable
 {
     // Doors that must be closed before this one moves
     [Header("Requirements")]
@@ -750,9 +809,11 @@ public class SlidingInteractable : MonoBehaviour, ISaveable, IPlayerInteractable
     public AudioSource slideAudioSource;
     // Plays the slam
     public AudioSource slamAudioSource;
-    // Loop while it slides
+    [Tooltip("What it is made of: its sounds when it has no clips below. Automatic guesses from the names of the gate and of its material.")]
+    public DoorMaterial material;
+    [Tooltip("Loop while it slides. Empty: the material's.")]
     public AudioClip slideLoopClip;
-    // Hit at the end of its travel
+    [Tooltip("Hit at the end of its travel. Empty: the material's.")]
     public AudioClip slamClip;
     [Range(0f, 1f)]
     public float slideVolume = 1f;
@@ -1571,7 +1632,7 @@ public class StoreMenu : MonoBehaviour
 public class StoreShelf : MonoBehaviour, IInteractable
 {
     [Tooltip("What it sells. Needs a category and price (the item's Store section).")]
-    public ItemData item;
+    public global::ItemData item;
     [Tooltip("The store that sells it (its counter, hours and price). Empty: a Store on this object or its parents.")]
     public Store store;
     [Tooltip("Shows the item's model here. Off: the shelf's own model is enough.")]
@@ -1765,7 +1826,7 @@ public class StoreDefinition : ScriptableObject
     [Tooltip("What it sells, in the order of its tabs.")]
     public List<ItemCategory> categories = new List<ItemCategory>();
     [Tooltip("Items only this store sells, or sells whatever their category. They need a category and a price (the item's Store section).")]
-    public List<ItemData> alwaysSold = new List<ItemData>();
+    public List<global::ItemData> alwaysSold = new List<global::ItemData>();
 
     // The store sells that category
     public bool Sells(ItemCategory category);
@@ -1793,7 +1854,7 @@ public class StoreOffer
     [Tooltip("Its picture in the store when Custom Picture is on (square, transparent PNG).")]
     public Sprite picture;
     [NonSerialized]
-    public ItemData item;
+    public global::ItemData item;
     // Maps it is sold on (the item's "Only On Maps"); empty = any map
     [NonSerialized]
     public List<string> maps;

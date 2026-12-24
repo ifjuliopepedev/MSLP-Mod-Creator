@@ -9,9 +9,12 @@ public interface IHumanImpactTarget
 {
     Vector3 BodyVelocity { get; }
     float BumpSpeed { get; }
+    bool IsSimulatedHere { get; }
+    int BumpOrder { get; }
     bool IsStandingOn(Rigidbody body);
     void TakeHit(float hit, float speed, Vector3 contact, Vector3 velocity);
     void TakeBump(Vector3 contact, Vector3 push);
+    void TakeShove(Vector3 shove);
 }
 
 [DisallowMultipleComponent]

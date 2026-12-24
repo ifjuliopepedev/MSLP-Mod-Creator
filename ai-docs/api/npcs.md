@@ -5,7 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: NPCHumanManager, NPCHumanSpline, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.TrafficSpawner
+Types: NPCHumanManager, NPCHumanSpline, NPCLookReport, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.TrafficLog, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.TrafficSpawner
 
 ## NPCHumanManager
 
@@ -42,6 +42,11 @@ public class NPCHumanManager : MonoBehaviour
     // Seconds before people running from the rain are recycled
     [Tooltip("Someone running from the rain for this long is recycled when the camera isn't looking (s). Whoever spawns in its place comes with an umbrella.")]
     public float rainRunRecycleTime = 20f;
+    [Header("Variety")]
+    [Tooltip("After about this long on the street (s), someone is swapped for a new person when the camera is away and not looking: walking around, the player doesn't keep meeting the same people.")]
+    public float refreshTime = 120f;
+    [Tooltip("...only when the camera is at least this far from them (m).")]
+    public float refreshMinDistance = 45f;
     [Header("Bodies")]
     [Tooltip("Someone who won't get up is removed after the camera stays at least this far from the body (m)...")]
     public float bodyRemoveDistance = 30f;
@@ -63,6 +68,8 @@ public class NPCHumanManager : MonoBehaviour
     public float limitUpdateInterval = 5f;
     [Tooltip("Initial pool size. Grows to the map's maxPedestrians if smaller.")]
     public int poolSize = 35;
+    // Performance test (perf-pedestrians): everyone is sent back to the pool and nobody spawns while set
+    public static bool Suppressed;
 
     // Null on a map without pedestrians
     public static NPCHumanManager Instance { get; private set; }
@@ -77,6 +84,10 @@ public class NPCHumanManager : MonoBehaviour
     public bool ReportHit(NPCHumanAI npc, Vector3 contact, Vector3 push, bool flies);
     // Host: what a client reported. The pedestrian may be gone by now.
     public void ServerApplyHit(int id, Vector3 contact, Vector3 push, bool flies);
+    // Client: the host's id of a copy
+    public bool TryGetNetworkId(NPCHumanAI npc, out int id);
+    // Host: a client drags a pedestrian lying on the ground
+    public void ServerPullBody(int id, int part, Vector3 target);
     // Client: one packet of the host's pedestrians. Those missing for NetworkReplicaTimeout leave (Update).
     public void ApplyNetworkPedestrians(NetworkPedestrian[] pedestrians);
     // Adds a wander zone (zones do it themselves)
@@ -129,6 +140,18 @@ public class NPCHumanSpline : MonoBehaviour
     public int npcAmount = 15;
     [Tooltip("If true, NPCs on this spline may spawn walking in either direction.")]
     public bool allowReverse = true;
+}
+```
+
+## NPCLookReport
+
+`NPCs/Humans/NPCLookReport.cs`
+
+```csharp
+// What the nearest pedestrian is drawn with: every material, its shader and textures (with how much of each is
+// loaded) and its shine values. Run it on one that looks wrong and on one that looks right to compare them.
+public static class NPCLookReport
+{
 }
 ```
 
@@ -218,6 +241,12 @@ public class NPCWanderZone : MonoBehaviour
 // Create: Assets > My Sleeper > Pedestrian Rules
 public class PedestrianRules : ScriptableObject
 {
+    [Header("People")]
+    [Tooltip("Share of men among the pedestrians (0.7 = 70% men, 30% women).")]
+    [Range(0f, 1f)]
+    public float maleShare = 0.7f;
+    [Tooltip("How often each outfit is worn here, by its name in the Outfits assets. Not listed = 1.")]
+    public List<PedestrianRules.OutfitChance> outfitWeights = new List<PedestrianRules.OutfitChance>();
     [Header("Amount")]
     [Tooltip("Pedestrians at the lowest population option.")]
     public int minPedestrians = 5;
@@ -249,6 +278,7 @@ public class PedestrianRules : ScriptableObject
     public float GetDensity(int day, int hour, float exactHour);
     // The normal day alone
     public float BaseDensity(float hour);
+    public float GetOutfitWeight(string outfit);
     // Most pedestrians allowed at a day and hour
     public int GetCap(int day, int hour);
 
@@ -269,6 +299,16 @@ public class PedestrianRules : ScriptableObject
 
         // The limit in people for a maximum
         public int Resolve(int maxPedestrians);
+    }
+
+    // How often an outfit of the Outfits assets (scrObj_Outfits_Standard, by its name) is worn on this map
+    [Serializable]
+    public class OutfitChance
+    {
+        public string outfit;
+        [Tooltip("1 = like the outfits not listed. 0 = never, 4 = four times as often.")]
+        [Range(0f, 10f)]
+        public float weight = 1f;
     }
 }
 ```
@@ -412,6 +452,23 @@ namespace NPC.Vehicle
 ```csharp
 namespace NPC.Vehicle
 {
+}
+```
+
+## NPC.Vehicle.TrafficLog
+
+`NPCs/Vehicles/AI/VehicleAI.Diagnostics.cs`
+
+```csharp
+namespace NPC.Vehicle
+{
+    public static class TrafficLog
+    {
+        public static bool Enabled { get; }
+
+        public static void Write(string kind, string text);
+        public static void Flush();
+    }
 }
 ```
 
@@ -713,6 +770,9 @@ namespace NPC.Vehicle
             public Vector3 otherTangent;
             // Who stops at this crossing
             public global::NPC.Vehicle.CrossingMode mode;
+            // Set: the crossing is inside the intersection after this route's end, on the way into this next route only
+            // (distance is then past the route's length)
+            public global::NPC.Vehicle.Route via;
         }
     }
 }
@@ -755,12 +815,18 @@ namespace NPC.Vehicle
     //  - A route ending on another one (merging into it) gives way to it.
     //  - Otherwise Priority beats Normal, a bigger road beats a smaller one (city < road < highway), and between equals
     //    the car coming from the right goes first (as at a crossing without signs).
+    // The curve through an intersection, from where a route ends to where its next route is joined (the one the cars
+    // drive, SplinePath.Junction), is measured too: most of an intersection lies there, between the routes' ends. Its
+    // crossings go on the route it leaves, past its end, for the cars going into that next route only.
     // Only the traffic network counts: routes with traffic and every route they lead to, so a race route drawn over the
     // streets is no crossing. Routes meeting at their ends (one goes on into the other), splitting, running side by
     // side or passing at different heights (a bridge) don't cross.
     // Built when first asked after the routes changed (map loaded); in the editor, at most once a second for the gizmos.
     public static class RouteNetwork
     {
+        // Every route loaded, with or without traffic (play mode)
+        public static IReadOnlyCollection<global::NPC.Vehicle.Route> Routes { get; }
+
         // Adds a route (routes do it themselves)
         public static void Add(global::NPC.Vehicle.Route route);
         // Removes a route
@@ -769,6 +835,8 @@ namespace NPC.Vehicle
         public static void MarkDirty();
         // Rebuilds the links between routes when they changed
         public static void EnsureBuilt();
+        // Problems of the map's routes the cars can't fix by driving better (perf-traffic-routes)
+        public static string Audit();
     }
 }
 ```
@@ -1015,6 +1083,8 @@ namespace NPC.Vehicle
         [Header("Debug")]
         [Tooltip("When ON: NPCs spawn kinematic, frozen and never despawn, so you can inspect the raw spawn state (position / rotation / height).")]
         public bool debugFreezeOnSpawn;
+        // Performance test (perf-traffic): no traffic cars are wanted while set
+        public static bool Suppressed;
         // Traffic cars on the road (taken from the pool)
         public readonly HashSet<GameObject> activeVehicles = new HashSet<GameObject>();
 

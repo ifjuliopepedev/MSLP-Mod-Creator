@@ -82,7 +82,10 @@ public class SkyController : MonoBehaviour, ISaveable
     public float grassBend = 0.15f;
     [Tooltip("Wind sound volume at full wind. The clip: MSLPAudios, Environment, Wind Loop.")]
     [Range(0f, 1f)]
-    public float windMaxVolume = 0.8f;
+    public float windMaxVolume = 0.7f;
+    [Tooltip("Share of that volume left at full wind while it isn't raining. A storm brings the whole of it.")]
+    [Range(0f, 1f)]
+    public float windDryShare = 0.4f;
     [Header("Weather State")]
     [ReadOnly]
     public float currentRain01;

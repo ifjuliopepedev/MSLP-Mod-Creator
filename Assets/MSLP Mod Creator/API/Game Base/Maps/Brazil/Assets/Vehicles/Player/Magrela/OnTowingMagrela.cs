@@ -11,8 +11,10 @@ public class OnTowingMagrela : TowingVehicleEvents
     public Rigidbody magrelaTrailer;
     public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerHitchModuleWrapper magrelaTrailerHitchModule;
     public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerModuleWrapper magrelaTrailerHitch;
-    public Vector3 trailerTowingPosition;
-    public Vector3 trailerTowingRotation;
+    [Tooltip("Gap from the Magrela when the spot behind it is taken (m).")]
+    public float sideGap = 0.6f;
+    [Tooltip("Margin kept from walls and other objects (m).")]
+    public float clearance = 0.05f;
     #endregion
 
     #region Methods

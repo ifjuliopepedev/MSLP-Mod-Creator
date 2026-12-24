@@ -45,10 +45,8 @@ public class ScrewMagnet : MonoBehaviour
     [Tooltip("Input speed (deg/s) at which the magnet fully releases when moving away")]
     public float releaseSpeed = 60f;
     [Header("Crosshair Priority")]
-    [Tooltip("A screw directly under the crosshair instantly wins the lock")]
+    [Tooltip("A target whose collider is right under the crosshair instantly wins the lock")]
     public bool crosshairPriority = true;
-    [Tooltip("Aim assist radius in meters for the crosshair check (0 = pure raycast)")]
-    public float crosshairRadius = 0.02f;
     [Header("Intent")]
     [Tooltip("Screws only attract with a wrench (to turn them) or empty hands (to read their size). Holding anything else (fuel can, part...) they never pull the aim.")]
     public bool ignoreScrewsWhileHoldingItems = true;

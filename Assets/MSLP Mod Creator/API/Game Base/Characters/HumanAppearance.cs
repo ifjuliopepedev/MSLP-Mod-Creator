@@ -36,6 +36,21 @@ public class HumanAppearance : MonoBehaviour
     public float bodyVariation = 0.4f;
     [Tooltip("Players: always the same height. NPCs vary.")]
     public bool fixedHeight;
+    [Header("NPCs only (players keep the person their seed always gave)")]
+    [Tooltip("Faces and bodies vary this much more than the variations above.")]
+    [Range(1f, 2f)]
+    public float npcVariety = 1.4f;
+    [Tooltip("Chance of tattoos: men, women.")]
+    public Vector2 tattooChance = new Vector2(0.35f, 0.2f);
+    [Tooltip("Most tattoos on one person (1 to this many).")]
+    [Range(1f, 5f)]
+    public int maxTattoos = 3;
+    [Tooltip("Chance the top gets another color than its variation's.")]
+    [Range(0f, 1f)]
+    public float topRecolorChance = 0.5f;
+    [Tooltip("Outfits tried for each new NPC: the one least worn by the others is kept.")]
+    [Range(1f, 12f)]
+    public int freshOutfitTries = 6;
     #endregion
 
     #region Events
@@ -54,6 +69,7 @@ public class HumanAppearance : MonoBehaviour
     public void SetBody(int seed) { }
     public void SetOutfit(int seed) { }
     public void RefreshMeshes() { }
+    public int FreshOutfitSeed(int seed) { return default; }
     public List<string> GetOutfitNames() { return default; }
     #endregion
 

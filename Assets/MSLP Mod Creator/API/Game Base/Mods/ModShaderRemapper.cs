@@ -14,8 +14,8 @@ public static class ModShaderRemapper
 
     #region Methods
     public static bool RemapMaterial(Material mat) { return default; }
-    public static void RemapRenderer(Renderer renderer) { }
-    public static void RemapHierarchy(GameObject root) { }
+    public static int RemapRenderer(Renderer renderer) { return default; }
+    public static int RemapHierarchy(GameObject root) { return default; }
     public static void RemapScene(global::UnityEngine.SceneManagement.Scene scene) { }
     public static void RemapBundle(AssetBundle bundle) { }
     #endregion

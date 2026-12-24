@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class FloorJack : MonoBehaviour, IPlayerInteractable, INetworkPartState
+public class FloorJack : MonoBehaviour, INetworkPartState, IPlayerInteractable
 {
     #region Fields
     public Transform upColliderTarget;

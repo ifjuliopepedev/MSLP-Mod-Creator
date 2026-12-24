@@ -12,7 +12,7 @@ namespace Jobs.Farming
         #region Fields
         public string[] plantName = new string[] { "English", "Portuguese", "Spanish", "Italian", "French", "Russian", "Chinese (Traditional)", "Chinese (Simplified)", "Japanese", "Korean" };
         public GameObject plantPrefab;
-        public ItemData seedItem;
+        public global::ItemData seedItem;
         [Header("Time (in GAME DAYS)")]
         [Tooltip("Days to grow with water only (no fertilizer). E.g. 7 = one week.")]
         [Min(0.1f)]
@@ -35,7 +35,7 @@ namespace Jobs.Farming
         public float qualityLossPerDay = 0.3f;
         [Header("Harvest")]
         public bool requiresItemToHarvest;
-        public ItemData[] requiredItemToHarvest;
+        public global::ItemData[] requiredItemToHarvest;
         public global::Jobs.Farming.CropData.SpawnedItemOnHarvest[] spawnItemOnHarvest;
         #endregion
 
@@ -46,7 +46,7 @@ namespace Jobs.Farming
         public float GetSpoiledRemoveTime(float secondsPerGameDay) { return default; }
         public float GetQualityAfterHarvest(float harvestQuality, double hoursSinceHarvest) { return default; }
         public string GetLocalizedName(int languageIndex) { return default; }
-        public bool ProducesItem(ItemData itemData) { return default; }
+        public bool ProducesItem(global::ItemData itemData) { return default; }
         #endregion
 
         #region Nested Types
@@ -54,7 +54,7 @@ namespace Jobs.Farming
         public class SpawnedItemOnHarvest
         {
             #region Fields
-            public ItemData item;
+            public global::ItemData item;
             public int minAmount;
             public int maxAmount;
             #endregion

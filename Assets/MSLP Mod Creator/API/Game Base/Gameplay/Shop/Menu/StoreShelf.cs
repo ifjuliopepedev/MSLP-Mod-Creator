@@ -11,7 +11,7 @@ public class StoreShelf : MonoBehaviour, IInteractable
 {
     #region Fields
     [Tooltip("What it sells. Needs a category and price (the item's Store section).")]
-    public ItemData item;
+    public global::ItemData item;
     [Tooltip("The store that sells it (its counter, hours and price). Empty: a Store on this object or its parents.")]
     public Store store;
     [Tooltip("Shows the item's model here. Off: the shelf's own model is enough.")]

@@ -130,6 +130,7 @@ namespace NPC.Vehicle
             public global::NPC.Vehicle.Route other;
             public Vector3 otherTangent;
             public global::NPC.Vehicle.CrossingMode mode;
+            public global::NPC.Vehicle.Route via;
             #endregion
         }
         #endregion

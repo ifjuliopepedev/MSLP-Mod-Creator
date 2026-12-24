@@ -53,7 +53,7 @@ public static class MSLPNetworkItems
     #region Methods
     public static void RegisterServerHandlers() { }
     public static void RegisterClientHandlers() { }
-    public static bool TryRequestClientSpawn(ItemData data, Vector3 position, Quaternion rotation) { return default; }
+    public static bool TryRequestClientSpawn(global::ItemData data, Vector3 position, Quaternion rotation) { return default; }
     public static void OnItemSpawned(ItemBehaviour item) { }
     public static void OnItemDespawning(ItemBehaviour item) { }
     public static void RequestCrateOpen(ItemBehaviour crateItem) { }

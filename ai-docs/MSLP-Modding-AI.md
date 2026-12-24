@@ -2,7 +2,7 @@
 
 # My Sleeper modding guide (for AI assistants)
 
-Game version 26.12.17 · Mod API version 1
+Game version 26.12.19 · Mod API version 1
 
 ## About My Sleeper
 
@@ -470,15 +470,15 @@ does not exist (main menu, a map without it). Other types with an `Instance` bel
 
 Open `api/<file>.md` for the types a mod needs.
 
-- **Core** (`api/core.md`): MSLPAudios, ObjectVibration, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NewInput, MSLPDebug, MSLPManager, MSLPReferences, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, CallTicks, DisableByDistance, MSLPSave, ISaveable, SaveGameManager, SaveTransform, GameSettingsConfig, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationManager, MoreLanguages, TMPLocalizer
-- **Environment** (`api/environment.md`): DayHourWindow, NightEmissionController, KnockableProp, SkyController, TimeWindowEvents, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
-- **Gameplay** (`api/gameplay.md`): Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, CapInteract, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, Computer, SiteComputer, StoreComputer, WebsiteTheme, ItemCategory, ItemCategories, StoreMenu, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, PhoneApp, PhoneAppLibrary, PhoneButton, PhoneController, Taxi, TaxiDestination, Towing, TowingDestination
-- **Items** (`api/items.md`): ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemsManager, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, Wrench
+- **Core** (`api/core.md`): AmbientPlace, AmbientSounds, AmbientZone, MSLPAudios, ObjectVibration, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NewInput, MSLPDebug, MSLPManager, MSLPReferences, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, CallTicks, DisableByDistance, RuntimePerformance, MSLPSave, ISaveable, SaveGameManager, SaveTransform, GameSettingsConfig, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationManager, MoreLanguages, TMPLocalizer
+- **Environment** (`api/environment.md`): DayHourWindow, MSLPMeshPacking, NightEmissionController, KnockableProp, SkyController, TimeWindowEvents, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
+- **Gameplay** (`api/gameplay.md`): Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, CapInteract, DoorMaterial, DoorSounds, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, Computer, SiteComputer, StoreComputer, WebsiteTheme, ItemCategory, ItemCategories, StoreMenu, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, PhoneApp, PhoneAppLibrary, PhoneButton, PhoneController, Taxi, TaxiDestination, Towing, TowingDestination
+- **Items** (`api/items.md`): ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemsManager, ItemSoundMoment, ItemSoundLibrary, ItemSoundType, ItemSoundGuess, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, Wrench
 - **Lighting** (`api/lighting.md`): FakeLightSource, FakeLightVolume, LightController, ObjectsLightController, RendererFlicker
 - **Maps Brazil** (`api/maps-brazil.md`): Grill, JunkyardSellTrigger, RaceCheckpoints, RacerProfile, RaceZone, StreetRaceController
 - **Maps Core** (`api/maps-core.md`): GarageSlot, MapContent, MapDefinition, MapTimeMode, MapTimeRules, MapWeatherPreset, WeatherProfile, MapWeatherRules, MapSkyRules, MapCurrency, MapEconomyRules, MapPlayerRules, MapRules, OfficialMaps
 - **Mods** (`api/mods.md`): GameApiVersion, Mod, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModPrefabInfo, ModUI
-- **NPCs** (`api/npcs.md`): NPCHumanManager, NPCHumanSpline, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.TrafficSpawner
+- **NPCs** (`api/npcs.md`): NPCHumanManager, NPCHumanSpline, NPCLookReport, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.TrafficLog, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.TrafficSpawner
 - **Player** (`api/player.md`): HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController, PlayerLock, PlayerControlLocks, PlayerDaze, IHeldItemBehavior, PlayerHands, PlayerIdentity, PlayerInteractor, PlayerLook, PlayerManager, PlayerNeeds, SeatKind, PlayerSeat, PlayerSpawnPoint, PlayerStats, PlayerWallet
 - **Vehicles Scripts** (`api/vehicles-scripts.md`): HeadlightPart, PartWeight, VehicleGauge, GaugeMark, VehicleHeadlight, VehicleLights, VehiclePaint, VehiclePedal, VehiclePose, VehicleWindow, BrakeDiscTemperature, BrakePadsValues, VehicleBrakes, VehicleHandbrake, VehicleCrash, VehicleCurbClimb, VehicleDatabase, VehicleMapPlacement, VehicleDefinition, VehicleManager, VehicleParts, VehicleSetup, VehicleSpawnPoint, VehicleStage, VehicleRoleRequirement, VehicleSpec, VehicleSystems, DifferentialReference, EngineDifferential, EngineClutch, EngineClutchDisc, EngineClutchPressurePlate, EngineGearbox, VehicleGearLever, VehicleGearShifter, VehicleShaftSpin, EngineAirCooling, EngineCooling, EngineOilCooler, EngineRadiator, IEngineCooler, EngineCoolingContext, EngineAlternator, EngineBattery, IVehicleStartCondition, VehicleIgnition, EngineCamshaft, EngineCore, EngineEffects, EngineFlywheel, EnginePowerUpgrade, EngineStage, EngineCoolingType, EngineLubricationType, FluidCircuitState, EngineRoleRequirement, FluidCircuitPart, CylinderRole, EngineSpec, EngineWear, ExhaustSoundSource, EngineCarburetor, EngineFuelFeed, EngineFuelInjection, EngineFuelPump, IEngineFuelSystem, EngineCombustion, VehicleFuelTank, IEnginePowerModifier, EngineSupercharger, EngineTurbo, EngineTurboBlowOff, EngineTurboWastegate, IEngineInduction, EngineLubrication, OilScrew, ParticlePivot, TrailerHitch, VehicleDoor, VehicleHeadMotion, VehicleSeat, RigTarget, RigLink, RigPoint, MotorcycleRig, EngineSteeringRack, SteeringRackScrewsReference, VehicleSteering, ShockAbsorberPartReference, ShockAbsorberValues, SpringValues, TireCompound, TireTracks, VehicleTire, WheelFollower
 
@@ -489,7 +489,127 @@ Open `api/<file>.md` for the types a mod needs.
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: MSLPAudios, ObjectVibration, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NewInput, MSLPDebug, MSLPManager, MSLPReferences, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, CallTicks, DisableByDistance, MSLPSave, ISaveable, SaveGameManager, SaveTransform, GameSettingsConfig, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationManager, MoreLanguages, TMPLocalizer
+Types: AmbientPlace, AmbientSounds, AmbientZone, MSLPAudios, ObjectVibration, AxisInputData, ButtonInputData, InputData, Vector2InputData, Vector3InputData, MSLPInputs, NewInput, MSLPDebug, MSLPManager, MSLPReferences, AudioUtilities.PlayAudio, AudioUtilities.PlayAudioQuickly, ScreenFader, SwitchableMesh, CallTicks, DisableByDistance, RuntimePerformance, MSLPSave, ISaveable, SaveGameManager, SaveTransform, GameSettingsConfig, SurfaceDatabase, SurfaceDetector, SurfaceKind, SurfaceType, SurfaceZone, TerrainSurfaces, CopyPosRos, LookAt, LocalizationManager, MoreLanguages, TMPLocalizer
+
+## AmbientPlace, AmbientSounds
+
+`Core/Audios/AmbientSounds.cs`
+
+```csharp
+// Where a sound of the ambience belongs. AmbientAudio finds the place by itself; an Ambient Zone can say it.
+public enum AmbientPlace
+{
+    // Streets and buildings
+    City = 0,
+    // Grass and dirt with few trees: pasture, farms, roadside
+    Field = 1,
+    // Many trees around
+    Forest = 2,
+    // The bank of a river or a lake
+    Water = 3,
+    // Around the buildings of a farm. Comes on top of what the ground is.
+    Farm = 4
+}
+
+// The life heard around the player on a kind of map: birds by day, frogs and dogs at night, each in its place.
+// AmbientAudio plays it: one animal at a time, with silence in between. Each map has its own: in its Map Content, or in
+// a Resources/Ambience folder with the Map ID as its name, so it only loads with that map.
+[CreateAssetMenu(menuName = "My Sleeper/Environment/Ambient Sounds", fileName = "Ambient Sounds")]
+public class AmbientSounds : ScriptableObject
+{
+    [Range(0f, 1f)]
+    public float volume = 1f;
+    [Tooltip("Seconds of silence between one animal and the next (random between the two). Higher = rarer.")]
+    public Vector2 silence = new Vector2(40f, 110f);
+    public List<AmbientSounds.Sound> sounds = new List<AmbientSounds.Sound>();
+    [Header("Farms")]
+    [Tooltip("Where the farms of this map are. Filled by My Sleeper/Map/Find Farms For Ambience. An Ambient Zone of type Farm in the map does the same.")]
+    public List<AmbientSounds.Farm> farms = new List<AmbientSounds.Farm>();
+    [Header("Distant City")]
+    [Tooltip("Loop of the traffic of a city far away, heard from its side. Only outside: in the streets the real cars are heard. The city is where the traffic routes of type City are. Empty = none.")]
+    public AudioClip distantCity;
+    [Range(0f, 1f)]
+    public float distantCityVolume = 0.25f;
+    [Tooltip("Meters out of the last streets where it starts to be heard (x) and is at its loudest (y).")]
+    public Vector2 distantCityFadeIn = new Vector2(60f, 220f);
+    [Tooltip("Meters out where it starts to fade (x) and is gone (y).")]
+    public Vector2 distantCityFadeOut = new Vector2(400f, 1100f);
+
+    [Serializable]
+    public class Sound
+    {
+        // Only to tell them apart here
+        public string name;
+        [Tooltip("One picked at random each time. A loop plays the first.")]
+        public AudioClip[] clips;
+        [Tooltip("On: sings for a while from one spot near the player, then stops, and starts again later from another. Off: once, now and then, from somewhere near.")]
+        public bool loop;
+        [Tooltip("Loops: seconds it sings, and seconds of rest until the next (random between the two).")]
+        public Vector2 loopLength = new Vector2(25f, 60f);
+        public Vector2 loopPause = new Vector2(40f, 140f);
+        [Range(0f, 1f)]
+        public float volume = 0.5f;
+        [Header("When")]
+        [Tooltip("Hour of the day it starts and ends. It can cross midnight (19 to 5).")]
+        [Range(0f, 24f)]
+        public float fromHour;
+        [Range(0f, 24f)]
+        public float toHour = 24f;
+        [Tooltip("Quiet when it rains more than this (0-1).")]
+        [Range(0f, 1f)]
+        public float maxRain = 0.15f;
+        [Header("Where (chance against the others)")]
+        [Range(0f, 1f)]
+        public float inCity;
+        [Range(0f, 1f)]
+        public float inField;
+        [Range(0f, 1f)]
+        public float inForest;
+        [Range(0f, 1f)]
+        public float nearWater;
+        [Tooltip("Heard around the map's farms (Farms, below), and it comes from the farm itself.")]
+        [Range(0f, 1f)]
+        public float nearFarm;
+        [Header("Position")]
+        [Tooltip("How far from the player it comes from (m).")]
+        public Vector2 distance = new Vector2(15f, 40f);
+        [Tooltip("How high above the player (m): birds in the trees, frogs on the ground.")]
+        public Vector2 height = new Vector2(3f, 10f);
+        public Vector2 pitch = new Vector2(0.95f, 1.05f);
+    }
+
+    [Serializable]
+    public class Farm
+    {
+        public string name;
+        public Vector3 position;
+        [Min(1f)]
+        public float radius = 50f;
+    }
+}
+```
+
+## AmbientZone
+
+`Core/Audios/AmbientZone.cs`
+
+```csharp
+// Says which place this is for the ambience, where the guess of AmbientAudio isn't what the map wants: a park in the
+// middle of the city, a farm among trees... Put it in the map and set the radius. Optional: without any, it is guessed.
+// Always, so Show Ambience lists it in the Scene view too
+[AddComponentMenu("My Sleeper/Ambient Zone")]
+public class AmbientZone : MonoBehaviour
+{
+    public AmbientPlace place = AmbientPlace.Forest;
+    [Min(1f)]
+    public float radius = 60f;
+
+    public static IReadOnlyList<AmbientZone> All { get; }
+
+    // The zone this point is in (the smallest, where two overlap), or false. A farm doesn't say what the ground is.
+    public static bool TryGet(Vector3 point, out AmbientPlace place);
+}
+```
 
 ## MSLPAudios
 
@@ -503,6 +623,10 @@ public class MSLPAudios : MonoBehaviour
     public MSLPAudios.Vehicles vehicles;
     // Sounds of the world: doors, wind, rain
     public MSLPAudios.Environment environment;
+    // Sounds of the player
+    public MSLPAudios.Player player;
+    [Tooltip("What each type of item sounds like when mounted, removed and dropped.")]
+    public ItemSoundLibrary itemSounds;
 
     // Null outside the game scene
     public static MSLPAudios Instance { get; private set; }
@@ -563,6 +687,26 @@ public class MSLPAudios : MonoBehaviour
         public AudioClip rainOnCarRoof;
         [Tooltip("A vehicle passing close and fast: the rush of air. Heard on foot and driving.")]
         public AudioClip passByWhoosh;
+        [Header("Doors and Gates")]
+        [Tooltip("Sounds of each door material (wood, metal, gate), for doors with no clips of their own.")]
+        public DoorSounds doorSounds;
+    }
+
+    [Serializable]
+    public class Player
+    {
+        [Tooltip("Eating, one picked at random.")]
+        public AudioClip[] eatClips;
+        [Tooltip("Drinking (food that takes more thirst than hunger), one picked at random.")]
+        public AudioClip[] drinkClips;
+        [Tooltip("An item going into the inventory, one picked at random.")]
+        public AudioClip[] inventoryStoreClips;
+        [Tooltip("An item coming out of the inventory, one picked at random.")]
+        public AudioClip[] inventoryTakeClips;
+        [Tooltip("Loop of heavy breathing of the male character, louder the more tired from running (PlayerBreathing).")]
+        public AudioClip breathingLoop;
+        [Tooltip("The same for the female character. Empty = the male one with a higher pitch.")]
+        public AudioClip femaleBreathingLoop;
     }
 }
 ```
@@ -1326,6 +1470,9 @@ namespace AudioUtilities
     // Every sound goes through the game mixer (GameSettingsConfig): Game follows the effects volume, UI the interface one.
     public static class PlayAudioQuickly
     {
+        // The group of the effects volume, for sources made elsewhere
+        public static global::UnityEngine.Audio.AudioMixerGroup GameGroup { get; }
+
         // priority: 0 (most important) to 256; -1 = the default for its kind. channel: which volume option it follows.
         public static void PlayAudio(Transform target, AudioClip clip, bool destroyWhenFinish = false, float delay = 0f, float volume = 1f, float pitch = 1f, float spatialBlend = 0f, bool playOnAwake = false, bool loop = false, int priority = -1, global::AudioUtilities.PlayAudioQuickly.Channel channel = global::AudioUtilities.PlayAudioQuickly.Channel.Game);
         // A sound at a point in the world (a whoosh, an impact): pooled, nothing left behind
@@ -1447,6 +1594,23 @@ public class DisableByDistance : MonoBehaviour
     public void SetDrawDistance();
     // colliderMargin: extra meters for the colliders, from how fast the view is moving (CallTicks)
     public void Tick(Vector3 viewPosition, float colliderMargin);
+}
+```
+
+## RuntimePerformance
+
+`Core/Optimizers/RuntimePerformance.cs`
+
+```csharp
+// Engine settings set from code before the first scene, so they are the same in the Editor and in every build.
+// Physics: the solver used to run 30 position and 30 velocity iterations on every contact of every body (6 and 1 are
+// Unity's defaults). 12 and 6 keep stacks, ragdolls and wheels steady; the trailer hitch raises its own two bodies
+// (TrailerHitch). Texture uploads: a larger buffer, so big textures stream in without the buffer growing mid-game.
+// LOD bias: the project's 2 kept every object on its detailed model up to twice the distance its LODs were made for.
+public static class RuntimePerformance
+{
+    public const int SolverIterations = 12;
+    public const int SolverVelocityIterations = 6;
 }
 ```
 
@@ -2018,7 +2182,7 @@ public class TMPLocalizer : MonoBehaviour
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: DayHourWindow, NightEmissionController, KnockableProp, SkyController, TimeWindowEvents, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
+Types: DayHourWindow, MSLPMeshPacking, NightEmissionController, KnockableProp, SkyController, TimeWindowEvents, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
 
 ## DayHourWindow
 
@@ -2065,6 +2229,22 @@ namespace Enviro
 // The map's limit walls (shader My Sleeper/Invisible Wall) stop the players, their vehicles and their items, while the
 // NPCs that drive and walk the streets go through them. The walls sit on the "Limit Wall" layer
 // (My Sleeper > Map > Set Up Limit Walls puts them there).
+```
+
+## MSLPMeshPacking
+
+`Environment/MSLPMeshPacking.cs`
+
+```csharp
+// Baked scenery meshes (roads, spline chunks) in a smaller vertex layout: position stays full precision (colliders and
+// shading need it), and so do the UVs (world UVs on a long road run into the hundreds, past what a half keeps).
+// Normal and tangent go to half floats: 48 bytes a vertex become 36, in memory and on the GPU.
+public static class MSLPMeshPacking
+{
+    public static bool IsPacked(Mesh mesh);
+    // The mesh keeps its indices, submeshes and bounds. Meshes with other channels (colors, more UVs) are left as they are.
+    public static void Pack(Mesh mesh);
+}
 ```
 
 ## NightEmissionController
@@ -2256,7 +2436,10 @@ public class SkyController : MonoBehaviour, ISaveable
     public float grassBend = 0.15f;
     [Tooltip("Wind sound volume at full wind. The clip: MSLPAudios, Environment, Wind Loop.")]
     [Range(0f, 1f)]
-    public float windMaxVolume = 0.8f;
+    public float windMaxVolume = 0.7f;
+    [Tooltip("Share of that volume left at full wind while it isn't raining. A storm brings the whole of it.")]
+    [Range(0f, 1f)]
+    public float windDryShare = 0.4f;
     [Header("Weather State")]
     [ReadOnly]
     public float currentRain01;
@@ -2467,6 +2650,8 @@ public sealed class WaterSystem : MonoBehaviour
 {
     // Height of the water surface above this point, if any water covers it
     public static bool TryGetSurface(Vector3 position, out float height, out WaterVolume volume);
+    // A river or lake at this spot, at any height (the player may be up on a bridge or a bank)
+    public static bool HasOpenWaterAt(Vector3 position);
     // How deep this point is under the water (negative or 0: above it, or no water)
     public static float DepthAt(Vector3 position);
     // Console: every water found, and which one has the camera under it
@@ -2501,11 +2686,15 @@ public sealed class WaterVolume : MonoBehaviour
 {
     // Color of deep water seen from below
     public Color DeepColor { get; private set; }
+    // A river or a lake, not a puddle
+    public bool IsOpenWater { get; }
 
     // Debug text: shape and what is floating
     public string Describe();
     // How deep the water is here: from the surface down to the first thing that doesn't move
     public string BottomDepth(Vector3 position);
+    // The water covers this spot, however far above or below the point is
+    public bool Covers(Vector3 position);
     // The point is inside the water's area and depth
     public bool Contains(Vector3 position);
     // Height of the surface above a point
@@ -2573,7 +2762,7 @@ public sealed class WeatherSimulation
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, CapInteract, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, Computer, SiteComputer, StoreComputer, WebsiteTheme, ItemCategory, ItemCategories, StoreMenu, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, PhoneApp, PhoneAppLibrary, PhoneButton, PhoneController, Taxi, TaxiDestination, Towing, TowingDestination
+Types: Bed, CarWashGun, CarWashStation, FluidFiller, FluidTank, FluidType, FluidTypes, IFluidContainer, IFluidSource, IFluidStore, PartFluidPort, GasPumpHandle, GasStation, CapInteract, DoorMaterial, DoorSounds, HingedInteractable, IInteractable, IPlayerInteractable, InteractableEvent, InteractableLayer, IUsableWhileHolding, LightSwitch, SaveIdUtility, SlidingInteractable, Inventory, PlayerInventory, MapIconType, MinimapIcon, WorldMap, WorldMapSetup, WorldMapShape, Computer, SiteComputer, StoreComputer, WebsiteTheme, ItemCategory, ItemCategories, StoreMenu, StoreShelf, OpeningHours, SiteText, StandardStores, Store, StoreDefinition, StoreOffer, StoresDoorController, PhoneApp, PhoneAppLibrary, PhoneButton, PhoneController, Taxi, TaxiDestination, Towing, TowingDestination
 
 ## Bed
 
@@ -2695,7 +2884,7 @@ public class FluidFiller : MonoBehaviour, IPlayerInteractable
 
 ```csharp
 // Liters of one fluid. The level is kept as 0..1 of the capacity. VehicleFuelTank and Gallons build on this.
-public abstract class FluidTank : MonoBehaviour, ISaveable, IFluidContainer
+public abstract class FluidTank : MonoBehaviour, IFluidContainer, ISaveable
 {
     // What it holds
     public FluidType fluid;
@@ -2959,21 +3148,80 @@ public class CapInteract : MonoBehaviour, IPlayerInteractable
 }
 ```
 
+## DoorMaterial, DoorSounds
+
+`Gameplay/Interactables/DoorSounds.cs`
+
+```csharp
+// What a door or gate is made of, for its sounds. Serialized as a number in scenes: add new ones at the end.
+public enum DoorMaterial
+{
+    // Guessed from names (DoorSounds.Guess)
+    Automatic = 0,
+    Wood = 1,
+    // A solid door of iron or steel
+    Metal = 2,
+    // A gate of iron bars: it rattles
+    MetalGate = 3
+}
+
+// The sounds of each door material, for the hinged doors and sliding gates with no clips of their own.
+// MSLPAudios (Environment, Door Sounds) points to the game's.
+[CreateAssetMenu(menuName = "My Sleeper/Environment/Door Sounds", fileName = "Door Sounds")]
+public class DoorSounds : ScriptableObject
+{
+    public List<DoorSounds.Entry> entries = new List<DoorSounds.Entry>();
+
+    public static AudioClip Open(DoorMaterial material);
+    public static AudioClip Close(DoorMaterial material);
+    public static AudioClip Squeak(DoorMaterial material);
+    public static float SqueakVolume(DoorMaterial material);
+    public static AudioClip Slide(DoorMaterial material);
+    public static AudioClip SlideSlam(DoorMaterial material);
+    // By the names of the door, of what holds it and of its materials. Wood when nothing tells.
+    public static DoorMaterial Guess(Transform door);
+
+    [Serializable]
+    public class Entry
+    {
+        public DoorMaterial material = DoorMaterial.Wood;
+        [Tooltip("Unlatching, starting to open. One picked at random.")]
+        public AudioClip[] openClips;
+        [Tooltip("Slamming shut. One picked at random.")]
+        public AudioClip[] closeClips;
+        [Tooltip("Squeaking while it swings. One picked at random.")]
+        public AudioClip[] squeakClips;
+        [Tooltip("Turns the squeak of every door of this material up or down (each door has its own intensity too).")]
+        [Range(0f, 2f)]
+        public float squeakVolume = 1f;
+        [Tooltip("Loop of a sliding gate rolling. Empty: sliding ones of this material are silent.")]
+        public AudioClip slideLoop;
+        [Tooltip("A sliding gate reaching its end.")]
+        public AudioClip slideSlam;
+    }
+}
+```
+
 ## HingedInteractable
 
 `Gameplay/Interactables/HingedInteractable.cs`
 
 ```csharp
 // A door, hood or lid that swings on a hinge when the player pushes or pulls it, with sounds, limits and locking.
-public class HingedInteractable : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding, INetworkDoor
+public class HingedInteractable : MonoBehaviour, IUsableWhileHolding, ISaveable, INetworkDoor, IPlayerInteractable
 {
-    // Opening sound
     [Header("Audio")]
+    [Tooltip("What it is made of: its sounds when it opens, slams and squeaks. Automatic guesses from the names of the door and of its material.")]
+    public DoorMaterial material;
+    [Tooltip("Its own opening sound. Empty: the material's.")]
     public AudioClip openClip;
-    // Closing (latching) sound
+    [Tooltip("Its own closing sound. Empty: the material's.")]
     public AudioClip closeClip;
-    // Squeaks while it swings, one picked at random
+    [Tooltip("Its own squeaks while it swings, one picked at random. Empty: the material's.")]
     public AudioClip[] squeakyClip;
+    [Tooltip("How loud and how often it squeaks while it moves. 0 = just oiled, 0.3 = normal, 1 = rusty.")]
+    [Range(0f, 1f)]
+    public float squeakIntensity = 0.3f;
     [Tooltip("Chance per second of a squeak while the door swings fast.")]
     [Range(0f, 5f)]
     public float squeakChancePerSecond = 0.3f;
@@ -3222,7 +3470,7 @@ public interface IUsableWhileHolding
 
 ```csharp
 // A wall switch that turns a group of lights on and off, and saves its state.
-public class LightSwitch : MonoBehaviour, ISaveable, IInteractable, IUsableWhileHolding
+public class LightSwitch : MonoBehaviour, IUsableWhileHolding, ISaveable, IInteractable
 {
     // Lights it turns on and off
     public ObjectsLightController[] lightController;
@@ -3272,7 +3520,7 @@ public static class SaveIdUtility
 ```csharp
 // Linear sliding interactable: drawers, sliding gates, roller shutters...
 [RequireComponent(typeof(AudioSource))]
-public class SlidingInteractable : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding, INetworkDoor
+public class SlidingInteractable : MonoBehaviour, IUsableWhileHolding, ISaveable, INetworkDoor, IPlayerInteractable
 {
     // Doors that must be closed before this one moves
     [Header("Requirements")]
@@ -3318,9 +3566,11 @@ public class SlidingInteractable : MonoBehaviour, ISaveable, IPlayerInteractable
     public AudioSource slideAudioSource;
     // Plays the slam
     public AudioSource slamAudioSource;
-    // Loop while it slides
+    [Tooltip("What it is made of: its sounds when it has no clips below. Automatic guesses from the names of the gate and of its material.")]
+    public DoorMaterial material;
+    [Tooltip("Loop while it slides. Empty: the material's.")]
     public AudioClip slideLoopClip;
-    // Hit at the end of its travel
+    [Tooltip("Hit at the end of its travel. Empty: the material's.")]
     public AudioClip slamClip;
     [Range(0f, 1f)]
     public float slideVolume = 1f;
@@ -4139,7 +4389,7 @@ public class StoreMenu : MonoBehaviour
 public class StoreShelf : MonoBehaviour, IInteractable
 {
     [Tooltip("What it sells. Needs a category and price (the item's Store section).")]
-    public ItemData item;
+    public global::ItemData item;
     [Tooltip("The store that sells it (its counter, hours and price). Empty: a Store on this object or its parents.")]
     public Store store;
     [Tooltip("Shows the item's model here. Off: the shelf's own model is enough.")]
@@ -4333,7 +4583,7 @@ public class StoreDefinition : ScriptableObject
     [Tooltip("What it sells, in the order of its tabs.")]
     public List<ItemCategory> categories = new List<ItemCategory>();
     [Tooltip("Items only this store sells, or sells whatever their category. They need a category and a price (the item's Store section).")]
-    public List<ItemData> alwaysSold = new List<ItemData>();
+    public List<global::ItemData> alwaysSold = new List<global::ItemData>();
 
     // The store sells that category
     public bool Sells(ItemCategory category);
@@ -4361,7 +4611,7 @@ public class StoreOffer
     [Tooltip("Its picture in the store when Custom Picture is on (square, transparent PNG).")]
     public Sprite picture;
     [NonSerialized]
-    public ItemData item;
+    public global::ItemData item;
     // Maps it is sold on (the item's "Only On Maps"); empty = any map
     [NonSerialized]
     public List<string> maps;
@@ -4805,7 +5055,7 @@ public class TowingDestination : MonoBehaviour
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemsManager, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, Wrench
+Types: ItemSpawnEvent, InitialSpawnItem, ItemBehaviour, ItemBundle, ItemCrate, ItemSpawnType, ItemWaterBehaviour, ItemSpawnLocation, ItemData, ItemsManager, ItemSoundMoment, ItemSoundLibrary, ItemSoundType, ItemSoundGuess, SellItem, PartCondition, PartAction, HostCondition, HostRequirement, PartBlocker, PartRequirement, ActionCheck, AssemblyRules, ChildSlotEntry, ChildSlots, ForgedEnginePart, HeadGasketMaterial, HeadGasketPart, ItemCondition, MountablePart, MountSlot, PartBolt, PartRole, PartRoleAmount, SlotTypes, Creeper, FloorJack, Food, Gallons, JackStand, KickItem, Spray, Wrench
 
 ## ItemSpawnEvent, InitialSpawnItem
 
@@ -4822,7 +5072,7 @@ public class ItemSpawnEvent : global::UnityEngine.Events.UnityEvent<ItemBehaviou
 public class InitialSpawnItem : MonoBehaviour
 {
     // The item to spawn
-    public ItemData itemData;
+    public global::ItemData itemData;
     [Tooltip("Unique name of the item, for items this scene must not reference directly (a vehicle's parts). Used when Item Data is empty.")]
     public string itemID;
     // Mounts the spawned item in this slot (empty = loose)
@@ -4830,7 +5080,7 @@ public class InitialSpawnItem : MonoBehaviour
     // The item was spawned
     public ItemSpawnEvent OnSpawn;
     [SerializeField]
-    private string spawnerID = "ae2efd9e0df1";
+    private string spawnerID = "e3727756d0de";
 
     // Unique id of this spawner, used to remember it already spawned
     public string SpawnerID { get; }
@@ -4908,7 +5158,7 @@ public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
     public static float PickupCooldownUntil { get; }
     // What this item is (its ItemData asset)
     [Header("Data")]
-    public ItemData Data { get; private set; }
+    public global::ItemData Data { get; private set; }
     // Name in the world and in the save: "<uniqueName>_<UID>"
     public string UniqueName { get; private set; }
     // Its rigidbody is moving
@@ -4950,11 +5200,11 @@ public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
     // Fills the empty references and sets the item layer (editor setup)
     public void CallValidate();
     // The UniqueName an item of that data and UID gets
-    public static string UniqueNameFor(ItemData data, int uid);
+    public static string UniqueNameFor(global::ItemData data, int uid);
     // Every key this item saves starts with this (GetUniqueID)
-    public static string SavePrefixFor(ItemData data, int uid);
+    public static string SavePrefixFor(global::ItemData data, int uid);
     // Gives the item its data and UID. Called by ItemsManager when it spawns
-    public void Initialize(ItemData newData, int uid, bool applyPhysics = false);
+    public void Initialize(global::ItemData newData, int uid, bool applyPhysics = false);
     // Remembers where it lies, to put it back if it falls out of the world
     public void RememberRest();
     // Saves position, color and state (called by the game when saving)
@@ -4971,6 +5221,8 @@ public class ItemBehaviour : MonoBehaviour, IPlayerInteractable
     public void SetRigidbodyLastPositionDebug();
     // Slow check of the item (called by CallTicks)
     public void Tick();
+    // A part going in or coming out of its slot: its own clip, its sound type's, or the game's default
+    public void PlayPartSound(global::ItemData data, bool mounted);
     // The local player interacts with it (pick up, drag, use)
     public void Interact();
     // A player interacts with it (pick up, drag, use)
@@ -5064,7 +5316,7 @@ public class ItemBundle : ScriptableObject
     // Loaded when the game starts (off = loaded by code)
     public bool autoLoadOnStart = true;
     // The items of the bundle
-    public List<ItemData> items;
+    public List<global::ItemData> items;
 }
 ```
 
@@ -5100,7 +5352,7 @@ public class ItemCrate : MonoBehaviour, IPlayerInteractable
     public class Containers
     {
         // An item the crate holds
-        public ItemData itemData;
+        public global::ItemData itemData;
         // Its unique name, used when itemData is empty
         public string itemID;
         // How many
@@ -5186,6 +5438,8 @@ public class ItemData : ScriptableObject
     public bool canSendToInventory = true;
     // The item comes from a mod (set by the game)
     public bool isFromMod;
+    [Tooltip("What it sounds like when mounted, removed or dropped. Automatic guesses from the unique name, the slot and the weight.")]
+    public ItemSoundType soundType;
     [Tooltip("If true, this item's position and state are saved to the save file.")]
     public bool canSaveData = true;
     [Tooltip("If true, the player's crosshair will snap to this item when looking nearby. Useful for small parts and screws.")]
@@ -5206,11 +5460,11 @@ public class ItemData : ScriptableObject
     public List<string> family = new List<string>();
     [Tooltip("What this part counts as for the vehicle systems (e.g. 1 Piston). A single part can fill several roles, like a complete engine. Empty = cosmetic / no system uses it.")]
     public List<PartRoleAmount> roles = new List<PartRoleAmount>();
-    // Sound when mounted (with useCustomAssembleClip)
+    [Tooltip("Its own sound when mounted. Empty: the sound type's.")]
     public AudioClip assembleClip;
-    // Sound when removed (with useCustomAssembleClip)
+    [Tooltip("Its own sound when removed. Empty: the sound type's.")]
     public AudioClip disassembleClip;
-    // Use the two clips above instead of the game's defaults
+    [Tooltip("On: this part has clips of its own instead of its sound type's.")]
     public bool useCustomAssembleClip;
     // Removed with the left mouse button
     public bool disassembleWithLMB;
@@ -5231,6 +5485,8 @@ public class ItemData : ScriptableObject
     // The name in that language, else English, else the unique name. Many items (and mods) list fewer than the
     // 27 languages, or leave some empty: indexing the list directly threw, and the item could not be picked up.
     public string GetDisplayName(int language);
+    // The sound type to play: the one picked, or the guess (made once)
+    public ItemSoundType GetSoundType();
     // How many of a role this part counts as
     public int GetRoleAmount(PartRole role);
     // This part fills that role
@@ -5254,7 +5510,7 @@ public class ItemsManager : MonoBehaviour
     // Bundles whose items the game knows (the game's, the map's, the mods' are added)
     public List<ItemBundle> itemBundles = new List<ItemBundle>();
     // Every known item type
-    public List<ItemData> allItems = new List<ItemData>();
+    public List<global::ItemData> allItems = new List<global::ItemData>();
     [ReadOnly]
     public List<ItemBehaviour> allItemBehaviours = new List<ItemBehaviour>();
     [ReadOnly]
@@ -5271,7 +5527,7 @@ public class ItemsManager : MonoBehaviour
     // This range never touches the save counter.
     public const int StableUIDBase = 1000000000;
     // Debug: item SpawnItemDebug spawns
-    public ItemData debugItemSpawn;
+    public global::ItemData debugItemSpawn;
 
     // The item list is ready
     public bool ItemsInitialized { get; private set; }
@@ -5310,9 +5566,9 @@ public class ItemsManager : MonoBehaviour
     // The item with that unique number, or null
     public ItemBehaviour FindItemByUID(int uid);
     // Creates an item in the world and returns it. Leave uid at -1 for a new item. On a co-op client the host makes it and this returns null
-    public ItemBehaviour SpawnItem(ItemData data, Vector3 position, Quaternion rotation, int uid = -1, bool applyPhysics = true);
+    public ItemBehaviour SpawnItem(global::ItemData data, Vector3 position, Quaternion rotation, int uid = -1, bool applyPhysics = true);
     // By unique name, among the loaded items (the main vehicle's bundles included)
-    public ItemData GetItemData(string uniqueName);
+    public global::ItemData GetItemData(string uniqueName);
     // Removes an item from the world and from the save
     public void DespawnItem(ItemBehaviour item);
     // A UID for an item made from saved keys (SavedCarTransfer): its keys are written first, then SpawnItem with it
@@ -5334,6 +5590,135 @@ public class ItemsManager : MonoBehaviour
     public void DeactivateItem(ItemBehaviour item);
     // Shows a hidden item again at a place
     public void ActivateItem(ItemBehaviour item, Vector3 position, Quaternion rotation);
+}
+```
+
+## ItemSoundMoment, ItemSoundLibrary
+
+`Items/Core/Item/ItemSoundLibrary.cs`
+
+```csharp
+// When an item makes a sound
+public enum ItemSoundMoment
+{
+    Mount = 0,
+    Remove = 1,
+    Drop = 2
+}
+
+// The clips of each sound type (ItemData > Sound Type). MSLPAudios points to the game's.
+// A new type: a line in ItemSoundType and an entry here.
+[CreateAssetMenu(menuName = "My Sleeper/Items/Item Sound Library", fileName = "Item Sounds")]
+public class ItemSoundLibrary : ScriptableObject
+{
+    public List<ItemSoundLibrary.Entry> entries = new List<ItemSoundLibrary.Entry>();
+    [Tooltip("Random pitch of every sound.")]
+    public Vector2 pitch = new Vector2(0.94f, 1.06f);
+
+    // False: that type has no clip for that moment
+    public bool TryGet(ItemSoundType type, ItemSoundMoment moment, out AudioClip clip, out float volume, out float randomPitch);
+
+    [Serializable]
+    public class Entry
+    {
+        public ItemSoundType type;
+        [Tooltip("Mounted in its slot. One picked at random.")]
+        public AudioClip[] mountClips;
+        [Tooltip("Removed from its slot. One picked at random.")]
+        public AudioClip[] removeClips;
+        [Tooltip("Hits the ground. One picked at random, louder the harder it hits.")]
+        public AudioClip[] dropClips;
+        [Range(0f, 1f)]
+        public float volume = 1f;
+    }
+}
+```
+
+## ItemSoundType, ItemSoundGuess
+
+`Items/Core/Item/ItemSoundType.cs`
+
+```csharp
+// What an item is made of, for its sounds (ItemSoundLibrary has the clips of each one).
+// Serialized as a number on every item: add new ones at the end.
+public enum ItemSoundType
+{
+    // Guessed by ItemSoundGuess
+    Automatic,
+    MetalSmall,
+    MetalLarge,
+    SheetMetal,
+    PlasticSmall,
+    PlasticLarge,
+    RubberSmall,
+    RubberLarge,
+    Glass,
+    Fabric,
+    Cardboard
+}
+
+// The sound type of an item nobody picked one for. The Mod SDK gets this file as it is: only Unity types here.
+public static class ItemSoundGuess
+{
+    // Metal with no rule of its own: large from this weight on (kg)
+    private const float LARGE_MASS = 4f;
+
+    private readonly struct Rule
+    {
+        public readonly ItemSoundType type;
+        public readonly string[] words;
+
+        public Rule(ItemSoundType type, params string[] words)
+        {
+            this.type = type;
+            this.words = words;
+        }
+    }
+
+    // First match wins, so the order matters: a box of headlights is cardboard, a wheel's rim is not its tire
+    private static readonly Rule[] Rules =
+    {
+        new Rule(ItemSoundType.Cardboard, "_box", "starterpack", "cardboard", "crate"),
+        new Rule(ItemSoundType.RubberSmall, "hose", "_belt", "cable", "gasket_oem", "_wire"),
+        new Rule(ItemSoundType.RubberLarge, "_tire", "_tyre"),
+        new Rule(ItemSoundType.Fabric, "seat", "_bag", "carpet", "cloth"),
+        new Rule(ItemSoundType.Glass, "headlight", "taillight", "windshield", "window", "mirror", "glass"),
+        new Rule(ItemSoundType.PlasticLarge, "fenderflare", "sideskirt", "spoiler", "_lip", "grille", "dashboard", "steeringwheel",
+            "battery", "radiatorfan", "gasgallon", "creeper"),
+        new Rule(ItemSoundType.SheetMetal, "_hood", "_door", "_trunk", "_fender", "_roof", "bumper", "fueltank", "muffler",
+            "oilpan", "radiator"),
+        new Rule(ItemSoundType.PlasticSmall, "_gauge", "distributor", "ignitioncoil", "_fluid", "bottle"),
+        new Rule(ItemSoundType.MetalSmall, "crankshaftpulley", "camshaftpulley", "waterpumppulley"),
+        new Rule(ItemSoundType.MetalLarge, "engineblock", "cylinderhead", "crankshaft", "flywheel", "camshaftcage", "manifold",
+            "alternator", "starter", "differential", "cardan", "gearbox", "transmission", "subframe", "controlarm",
+            "antirollbar", "shockabsorber", "steering_rack", "steeringcolumn", "turbocharger", "_rim", "floorjack", "jackstand")
+    };
+
+    public static ItemSoundType For(string uniqueName, string slotType, GameObject prefab)
+    {
+        // The name first: the slot only knows where it goes
+        if (TryMatch(uniqueName, out ItemSoundType type) || TryMatch(slotType, out type)) return type;
+
+        bool heavy = prefab != null && prefab.TryGetComponent(out Rigidbody body) && body.mass >= LARGE_MASS;
+        return heavy ? ItemSoundType.MetalLarge : ItemSoundType.MetalSmall;
+    }
+
+    private static bool TryMatch(string text, out ItemSoundType type)
+    {
+        type = ItemSoundType.Automatic;
+        if (string.IsNullOrEmpty(text)) return false;
+
+        // The underscore makes the first word match too
+        string name = "_" + text.ToLowerInvariant().Replace(' ', '_');
+        foreach (Rule rule in Rules)
+            foreach (string word in rule.words)
+                if (name.Contains(word))
+                {
+                    type = rule.type;
+                    return true;
+                }
+        return false;
+    }
 }
 ```
 
@@ -5662,7 +6047,7 @@ public class ItemCondition : MonoBehaviour
 public class MountablePart : MonoBehaviour
 {
     [NonSerialized]
-    public ItemData data;
+    public global::ItemData data;
     public int slotIndex;  // Some parts share a type (two carburetors) but fit different slots
     public List<PartBolt> utilityScrews = new List<PartBolt>();  // Screws that only make sense when bolted to this specific part
     // The item this part is
@@ -5743,7 +6128,7 @@ public class MountablePart : MonoBehaviour
     // Adds the missing components (editor setup)
     public void CallValidate();
     // Gives the part its ItemData (called by ItemBehaviour)
-    public void Initialize(ItemData itemData);
+    public void Initialize(global::ItemData itemData);
     // Whether it can be mounted now, and why not
     public ActionCheck CanAssemble(MSLPPlayer player = null);
     // Whether it can be removed now, and why not
@@ -6198,7 +6583,7 @@ public static class SlotTypes
 // Online the rider's own machine simulates it (no input delay) and everyone else follows:
 // - client rider: physics on that client, which sends its pose; the host's copy is kinematic and follows it,
 //   and passes it on to the other clients. Lying down / getting up is replayed on every machine.
-public class Creeper : MonoBehaviour, IPlayerInteractable, ISeatPose
+public class Creeper : MonoBehaviour, ISeatPose, IPlayerInteractable
 {
     [SerializeField]
     private Transform camTarget;
@@ -6255,7 +6640,7 @@ public class Creeper : MonoBehaviour, IPlayerInteractable, ISeatPose
 ```csharp
 // Pumped by anyone; online the pump stage is a part state (MSLPNetworkPartStates), so every machine raises the
 // arm and its lifting collider the same, and the car rises on the machine that simulates it too.
-public class FloorJack : MonoBehaviour, IPlayerInteractable, INetworkPartState
+public class FloorJack : MonoBehaviour, INetworkPartState, IPlayerInteractable
 {
     // Where the lifting pad goes when raised
     public Transform upColliderTarget;
@@ -6584,6 +6969,8 @@ public class FakeLightSource : MonoBehaviour
 
     // Lit now
     public bool On { get; }
+    // perf-vehicle-lights: none drawn, for a performance test
+    public static bool Suppressed { get; set; }
 
     // Spot and point lights go through the shader; any other type stays a Unity light
     public static bool Supports(Light light);
@@ -7111,7 +7498,7 @@ public class GarageSlot : MonoBehaviour
     public BoxCollider Area { get; }
 
     // Spawns a new game's starter items in the garage
-    public void SpawnStarterItems(IReadOnlyList<ItemData> items);
+    public void SpawnStarterItems(IReadOnlyList<global::ItemData> items);
     // World positions of the cells, row by row from the back left corner of the box
     public List<Vector3> Cells();
 }
@@ -7138,6 +7525,8 @@ public class MapContent : MonoBehaviour
     public PedestrianRules pedestrianRules;
     [Tooltip("Voice lines of this map's NPCs. Empty = NPCs stay silent.")]
     public List<NPCVoiceBank> npcVoiceBanks = new List<NPCVoiceBank>();
+    [Tooltip("Animals and distant sounds of this map. Empty = the one in Resources/Ambience named after the Map ID (the game's own maps), or none.")]
+    public AmbientSounds ambientSounds;
     [Tooltip("Phone apps only this map has (a job of the map, its taxi...). Prefabs with a PhoneApp on their root.")]
     public List<PhoneApp> phoneApps = new List<PhoneApp>();
     [Tooltip("Ground height for the surface shaders. Made by My Sleeper/Graphics/Bake Ground Map. Empty = no extra dirt at the base of walls.")]
@@ -7146,6 +7535,9 @@ public class MapContent : MonoBehaviour
     public Vector4 groundMapRect;
     [Tooltip("The terrain under the meshes using My Sleeper/Lit's Terrain Blend. Made by My Sleeper/Terrain/Bake Terrain Blend. Empty = no blending.")]
     public MSLPTerrainBlendData terrainBlend;
+
+    // The content of the map loaded now (null in the menu)
+    public static MapContent Current { get; private set; }
 }
 ```
 
@@ -7870,7 +8262,7 @@ public static class ModUI
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: NPCHumanManager, NPCHumanSpline, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.TrafficSpawner
+Types: NPCHumanManager, NPCHumanSpline, NPCLookReport, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.TrafficLog, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.TrafficSpawner
 
 ## NPCHumanManager
 
@@ -7907,6 +8299,11 @@ public class NPCHumanManager : MonoBehaviour
     // Seconds before people running from the rain are recycled
     [Tooltip("Someone running from the rain for this long is recycled when the camera isn't looking (s). Whoever spawns in its place comes with an umbrella.")]
     public float rainRunRecycleTime = 20f;
+    [Header("Variety")]
+    [Tooltip("After about this long on the street (s), someone is swapped for a new person when the camera is away and not looking: walking around, the player doesn't keep meeting the same people.")]
+    public float refreshTime = 120f;
+    [Tooltip("...only when the camera is at least this far from them (m).")]
+    public float refreshMinDistance = 45f;
     [Header("Bodies")]
     [Tooltip("Someone who won't get up is removed after the camera stays at least this far from the body (m)...")]
     public float bodyRemoveDistance = 30f;
@@ -7928,6 +8325,8 @@ public class NPCHumanManager : MonoBehaviour
     public float limitUpdateInterval = 5f;
     [Tooltip("Initial pool size. Grows to the map's maxPedestrians if smaller.")]
     public int poolSize = 35;
+    // Performance test (perf-pedestrians): everyone is sent back to the pool and nobody spawns while set
+    public static bool Suppressed;
 
     // Null on a map without pedestrians
     public static NPCHumanManager Instance { get; private set; }
@@ -7942,6 +8341,10 @@ public class NPCHumanManager : MonoBehaviour
     public bool ReportHit(NPCHumanAI npc, Vector3 contact, Vector3 push, bool flies);
     // Host: what a client reported. The pedestrian may be gone by now.
     public void ServerApplyHit(int id, Vector3 contact, Vector3 push, bool flies);
+    // Client: the host's id of a copy
+    public bool TryGetNetworkId(NPCHumanAI npc, out int id);
+    // Host: a client drags a pedestrian lying on the ground
+    public void ServerPullBody(int id, int part, Vector3 target);
     // Client: one packet of the host's pedestrians. Those missing for NetworkReplicaTimeout leave (Update).
     public void ApplyNetworkPedestrians(NetworkPedestrian[] pedestrians);
     // Adds a wander zone (zones do it themselves)
@@ -7994,6 +8397,18 @@ public class NPCHumanSpline : MonoBehaviour
     public int npcAmount = 15;
     [Tooltip("If true, NPCs on this spline may spawn walking in either direction.")]
     public bool allowReverse = true;
+}
+```
+
+## NPCLookReport
+
+`NPCs/Humans/NPCLookReport.cs`
+
+```csharp
+// What the nearest pedestrian is drawn with: every material, its shader and textures (with how much of each is
+// loaded) and its shine values. Run it on one that looks wrong and on one that looks right to compare them.
+public static class NPCLookReport
+{
 }
 ```
 
@@ -8083,6 +8498,12 @@ public class NPCWanderZone : MonoBehaviour
 // Create: Assets > My Sleeper > Pedestrian Rules
 public class PedestrianRules : ScriptableObject
 {
+    [Header("People")]
+    [Tooltip("Share of men among the pedestrians (0.7 = 70% men, 30% women).")]
+    [Range(0f, 1f)]
+    public float maleShare = 0.7f;
+    [Tooltip("How often each outfit is worn here, by its name in the Outfits assets. Not listed = 1.")]
+    public List<PedestrianRules.OutfitChance> outfitWeights = new List<PedestrianRules.OutfitChance>();
     [Header("Amount")]
     [Tooltip("Pedestrians at the lowest population option.")]
     public int minPedestrians = 5;
@@ -8114,6 +8535,7 @@ public class PedestrianRules : ScriptableObject
     public float GetDensity(int day, int hour, float exactHour);
     // The normal day alone
     public float BaseDensity(float hour);
+    public float GetOutfitWeight(string outfit);
     // Most pedestrians allowed at a day and hour
     public int GetCap(int day, int hour);
 
@@ -8134,6 +8556,16 @@ public class PedestrianRules : ScriptableObject
 
         // The limit in people for a maximum
         public int Resolve(int maxPedestrians);
+    }
+
+    // How often an outfit of the Outfits assets (scrObj_Outfits_Standard, by its name) is worn on this map
+    [Serializable]
+    public class OutfitChance
+    {
+        public string outfit;
+        [Tooltip("1 = like the outfits not listed. 0 = never, 4 = four times as often.")]
+        [Range(0f, 10f)]
+        public float weight = 1f;
     }
 }
 ```
@@ -8277,6 +8709,23 @@ namespace NPC.Vehicle
 ```csharp
 namespace NPC.Vehicle
 {
+}
+```
+
+## NPC.Vehicle.TrafficLog
+
+`NPCs/Vehicles/AI/VehicleAI.Diagnostics.cs`
+
+```csharp
+namespace NPC.Vehicle
+{
+    public static class TrafficLog
+    {
+        public static bool Enabled { get; }
+
+        public static void Write(string kind, string text);
+        public static void Flush();
+    }
 }
 ```
 
@@ -8578,6 +9027,9 @@ namespace NPC.Vehicle
             public Vector3 otherTangent;
             // Who stops at this crossing
             public global::NPC.Vehicle.CrossingMode mode;
+            // Set: the crossing is inside the intersection after this route's end, on the way into this next route only
+            // (distance is then past the route's length)
+            public global::NPC.Vehicle.Route via;
         }
     }
 }
@@ -8620,12 +9072,18 @@ namespace NPC.Vehicle
     //  - A route ending on another one (merging into it) gives way to it.
     //  - Otherwise Priority beats Normal, a bigger road beats a smaller one (city < road < highway), and between equals
     //    the car coming from the right goes first (as at a crossing without signs).
+    // The curve through an intersection, from where a route ends to where its next route is joined (the one the cars
+    // drive, SplinePath.Junction), is measured too: most of an intersection lies there, between the routes' ends. Its
+    // crossings go on the route it leaves, past its end, for the cars going into that next route only.
     // Only the traffic network counts: routes with traffic and every route they lead to, so a race route drawn over the
     // streets is no crossing. Routes meeting at their ends (one goes on into the other), splitting, running side by
     // side or passing at different heights (a bridge) don't cross.
     // Built when first asked after the routes changed (map loaded); in the editor, at most once a second for the gizmos.
     public static class RouteNetwork
     {
+        // Every route loaded, with or without traffic (play mode)
+        public static IReadOnlyCollection<global::NPC.Vehicle.Route> Routes { get; }
+
         // Adds a route (routes do it themselves)
         public static void Add(global::NPC.Vehicle.Route route);
         // Removes a route
@@ -8634,6 +9092,8 @@ namespace NPC.Vehicle
         public static void MarkDirty();
         // Rebuilds the links between routes when they changed
         public static void EnsureBuilt();
+        // Problems of the map's routes the cars can't fix by driving better (perf-traffic-routes)
+        public static string Audit();
     }
 }
 ```
@@ -8880,6 +9340,8 @@ namespace NPC.Vehicle
         [Header("Debug")]
         [Tooltip("When ON: NPCs spawn kinematic, frozen and never despawn, so you can inspect the raw spawn state (position / rotation / height).")]
         public bool debugFreezeOnSpawn;
+        // Performance test (perf-traffic): no traffic cars are wanted while set
+        public static bool Suppressed;
         // Traffic cars on the road (taken from the pool)
         public readonly HashSet<GameObject> activeVehicles = new HashSet<GameObject>();
 
@@ -9117,9 +9579,8 @@ public class MSLPPlayer : MonoBehaviour
 // player, which falls there at once, and tells the owner. Waiting for the owner let the car drive into the body.
 // The owner then says what happens (MSLPMirrorPlayer), and every copy follows it.
 // The moment of death: time almost stops, the view kicks out and then creeps in, tilting, with the sound muffled.
-// Thrown out by a deadly crash it starts as the glass goes and follows the flight: just before the body hits something
-// time snaps back, the impact lands at full speed and the view shakes. Any other death (hitting the ground, crushed,
-// drowned) already is the impact: it lasts slowMotionDeathTime. Alone in the world the whole world slows down
+// It always starts at the impact that kills: the body hitting the ground, a wall or a car, crushed or drowned. Then time
+// snaps back and the view shakes. Alone in the world the whole world slows down
 // (Time.timeScale). Online only this body does (HumanRagdoll.SetTimeScale): the others see it all at normal speed, and
 // the host's time is everyone's.
 [DisallowMultipleComponent]
@@ -9147,9 +9608,16 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     public float flyImpulse = 450f;
     [Tooltip("...if it also comes at least this fast (m/s). 14 m/s = 50 km/h.")]
     public float flySpeed = 14f;
+    [Tooltip("Chance (0-1) of dying from a hit that isn't always deadly, on maps where players can die.")]
+    [Range(0f, 1f)]
+    public float deathChance = 0.3f;
+    [Tooltip("Hit strength from which that chance counts. Above anything thrown at the player: only vehicles reach it.")]
+    public float riskyImpulse = 200f;
+    [Tooltip("...if it also comes at least this fast (m/s). 5.5 m/s = 20 km/h.")]
+    public float riskySpeed = 5.5f;
     [Tooltip("Fastest the body is thrown (m/s), however hard the hit.")]
     public float maxBodySpeed = 16f;
-    [Tooltip("Two people closing faster than this (m/s) both fall. Running into someone standing is about 5, walking 2.3.")]
+    [Tooltip("Two people closing faster than this (m/s): one of them falls, sometimes both. Running into someone standing is about 5, walking 2.3.")]
     public float bumpSpeed = 4f;
     [Tooltip("Seconds on the ground before getting up (random between the two).")]
     public Vector2 downTime = new Vector2(2f, 5f);
@@ -9170,8 +9638,10 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     [Header("Falls")]
     [Tooltip("Falling this fast (m/s) the player goes limp. 14 m/s = a fall of about 6 m.")]
     public float fallRagdollSpeed = 14f;
-    [Tooltip("A drop this high (m) or more kills when the body reaches the ground, on maps where players can die. A roof is 3 to 4 m; below this the player gets up.")]
-    public float fallDeathHeight = 10f;
+    [Tooltip("A drop this high (m) or more kills when the body reaches the ground, on maps where players can die. From the risky height up to this one the chance of dying grows, slowly at first.")]
+    public float fallDeathHeight = 15f;
+    [Tooltip("A drop this high (m) or more knocks the player down, and from here up it can kill. Lower ones never do.")]
+    public float fallRiskHeight = 5f;
     [Tooltip("After reaching the ground, seconds still rolling down until the player dies, on maps where players can die. Also how long a fall that never reaches the ground lasts (out of the map).")]
     public float rollDeathTime = 8f;
     [Tooltip("Going down ground at least this steep (degrees) too fast, the player loses balance. Streets are far less: this is for mountains and ravines.")]
@@ -9187,16 +9657,10 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     [Tooltip("How slow it gets (1 = normal speed).")]
     [Range(0.03f, 1f)]
     public float slowMotionScale = 0.08f;
-    [Tooltip("Real seconds it takes to slow down: the glass breaking still reads as a hit.")]
+    [Tooltip("Real seconds it takes to slow down: the impact still reads as a hit.")]
     public float slowMotionEaseIn = 0.08f;
-    [Tooltip("Longest the slow motion of a flight out of a vehicle lasts (real seconds).")]
-    public float slowMotionMaxTime = 2.2f;
-    [Tooltip("How long it lasts for any other death, already on the ground (real seconds).")]
+    [Tooltip("How long it lasts (real seconds).")]
     public float slowMotionDeathTime = 1.4f;
-    [Tooltip("Shortest the slow motion of a flight out of a vehicle lasts (real seconds), even with something right in front: the glass breaking and the wall or car it hit are the scene.")]
-    public float slowMotionMinTime = 0.9f;
-    [Tooltip("Back to full speed when the body would hit something within this time at full speed (s).")]
-    public float slowMotionSnapAhead = 0.1f;
     [Tooltip("Sounds muffled down to this frequency at the slowest (Hz).")]
     public float slowMotionMuffle = 700f;
     [Header("Death Camera")]
@@ -9224,6 +9688,9 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     public AnimationClip walkClip;
     [Tooltip("Plays fully at the controller's run speed. Empty = walk only.")]
     public AnimationClip runClip;
+    [Tooltip("Speed of the run animation. Lower = longer, calmer strides (the steps heard follow the controller's Stride).")]
+    [Range(0.5f, 1.5f)]
+    public float runClipSpeed = 0.9f;
     [Tooltip("Smoothing of the speed (s).")]
     public float speedSmoothTime = 0.1f;
     // Sitting (empty = idle)
@@ -9236,6 +9703,8 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
 
     public Vector3 BodyVelocity { get; }
     public float BumpSpeed { get; }
+    public bool IsSimulatedHere { get; }
+    public int BumpOrder { get; }
     public bool IsKnockedDown { get; }
     // The player has a body model
     public bool HasBody { get; }
@@ -9258,8 +9727,12 @@ public class PlayerAvatar : MonoBehaviour, IHumanImpactTarget
     public void TakeHit(float hit, float speed, Vector3 contact, Vector3 velocity);
     // Ran into someone: an ordinary fall
     public void TakeBump(Vector3 contact, Vector3 push);
+    public void TakeShove(Vector3 shove);
+    // Another player drags this one by a part of the body. The time on the ground keeps counting: nobody can be held
+    // down for good.
+    public void PullBody(int part, Vector3 target);
     // Owner: a car or a person simulated on another machine hit this player there
-    public void ApplyRemoteHit(Vector3 contact, Vector3 push, bool flies);
+    public void ApplyRemoteHit(Vector3 contact, Vector3 push, bool deadly);
     // Out of breath under water (PlayerWater). Always to the hospital, even where falls and crashes can't kill: lying
     // at the bottom forever is no way out.
     public void Drown();
@@ -9400,9 +9873,9 @@ public class PlayerController : MonoBehaviour
         public float bodyMass = 80f;
         // Meters per step, for footsteps: walking, running, crouching
         [Header("Stride (m per step)")]
-        public float walkStrideLength = 0.85f;
-        public float runStrideLength = 1.3f;
-        public float crouchStrideLength = 0.55f;
+        public float walkStrideLength = 1.1f;
+        public float runStrideLength = 2.9f;
+        public float crouchStrideLength = 0.7f;
         [Header("Carrying")]
         [Tooltip("Held item mass (kg) that does not slow the player at all.")]
         public float carryFreeMass = 6f;
@@ -9528,6 +10001,8 @@ public class PlayerControlLocks
 // inside of the car blurred and the scenery stayed sharp. So the focus sits right in front of the eyes, everything is
 // beyond it by about the same, and the lens says how much. That needs its Volume at full weight, or the focus would
 // blend with the map's: only the edges fade by weight, over whatever the map has there.
+// The lens blur is one of the heaviest effects there is and dropped the FPS of weaker PCs at every fall: only the Ultra
+// post processing has it. Medium and High use the soft (Gaussian) one, several times lighter, and Low has no blur.
 // The Volumes stay on the Default layer: that is the only one the player's camera listens to (Volume Mask).
 [DisallowMultipleComponent]
 public class PlayerDaze : MonoBehaviour
@@ -9602,6 +10077,8 @@ public class PlayerHands : MonoBehaviour
     public Transform ActiveHoldPoint { get; }
     // Where dragged items hang from
     public Transform ActiveDragParent { get; }
+    // What dragging someone by the arm feels like (kg), 0 = nobody (PlayerBodyDrag)
+    public float DraggedBodyMass { get; set; }
     // Mass of what is in the hands (kg). Dragged items weigh half: part of the weight stays on the ground/vehicle.
     public float HeldMass { get; }
 
@@ -9736,6 +10213,8 @@ public class PlayerLook : MonoBehaviour
     public float Yaw { get; }
     // The zoom key is held
     public bool IsZooming { get; private set; }
+    // The options' field of view, across the screen (degrees). 0: the camera's own defaultFov
+    public float HorizontalFov { get; set; }
     public float Sensitivity { get; set; }
     // The mouse can turn the view now (not paused or locked)
     public bool CanLook { get; }
@@ -10647,7 +11126,7 @@ public class BrakePadsValues : MonoBehaviour
 // The service brakes of every vehicle. Brakes the wheels of VehicleSystems.Wheels by axle, with the settings of the
 // VehicleSetup (Brakes): force, front / rear share and ABS. The VehicleSpec says which parts they need (Brake stage):
 // nothing listed = fixed brakes, always full. With a master cylinder listed they also scale with the brake fluid.
-public class VehicleBrakes : MonoBehaviour, ISaveable, IFluidStore
+public class VehicleBrakes : MonoBehaviour, IFluidStore, ISaveable
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -10695,7 +11174,7 @@ public class VehicleBrakes : MonoBehaviour, ISaveable, IFluidStore
 ```csharp
 // The handbrake lever: its state, look and save. VehicleBrakes applies the torque, so only one script writes to the
 // wheels. The axles marked Handbrake on VehicleSetup are held; a vehicle without axles there holds its rear wheels.
-public class VehicleHandbrake : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding
+public class VehicleHandbrake : MonoBehaviour, IUsableWhileHolding, ISaveable, IPlayerInteractable
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -10887,7 +11366,7 @@ public class VehicleDefinition : ScriptableObject
     [Tooltip("Parts and items of this vehicle. Registered in ItemsManager when it spawns as the main vehicle.")]
     public List<ItemBundle> itemBundles = new List<ItemBundle>();
     [Tooltip("Spawned in the player's garage (GarageSlot) when a new save starts with this vehicle, e.g. the boxes with its parts.")]
-    public List<ItemData> starterItems = new List<ItemData>();
+    public List<global::ItemData> starterItems = new List<global::ItemData>();
     [Header("Map Placements")]
     [Tooltip("Spawns this vehicle on maps that cannot be edited (e.g. base-game maps).")]
     public List<VehicleMapPlacement> placements = new List<VehicleMapPlacement>();
@@ -12557,7 +13036,7 @@ public class EngineAirCooling : MonoBehaviour, IEngineCooler
 ```csharp
 // Engine temperature and coolant: heat from the RPM, heat removed by every installed IEngineCooler
 // (radiator, fan shroud, oil cooler...) while the thermostat is open, coolant level, leaks and pressure.
-public class EngineCooling : MonoBehaviour, ISaveable, IFluidStore, IVehicleStartCondition
+public class EngineCooling : MonoBehaviour, IVehicleStartCondition, IFluidStore, ISaveable
 {
     // Air temperature (°C)
     public const float AMBIENT_TEMPERATURE = 34f;
@@ -12782,7 +13261,7 @@ public class EngineAlternator : MonoBehaviour
 
 ```csharp
 // The battery part: voltage, drain and whether it can crank the engine.
-public class EngineBattery : MonoBehaviour, ISaveable, IInteractable, IVehicleStartCondition, INetworkPartState
+public class EngineBattery : MonoBehaviour, IVehicleStartCondition, ISaveable, INetworkPartState, IInteractable
 {
     // Empty
     public float minVoltage = 9f;
@@ -12874,7 +13353,7 @@ public interface IVehicleStartCondition
 // No key: click and hold to crank. With key: click to insert / remove it, then click and hold to crank.
 // It asks every IVehicleStartCondition the vehicle has (battery, fuel, temperature, engine...): a system the vehicle
 // does not have never stops it, so a vehicle with nothing but this ignition still starts.
-public class VehicleIgnition : MonoBehaviour, IPlayerInteractable, IUsableWhileHolding
+public class VehicleIgnition : MonoBehaviour, IUsableWhileHolding, IPlayerInteractable
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -13591,11 +14070,11 @@ public class EngineWear : MonoBehaviour, IVehicleStartCondition
 // An exhaust part's sound: idle and running clips, bangs and crackles.
 public class ExhaustSoundSource : MonoBehaviour
 {
-    // Where the running sound plays
+    [Tooltip("Where the engine sound and the smoke come out while this is the last part connected. The smoke goes along its forward (blue arrow).")]
     public Transform runningSoundPosition;
-    // Idle sound of this exhaust
+    [Tooltip("Idle loop of the engine through this part. Empty = the game's engine sound.")]
     public AudioClip idleClip;
-    // Running sound of this exhaust
+    [Tooltip("Loop of the engine revving through this part. Empty = the game's engine sound.")]
     public AudioClip runningClip;
     // Pitch change over RPM
     public float pitchRange;
@@ -13642,7 +14121,7 @@ public class ExhaustSoundSource : MonoBehaviour
 //   - Power Bonus / Low RPM Torque: a better flowing carburetor (e.g. a twin choke for naturally aspirated
 //     engines) gives more power, and more pull from low RPM. Only without boost.
 //   - Consumption: how much fuel it uses.
-public class EngineCarburetor : MonoBehaviour, ISaveable, IEngineFuelSystem, IPlayerInteractable, IEnginePowerModifier, IVehicleStartCondition, INetworkPartState
+public class EngineCarburetor : MonoBehaviour, IEnginePowerModifier, IVehicleStartCondition, ISaveable, IEngineFuelSystem, INetworkPartState, IPlayerInteractable
 {
     // The same on every carburetor: AFR with the mixture screw fully rich (0) and fully lean (1), the middle
     // being the factory setting; how much richer it gets at full throttle (power valve) and at idle
@@ -13754,7 +14233,7 @@ public class EngineFuelFeed : MonoBehaviour
 // no screws to tune. A programmable ECU part can change the map values later.
 // Put it on the injection part (role FuelInjection). The EngineSpec can still require
 // FuelInjector per cylinder / ThrottleBody like any other role.
-public class EngineFuelInjection : MonoBehaviour, ISaveable, IEngineFuelSystem, IVehicleStartCondition
+public class EngineFuelInjection : MonoBehaviour, IVehicleStartCondition, ISaveable, IEngineFuelSystem
 {
     [Tooltip("Foot off the pedal.")]
     [Range(10f, 17f)]
@@ -14039,7 +14518,7 @@ public class EngineTurbo : MonoBehaviour, IEngineInduction
 
 ```csharp
 // The turbo blow-off valve part, with its adjustable pressure.
-public class EngineTurboBlowOff : MonoBehaviour, ISaveable, IPlayerInteractable, INetworkPartState
+public class EngineTurboBlowOff : MonoBehaviour, ISaveable, INetworkPartState, IPlayerInteractable
 {
     [HideIf("isScrew")]
     [Range(0f, 1f)]
@@ -14081,7 +14560,7 @@ public class EngineTurboBlowOff : MonoBehaviour, ISaveable, IPlayerInteractable,
 
 ```csharp
 // The turbo wastegate part, with its adjustable pressure.
-public class EngineTurboWastegate : MonoBehaviour, ISaveable, IPlayerInteractable, INetworkPartState
+public class EngineTurboWastegate : MonoBehaviour, ISaveable, INetworkPartState, IPlayerInteractable
 {
     [HideIf("isScrew")]
     [Range(0f, 3f)]
@@ -14151,7 +14630,7 @@ public interface IEngineInduction
 ```csharp
 // Engine oil: level, quality, lubrication, pressure, leaks and the no-oil warning sound.
 // Engines without oil to manage (EngineSpec lubrication None, or no EngineSpec) always lubricate perfectly.
-public class EngineLubrication : MonoBehaviour, ISaveable, IFluidStore
+public class EngineLubrication : MonoBehaviour, IFluidStore, ISaveable
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -14247,8 +14726,9 @@ public static class ParticlePivot
 `Vehicles/Scripts/Interaction/TrailerHitch.cs`
 
 ```csharp
-// Hooks / unhooks the trailer. Online the machine simulating the vehicle does it (its trailer is part of its
-// snapshots); anyone else's click is forwarded there, and copies follow the hooked state (SetAttachedFromNetwork).
+// Hooks / unhooks the trailer with a click on its hitch. A light trailer (Pull By Hand) is also pulled around by
+// holding the click on it, and let go by releasing it. Online the machine simulating the vehicle hooks it (its trailer
+// is part of its snapshots); anyone else's click is forwarded there, and copies follow the hooked state.
 public class TrailerHitch : MonoBehaviour, IPlayerInteractable
 {
     public Transform bikeHitchTarget;
@@ -14260,15 +14740,24 @@ public class TrailerHitch : MonoBehaviour, IPlayerInteractable
     public global::NWH.VehiclePhysics2.Modules.Trailer.TrailerModuleWrapper trailerModule;
     // Renderer outlined while aimed
     public Renderer rendererToOutline;
+    [Header("Pull By Hand")]
+    [Tooltip("Light trailers: holding the click on the hitch pulls it around, releasing it lets go.")]
+    public bool pullByHand;
+    [Tooltip("How far in front of the player the hitch is held (m).")]
+    public float holdDistance = 1f;
+    [Tooltip("Let go when the hitch is this far from the hand (stuck on something) (m).")]
+    public float breakDistance = 2f;
 
     // The trailer's rigidbody
     public Rigidbody TrailerBody { get; }
     // The trailer is attached
     public bool IsAttached { get; }
+    // A player has it by the hitch
+    public bool IsPulled { get; }
 
     // The local player attaches or detaches it
     public void Interact();
-    // A player attaches or detaches it
+    // A player aims at the hitch: a click hooks / unhooks it, held it pulls the trailer (Pull By Hand)
     public void Interact(MSLPPlayer player);
     // The local player stopped aiming at it
     public void NotInteract();
@@ -14287,7 +14776,7 @@ public class TrailerHitch : MonoBehaviour, IPlayerInteractable
 
 ```csharp
 // After VehicleNetwork, which moves the proxy car body each physics step before the doors follow it
-public class VehicleDoor : MonoBehaviour, ISaveable, IPlayerInteractable, IUsableWhileHolding
+public class VehicleDoor : MonoBehaviour, IUsableWhileHolding, ISaveable, IPlayerInteractable
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -14369,7 +14858,7 @@ public class VehicleHeadMotion : MonoBehaviour
 // (the hold circle fills meanwhile, so a tap meant for a door or a window never gets the player in or out).
 // isDriverSeat: this seat drives (the driver also simulates the car online). Off = rides along, no controls.
 // Online the host decides who sits where (VehicleNetwork), so two players never take the same seat.
-public class VehicleSeat : MonoBehaviour, IPlayerInteractable, ISeatPose
+public class VehicleSeat : MonoBehaviour, ISeatPose, IPlayerInteractable
 {
     // The vehicle
     public VehicleManager vehicleManager;

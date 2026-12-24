@@ -1,0 +1,27 @@
+﻿{
+  "presetName": "Player Stats Display",
+  "savedAt": "2026-12-15 05:17:46 UTC",
+  "modName": "Player Stats Display",
+  "modAuthor": "ifjuliopepe",
+  "modDescription": "Displays player needs on screen. Toggle the panel with Alt + 3.",
+  "modVersion": "1.2",
+  "modIconPath": "Assets/Mod Images/Player Stats Display Banner.png",
+  "exportBundle": true,
+  "exportCustomScripts": true,
+  "exportPath": "C:/Users/Admin/Documents",
+  "wsTitle": "Player Stats Display",
+  "wsDescription": "A simple UI mod that displays the player's needs directly on screen, allowing you to keep track of them while playing.\n\nPress **Alt + 3** to toggle the panel on or off.",
+  "wsChangenotes": "v1.2 - Works with the latest game update.",
+  "wsVisibility": 0,
+  "wsItemId": 3780779188,
+  "wsMslpOverride": "",
+  "wsBannerPath": "",
+  "wsSelectedTags": [
+    "Player",
+    "Quality of Life"
+  ],
+  "wsScreenshotMode": 0,
+  "wsUpdateScreenshots": false,
+  "wsScreenshotPaths": [],
+  "lastExportedPath": ""
+}

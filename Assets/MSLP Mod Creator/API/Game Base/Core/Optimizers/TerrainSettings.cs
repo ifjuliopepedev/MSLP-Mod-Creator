@@ -16,5 +16,6 @@ public class TerrainSettings : MonoBehaviour
     public void Save() { }
     public void Load() { }
     public void SetTerrainQuality(float value, int minimumDetailLimit) { }
+    public void SetTwoSidedShadows(bool twoSided) { }
     #endregion
 }

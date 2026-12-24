@@ -39,7 +39,7 @@ namespace Jobs.Farming
         public void Load() { }
         public static string GetCropID(global::Jobs.Farming.CropData crop) { return default; }
         public global::Jobs.Farming.CropData FindCropByID(string id) { return default; }
-        public global::Jobs.Farming.CropData FindCropProducing(ItemData item) { return default; }
+        public global::Jobs.Farming.CropData FindCropProducing(global::ItemData item) { return default; }
         public void ShowCropInfoPanel(bool state, global::Jobs.Farming.Plot crop = null) { }
         #endregion
 

@@ -12,13 +12,13 @@ public static class ItemIcons
     #endregion
 
     #region Methods
-    public static Sprite Get(ItemData data) { return default; }
+    public static Sprite Get(global::ItemData data) { return default; }
     public static Sprite Get(ItemBehaviour item) { return default; }
     public static void Forget(ItemBehaviour item) { }
-    public static Quaternion PoseOf(ItemData data) { return default; }
-    public static float ZoomOf(ItemData data) { return default; }
+    public static Quaternion PoseOf(global::ItemData data) { return default; }
+    public static float ZoomOf(global::ItemData data) { return default; }
     public static Texture2D Render(GameObject source, int size, Vector3 origin, global::UnityEngine.SceneManagement.Scene scene) { return default; }
-    public static Texture2D Render(GameObject source, int size, Vector3 origin, global::UnityEngine.SceneManagement.Scene scene, Quaternion pose, float zoom, ItemData data = null) { return default; }
-    public static Sprite GetContents(ItemData box) { return default; }
+    public static Texture2D Render(GameObject source, int size, Vector3 origin, global::UnityEngine.SceneManagement.Scene scene, Quaternion pose, float zoom, global::ItemData data = null) { return default; }
+    public static Sprite GetContents(global::ItemData box) { return default; }
     #endregion
 }

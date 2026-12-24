@@ -10,13 +10,13 @@ using UnityEngine;
 public class MSLPFarTerrain : MonoBehaviour
 {
     #region Fields
-    [Tooltip("Meters from the camera to a terrain's edge within which the real terrain draws at the longest render distance. Past it, the baked block.")]
-    public float nearDistance = 900f;
+    [Tooltip("Meters from the camera to a terrain's edge within which the real terrain draws at the longest render distance. Past it, the baked tile.")]
+    public float realReach = 600f;
     [Tooltip("The same at the shortest render distance: the real terrain's reach follows the render distance between the two.")]
-    public float minNearDistance = 300f;
+    public float minRealReach = 250f;
     [Tooltip("The real terrain's reach as a share of the render distance (far clip), kept between the two distances above.")]
     [Range(0.05f, 1f)]
-    public float nearShare = 0.2f;
+    public float realShare = 0.12f;
     [Header("Set by the bake")]
     public Vector2 gridOrigin;
     public float tileSize = 600f;
@@ -24,6 +24,8 @@ public class MSLPFarTerrain : MonoBehaviour
     public int tilesZ;
     [Tooltip("The map's terrains by tile, row by row (x + z * tilesX). Empty where there is none.")]
     public Terrain[] tiles = new Terrain[0];
+    [Tooltip("The far mesh of each tile, same order as the terrains. Empty: an older bake of big blocks (the mask cuts them).")]
+    public Renderer[] tileRenderers = new Renderer[0];
     #endregion
 
     #region Properties

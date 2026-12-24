@@ -12,6 +12,9 @@ using UnityEngine;
 [InitializeOnLoad]
 public class RedistInstall
 {
+    // My Sleeper. Steamworks.NET writes 480 (Valve's test app), and uploads to the Workshop then fail.
+    const string AppId = "3143490";
+
     static RedistInstall()
     {
         // We only want to do this on Steam supported platforms.
@@ -33,18 +36,18 @@ public class RedistInstall
         string strCWDPath = Directory.GetCurrentDirectory();
         string strSteamAppIdPath = Path.Combine(strCWDPath, "steam_appid.txt");
 
-        // If the steam_appid.txt file already exists, then there's nothing to do.
-        if (File.Exists(strSteamAppIdPath))
+        // If the steam_appid.txt file already exists with the right app, then there's nothing to do.
+        if (File.Exists(strSteamAppIdPath) && File.ReadAllText(strSteamAppIdPath).Trim() == AppId)
         {
             return;
         }
 
-        Debug.Log("[Steamworks.NET] 'steam_appid.txt' is not present in the project root. Writing...");
+        Debug.Log("[Steamworks.NET] 'steam_appid.txt' is missing or has another app in the project root. Writing...");
 
         try
         {
             StreamWriter appIdFile = File.CreateText(strSteamAppIdPath);
-            appIdFile.Write("480");
+            appIdFile.Write(AppId);
             appIdFile.Close();
 
             Debug.Log("[Steamworks.NET] Successfully copied 'steam_appid.txt' into the project root.");

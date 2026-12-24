@@ -30,6 +30,8 @@ public class UrpQualityTweaker : MonoBehaviour
     public float ShadowDistance { get; set; }
     public UrpQualityTweaker.Resolution MainLightShadowResolution { get; set; }
     public UrpQualityTweaker.Resolution AdditionalLightsShadowResolution { get; set; }
+    public bool GpuOcclusionCulling { get; set; }
+    public bool GpuResidentDrawer { get; set; }
     public float RenderScale { get; set; }
     public UrpQualityTweaker.MSAA MsaaQuality { get; set; }
     public bool SupportsSoftShadows { set { } }

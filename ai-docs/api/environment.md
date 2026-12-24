@@ -5,7 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: DayHourWindow, NightEmissionController, KnockableProp, SkyController, TimeWindowEvents, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
+Types: DayHourWindow, MSLPMeshPacking, NightEmissionController, KnockableProp, SkyController, TimeWindowEvents, WaterSystem, WaterTrigger, WaterVolume, WeatherSimulation
 
 ## DayHourWindow
 
@@ -52,6 +52,22 @@ namespace Enviro
 // The map's limit walls (shader My Sleeper/Invisible Wall) stop the players, their vehicles and their items, while the
 // NPCs that drive and walk the streets go through them. The walls sit on the "Limit Wall" layer
 // (My Sleeper > Map > Set Up Limit Walls puts them there).
+```
+
+## MSLPMeshPacking
+
+`Environment/MSLPMeshPacking.cs`
+
+```csharp
+// Baked scenery meshes (roads, spline chunks) in a smaller vertex layout: position stays full precision (colliders and
+// shading need it), and so do the UVs (world UVs on a long road run into the hundreds, past what a half keeps).
+// Normal and tangent go to half floats: 48 bytes a vertex become 36, in memory and on the GPU.
+public static class MSLPMeshPacking
+{
+    public static bool IsPacked(Mesh mesh);
+    // The mesh keeps its indices, submeshes and bounds. Meshes with other channels (colors, more UVs) are left as they are.
+    public static void Pack(Mesh mesh);
+}
 ```
 
 ## NightEmissionController
@@ -243,7 +259,10 @@ public class SkyController : MonoBehaviour, ISaveable
     public float grassBend = 0.15f;
     [Tooltip("Wind sound volume at full wind. The clip: MSLPAudios, Environment, Wind Loop.")]
     [Range(0f, 1f)]
-    public float windMaxVolume = 0.8f;
+    public float windMaxVolume = 0.7f;
+    [Tooltip("Share of that volume left at full wind while it isn't raining. A storm brings the whole of it.")]
+    [Range(0f, 1f)]
+    public float windDryShare = 0.4f;
     [Header("Weather State")]
     [ReadOnly]
     public float currentRain01;
@@ -454,6 +473,8 @@ public sealed class WaterSystem : MonoBehaviour
 {
     // Height of the water surface above this point, if any water covers it
     public static bool TryGetSurface(Vector3 position, out float height, out WaterVolume volume);
+    // A river or lake at this spot, at any height (the player may be up on a bridge or a bank)
+    public static bool HasOpenWaterAt(Vector3 position);
     // How deep this point is under the water (negative or 0: above it, or no water)
     public static float DepthAt(Vector3 position);
     // Console: every water found, and which one has the camera under it
@@ -488,11 +509,15 @@ public sealed class WaterVolume : MonoBehaviour
 {
     // Color of deep water seen from below
     public Color DeepColor { get; private set; }
+    // A river or a lake, not a puddle
+    public bool IsOpenWater { get; }
 
     // Debug text: shape and what is floating
     public string Describe();
     // How deep the water is here: from the surface down to the first thing that doesn't move
     public string BottomDepth(Vector3 position);
+    // The water covers this spot, however far above or below the point is
+    public bool Covers(Vector3 position);
     // The point is inside the water's area and depth
     public bool Contains(Vector3 position);
     // Height of the surface above a point

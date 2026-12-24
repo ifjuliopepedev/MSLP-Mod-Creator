@@ -10,6 +10,9 @@ public class MSLPAudios : MonoBehaviour
     #region Fields
     public MSLPAudios.Vehicles vehicles;
     public MSLPAudios.Environment environment;
+    public MSLPAudios.Player player;
+    [Tooltip("What each type of item sounds like when mounted, removed and dropped.")]
+    public ItemSoundLibrary itemSounds;
     #endregion
 
     #region Properties
@@ -69,6 +72,28 @@ public class MSLPAudios : MonoBehaviour
         public AudioClip rainOnCarRoof;
         [Tooltip("A vehicle passing close and fast: the rush of air. Heard on foot and driving.")]
         public AudioClip passByWhoosh;
+        [Header("Doors and Gates")]
+        [Tooltip("Sounds of each door material (wood, metal, gate), for doors with no clips of their own.")]
+        public DoorSounds doorSounds;
+        #endregion
+    }
+
+    [Serializable]
+    public class Player
+    {
+        #region Fields
+        [Tooltip("Eating, one picked at random.")]
+        public AudioClip[] eatClips;
+        [Tooltip("Drinking (food that takes more thirst than hunger), one picked at random.")]
+        public AudioClip[] drinkClips;
+        [Tooltip("An item going into the inventory, one picked at random.")]
+        public AudioClip[] inventoryStoreClips;
+        [Tooltip("An item coming out of the inventory, one picked at random.")]
+        public AudioClip[] inventoryTakeClips;
+        [Tooltip("Loop of heavy breathing of the male character, louder the more tired from running (PlayerBreathing).")]
+        public AudioClip breathingLoop;
+        [Tooltip("The same for the female character. Empty = the male one with a higher pitch.")]
+        public AudioClip femaleBreathingLoop;
         #endregion
     }
     #endregion

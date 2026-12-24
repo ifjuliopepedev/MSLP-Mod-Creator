@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public abstract class FluidTank : MonoBehaviour, ISaveable, IFluidContainer
+public abstract class FluidTank : MonoBehaviour, IFluidContainer, ISaveable
 {
     #region Fields
     public FluidType fluid;

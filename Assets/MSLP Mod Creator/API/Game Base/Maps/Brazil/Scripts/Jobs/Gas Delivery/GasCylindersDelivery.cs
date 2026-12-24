@@ -15,8 +15,8 @@ public class GasCylindersDelivery : MonoBehaviour, IComputerApp
     public AnimationClip womanIdle;
     public AnimationClip manWalk;
     public AnimationClip womanWalk;
-    public ItemData gasCylinderFullData;
-    public ItemData gasCylinderEmptyData;
+    public global::ItemData gasCylinderFullData;
+    public global::ItemData gasCylinderEmptyData;
     public int deliveredGasCylindersCount;
     public float pendingMoney;
     public bool isJobActive;

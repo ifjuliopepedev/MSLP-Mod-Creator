@@ -12,7 +12,7 @@ namespace Jobs.Farming
         #region Fields
         public LayerMask plantObstacleLayer;
         public float minDistanceBetweenPlants = 0.3f;
-        public ItemData shovel;
+        public global::ItemData shovel;
         #endregion
 
         #region Methods

@@ -13,7 +13,7 @@ public class Pizzeria : MonoBehaviour
     public AnimationClip idleAnim;
     public AnimationClip walkAnim;
     [Header("Delivery")]
-    public ItemData pizzaDeliveryItemData;
+    public global::ItemData pizzaDeliveryItemData;
     public Transform pizzaSpawnPoint;
     public float timeoutPenalty = 20f;
     public float deliveryTimeBonus = 30f;

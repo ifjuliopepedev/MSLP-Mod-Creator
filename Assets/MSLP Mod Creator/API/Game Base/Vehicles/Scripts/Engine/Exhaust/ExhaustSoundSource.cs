@@ -8,8 +8,11 @@ using UnityEngine;
 public class ExhaustSoundSource : MonoBehaviour
 {
     #region Fields
+    [Tooltip("Where the engine sound and the smoke come out while this is the last part connected. The smoke goes along its forward (blue arrow).")]
     public Transform runningSoundPosition;
+    [Tooltip("Idle loop of the engine through this part. Empty = the game's engine sound.")]
     public AudioClip idleClip;
+    [Tooltip("Loop of the engine revving through this part. Empty = the game's engine sound.")]
     public AudioClip runningClip;
     public float pitchRange;
     public float pitchOffset;

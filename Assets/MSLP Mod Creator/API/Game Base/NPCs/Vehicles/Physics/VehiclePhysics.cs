@@ -131,6 +131,7 @@ namespace NPC.Vehicle
         #endregion
 
         #region Properties
+        public global::NPC.Vehicle.VehiclePhysics.Wheel[] Wheels { get; }
         public float SpeedKmh { get; }
         public float ForwardSpeed { get; }
         public float Wheelbase { get; }

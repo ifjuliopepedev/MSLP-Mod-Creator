@@ -21,7 +21,7 @@ public class PizzeriaNPCSpawner : JobNPCSpawner
 
     #region Properties
     protected override GameObject NPCPrefab { get; }
-    protected override ItemData DeliveryItem { get; }
+    protected override global::ItemData DeliveryItem { get; }
     protected override MSLPJobAction DeliverAction { get; }
     protected override string ThanksVoiceLine { get; }
     #endregion

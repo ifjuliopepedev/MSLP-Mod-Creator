@@ -27,7 +27,7 @@ public class ItemCrate : MonoBehaviour, IPlayerInteractable
     public class Containers
     {
         #region Fields
-        public ItemData itemData;
+        public global::ItemData itemData;
         public string itemID;
         public int amount;
         #endregion

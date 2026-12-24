@@ -9,6 +9,7 @@ public sealed class WaterSystem : MonoBehaviour
 {
     #region Methods
     public static bool TryGetSurface(Vector3 position, out float height, out WaterVolume volume) { height = default; volume = default; return default; }
+    public static bool HasOpenWaterAt(Vector3 position) { return default; }
     public static float DepthAt(Vector3 position) { return default; }
     public static string Describe() { return default; }
     #endregion
