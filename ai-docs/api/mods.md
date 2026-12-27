@@ -5,7 +5,7 @@
 > Part of the My Sleeper modding docs: read `guide.md` first. C# signatures of the game API (bodies are empty here),
 > fields with their `[Tooltip]`, enum values, and the comments of the game source. Anything not listed does not exist for mods.
 
-Types: GameApiVersion, Mod, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModPrefabInfo, ModUI
+Types: GameApiVersion, Mod, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModNetwork, ModPrefabInfo, ModUI
 
 ## GameApiVersion
 
@@ -307,6 +307,58 @@ public class ModMonoBehaviour : MonoBehaviour
 
     // Older Mod Creator versions exposed this method: mods built with them still call it
     protected GameObject Instantiate(GameObject prefab, Vector3 position = default, Quaternion rotation = default);
+}
+```
+
+## ModNetwork
+
+`Mods/ModNetwork.cs`
+
+```csharp
+// Co-op for mods, on top of Mirror (the game's networking). The host owns the world and its save; friends join it as
+// clients. Use it to send your own messages and to spawn prefabs every player sees. All of it also works offline,
+// where this machine is its own host, so a mod needs only one code path.
+// Every player needs the mod: who does not have it ignores its messages and does not see its objects.
+// Mirror's own NetworkBehaviour ([SyncVar], [Command], [ClientRpc]) works on the prefabs spawned here.
+public static class ModNetwork
+{
+    // The session is open: the host opened its game to friends, or this client entered the host's world
+    public static event Action SessionStarted;
+    // The session is over. The host keeps playing offline, a client goes back to the main menu
+    public static event Action SessionEnded;
+    // Host only: a friend is in the world, with its mods loaded. Send it here what your mod already changed (SendToPlayer).
+    // For players leaving, use PlayerManager.PlayerLeft
+    public static event Action<MSLPPlayer> PlayerReady;
+
+    // True while playing co-op, as the host or as a client
+    public static bool IsOnline { get; }
+    // True while this machine hosts friends
+    public static bool IsHost { get; }
+    // True while playing in a friend's world: the host decides, this machine asks (SendToHost)
+    public static bool IsClient { get; }
+    // True where the world is decided: offline or hosting. Money, spawns, rewards and saves of a mod go under this check
+    public static bool HasAuthority { get; }
+
+    // Says what to do when a message of type T arrives. Call it once per type, in OnStart, on every machine.
+    // T is a struct of the mod that implements Mirror.NetworkMessage, inside a namespace of its own (two mods can't
+    // share a full type name).
+    // onReceived gets the message and who sent it: on the host the player, on a client null (it came from the host).
+    // Never trust what a client sends: check it on the host before applying it
+    public static void RegisterMessage<T>(Action<T, MSLPPlayer> onReceived) where T : struct, global::Mirror.NetworkMessage;
+    // To the host. Offline or on the host itself the handler runs at once, with the local player as the sender.
+    // False when it could not be sent
+    public static bool SendToHost<T>(T message) where T : struct, global::Mirror.NetworkMessage;
+    // Host only: to every friend in the world. The host's own handler does not run: apply the change there directly.
+    // Offline it does nothing
+    public static void SendToAll<T>(T message) where T : struct, global::Mirror.NetworkMessage;
+    // Host only: to one player. For the host's own player the handler runs at once. False when it could not be sent
+    public static bool SendToPlayer<T>(MSLPPlayer player, T message) where T : struct, global::Mirror.NetworkMessage;
+    // Host or offline: creates an object every player sees, and returns it (null on a client: ask the host with a message).
+    // prefab: a prefab of the mod's Assets folder with a NetworkIdentity on its root. Add NetworkTransformReliable to it
+    // when it moves. Players who join later get it too, and it stays in the host's world when the session closes
+    public static GameObject Spawn(GameObject prefab, Vector3 position, Quaternion rotation);
+    // Host or offline: removes, for every player, an object made with Spawn
+    public static void Despawn(GameObject obj);
 }
 ```
 

@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class LightSwitch : MonoBehaviour, IUsableWhileHolding, ISaveable, IInteractable
+public class LightSwitch : MonoBehaviour, IInteractable, IUsableWhileHolding, ISaveable
 {
     #region Fields
     public ObjectsLightController[] lightController;

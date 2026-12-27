@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EngineLubrication : MonoBehaviour, IFluidStore, ISaveable
+public class EngineLubrication : MonoBehaviour, ISaveable, IFluidStore
 {
     #region Fields
     public VehicleManager vehicleManager;

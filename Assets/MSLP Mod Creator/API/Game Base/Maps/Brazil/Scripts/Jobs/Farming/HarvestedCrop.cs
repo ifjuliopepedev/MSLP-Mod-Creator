@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Jobs.Farming
 {
-    public class HarvestedCrop : MonoBehaviour, ISaveable, INetworkPartState
+    public class HarvestedCrop : MonoBehaviour, INetworkPartState, ISaveable
     {
         #region Fields
         [Tooltip("Quality (0..1) at harvest time. Use CurrentQuality for the value with freshness loss.")]

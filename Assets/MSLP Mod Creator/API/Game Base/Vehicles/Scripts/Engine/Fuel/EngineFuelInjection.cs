@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EngineFuelInjection : MonoBehaviour, IVehicleStartCondition, ISaveable, IEngineFuelSystem
+public class EngineFuelInjection : MonoBehaviour, IEngineFuelSystem, IVehicleStartCondition, ISaveable
 {
     #region Fields
     [Tooltip("Foot off the pedal.")]

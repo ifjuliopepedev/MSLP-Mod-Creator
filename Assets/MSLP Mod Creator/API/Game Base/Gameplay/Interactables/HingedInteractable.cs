@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class HingedInteractable : MonoBehaviour, IUsableWhileHolding, ISaveable, INetworkDoor, IPlayerInteractable
+public class HingedInteractable : MonoBehaviour, INetworkDoor, IPlayerInteractable, IUsableWhileHolding, ISaveable
 {
     #region Fields
     [Header("Audio")]

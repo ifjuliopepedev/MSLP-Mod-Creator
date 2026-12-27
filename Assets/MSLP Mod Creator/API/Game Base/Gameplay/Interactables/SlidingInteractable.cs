@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
-public class SlidingInteractable : MonoBehaviour, IUsableWhileHolding, ISaveable, INetworkDoor, IPlayerInteractable
+public class SlidingInteractable : MonoBehaviour, INetworkDoor, IPlayerInteractable, IUsableWhileHolding, ISaveable
 {
     #region Fields
     [Header("Requirements")]

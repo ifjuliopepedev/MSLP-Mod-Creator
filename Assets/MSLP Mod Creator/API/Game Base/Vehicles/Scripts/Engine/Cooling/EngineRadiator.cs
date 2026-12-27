@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EngineRadiator : MonoBehaviour, ISaveable, IDentOwner, IEngineCooler
+public class EngineRadiator : MonoBehaviour, IDentOwner, IEngineCooler, ISaveable
 {
     #region Fields
     public bool hasFan;

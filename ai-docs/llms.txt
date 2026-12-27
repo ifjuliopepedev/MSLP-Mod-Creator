@@ -9,8 +9,8 @@ Game version 26.12.19, Mod API version 1.
 
 ## Start here
 
-- [Guide](guide.md): how mods work, rules, patterns, examples, type index (~7k tokens)
-- [Everything in one file](MSLP-Modding-AI.md): guide + whole API, for very large contexts (~168k tokens)
+- [Guide](guide.md): how mods work, rules, patterns, examples, type index (~10k tokens)
+- [Everything in one file](MSLP-Modding-AI.md): guide + whole API, for very large contexts (~171k tokens)
 
 ## API reference
 
@@ -21,7 +21,7 @@ Game version 26.12.19, Mod API version 1.
 - [Lighting](api/lighting.md): FakeLightSource, FakeLightVolume, LightController, ObjectsLightController, RendererFlicker (~1k tokens)
 - [Maps Brazil](api/maps-brazil.md): Grill, JunkyardSellTrigger, RaceCheckpoints, RacerProfile, RaceZone, StreetRaceController (~3k tokens)
 - [Maps Core](api/maps-core.md): GarageSlot, MapContent, MapDefinition, MapTimeMode, MapTimeRules, MapWeatherPreset, WeatherProfile, MapWeatherRules, MapSkyRules, MapCurrency, MapEconomyRules, MapPlayerRules, MapRules, OfficialMaps (~4k tokens)
-- [Mods](api/mods.md): GameApiVersion, Mod, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModPrefabInfo, ModUI (~3k tokens)
+- [Mods](api/mods.md): GameApiVersion, Mod, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModNetwork, ModPrefabInfo, ModUI (~4k tokens)
 - [NPCs](api/npcs.md): NPCHumanManager, NPCHumanSpline, NPCLookReport, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.TrafficLog, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.TrafficSpawner (~13k tokens)
 - [Player](api/player.md): HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController, PlayerLock, PlayerControlLocks, PlayerDaze, IHeldItemBehavior, PlayerHands, PlayerIdentity, PlayerInteractor, PlayerLook, PlayerManager, PlayerNeeds, SeatKind, PlayerSeat, PlayerSpawnPoint, PlayerStats, PlayerWallet (~13k tokens)
 - [Vehicles Scripts](api/vehicles-scripts.md): HeadlightPart, PartWeight, VehicleGauge, GaugeMark, VehicleHeadlight, VehicleLights, VehiclePaint, VehiclePedal, VehiclePose, VehicleWindow, BrakeDiscTemperature, BrakePadsValues, VehicleBrakes, VehicleHandbrake, VehicleCrash, VehicleCurbClimb, VehicleDatabase, VehicleMapPlacement, VehicleDefinition, VehicleManager, VehicleParts, VehicleSetup, VehicleSpawnPoint, VehicleStage, VehicleRoleRequirement, VehicleSpec, VehicleSystems, DifferentialReference, EngineDifferential, EngineClutch, EngineClutchDisc, EngineClutchPressurePlate, EngineGearbox, VehicleGearLever, VehicleGearShifter, VehicleShaftSpin, EngineAirCooling, EngineCooling, EngineOilCooler, EngineRadiator and 55 more (~50k tokens)

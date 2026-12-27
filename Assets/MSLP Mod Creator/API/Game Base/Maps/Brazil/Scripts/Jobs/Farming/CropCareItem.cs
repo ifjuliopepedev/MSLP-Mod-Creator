@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Jobs.Farming
 {
-    public class CropCareItem : MonoBehaviour, ISaveable, INetworkPartState
+    public class CropCareItem : MonoBehaviour, INetworkPartState, ISaveable
     {
         #region Fields
         public bool infinite;

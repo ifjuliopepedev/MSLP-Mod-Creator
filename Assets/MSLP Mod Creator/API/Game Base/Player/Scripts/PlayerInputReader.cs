@@ -43,9 +43,6 @@ public struct PlayerInputFrame
     public bool headlightsPressed;
     public bool highBeamsPressed;
     public bool thirdPersonPressed;
-    public float engineAxis;
-    public bool enginePressed;
-    public bool engineReleased;
     #endregion
 
     #region Properties

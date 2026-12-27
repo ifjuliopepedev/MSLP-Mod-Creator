@@ -30,7 +30,7 @@ public class InitialSpawnItem : MonoBehaviour
     // The item was spawned
     public ItemSpawnEvent OnSpawn;
     [SerializeField]
-    private string spawnerID = "e3727756d0de";
+    private string spawnerID = "7e353947494e";
 
     // Unique id of this spawner, used to remember it already spawned
     public string SpawnerID { get; }
@@ -1639,7 +1639,7 @@ public class FloorJack : MonoBehaviour, INetworkPartState, IPlayerInteractable
 
 ```csharp
 // Food and drinks: cooking states, spoiling, and how much energy, hunger and thirst they restore.
-public class Food : MonoBehaviour, ISaveable, IPlayerInteractable
+public class Food : MonoBehaviour, IPlayerInteractable, ISaveable
 {
     // 0 = raw, 1 = cooked, 2 = burnt, 3 = spoiled
     public int foodState;

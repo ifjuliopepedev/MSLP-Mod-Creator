@@ -151,6 +151,7 @@ public class SkyController : MonoBehaviour, ISaveable
     public void SetRainNow(float intensity, float hours) { }
     public void PlayNetworkLightning() { }
     public void SetDayNightVolumeData(DayNightVolumeData newData) { }
+    public void SetCloudQuality(int level) { }
     public bool IsRainning() { return default; }
     public void SetDay(int dayIndex) { }
     public void SetFixedTime(int h, int m = 0) { }

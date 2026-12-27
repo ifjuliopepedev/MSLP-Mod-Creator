@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class VehicleIgnition : MonoBehaviour, IUsableWhileHolding, IPlayerInteractable
+public class VehicleIgnition : MonoBehaviour, IPlayerInteractable, IUsableWhileHolding
 {
     #region Fields
     public VehicleManager vehicleManager;

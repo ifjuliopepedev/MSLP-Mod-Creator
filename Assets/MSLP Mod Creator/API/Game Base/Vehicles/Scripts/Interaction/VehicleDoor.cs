@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class VehicleDoor : MonoBehaviour, IUsableWhileHolding, ISaveable, IPlayerInteractable
+public class VehicleDoor : MonoBehaviour, IPlayerInteractable, IUsableWhileHolding, ISaveable
 {
     #region Fields
     public VehicleManager vehicleManager;

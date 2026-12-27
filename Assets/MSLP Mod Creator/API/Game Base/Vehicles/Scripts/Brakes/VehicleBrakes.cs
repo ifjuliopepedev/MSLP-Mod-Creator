@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class VehicleBrakes : MonoBehaviour, IFluidStore, ISaveable
+public class VehicleBrakes : MonoBehaviour, ISaveable, IFluidStore
 {
     #region Fields
     public VehicleManager vehicleManager;

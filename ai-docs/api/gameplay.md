@@ -451,7 +451,7 @@ public class DoorSounds : ScriptableObject
 
 ```csharp
 // A door, hood or lid that swings on a hinge when the player pushes or pulls it, with sounds, limits and locking.
-public class HingedInteractable : MonoBehaviour, IUsableWhileHolding, ISaveable, INetworkDoor, IPlayerInteractable
+public class HingedInteractable : MonoBehaviour, INetworkDoor, IPlayerInteractable, IUsableWhileHolding, ISaveable
 {
     [Header("Audio")]
     [Tooltip("What it is made of: its sounds when it opens, slams and squeaks. Automatic guesses from the names of the door and of its material.")]
@@ -713,7 +713,7 @@ public interface IUsableWhileHolding
 
 ```csharp
 // A wall switch that turns a group of lights on and off, and saves its state.
-public class LightSwitch : MonoBehaviour, IUsableWhileHolding, ISaveable, IInteractable
+public class LightSwitch : MonoBehaviour, IInteractable, IUsableWhileHolding, ISaveable
 {
     // Lights it turns on and off
     public ObjectsLightController[] lightController;
@@ -763,7 +763,7 @@ public static class SaveIdUtility
 ```csharp
 // Linear sliding interactable: drawers, sliding gates, roller shutters...
 [RequireComponent(typeof(AudioSource))]
-public class SlidingInteractable : MonoBehaviour, IUsableWhileHolding, ISaveable, INetworkDoor, IPlayerInteractable
+public class SlidingInteractable : MonoBehaviour, INetworkDoor, IPlayerInteractable, IUsableWhileHolding, ISaveable
 {
     // Doors that must be closed before this one moves
     [Header("Requirements")]

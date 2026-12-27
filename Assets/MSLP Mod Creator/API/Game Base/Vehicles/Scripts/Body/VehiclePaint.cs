@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class VehiclePaint : MonoBehaviour, ISaveable, IDentOwner, IPlayerInteractable
+public class VehiclePaint : MonoBehaviour, IDentOwner, IPlayerInteractable, ISaveable
 {
     #region Fields
     public VehicleManager myVehicleManager;

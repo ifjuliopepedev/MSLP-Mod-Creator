@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Food : MonoBehaviour, ISaveable, IPlayerInteractable
+public class Food : MonoBehaviour, IPlayerInteractable, ISaveable
 {
     #region Fields
     public int foodState;

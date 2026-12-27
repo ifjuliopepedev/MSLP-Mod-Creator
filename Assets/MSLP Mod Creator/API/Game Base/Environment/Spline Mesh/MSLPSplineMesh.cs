@@ -77,6 +77,8 @@ public class MSLPSplineMesh : MonoBehaviour, ISplineContainer
         public readonly List<List<int>> triangles = new List<List<int>>();
         public float minAlong, length;
         public int alongUV = 1;
+        // What is hit, when the prefab has its own: null = the meshes themselves
+        public PieceData collision;
     }
 
     private class ChunkBuilder
@@ -87,6 +89,7 @@ public class MSLPSplineMesh : MonoBehaviour, ISplineContainer
         public readonly List<Vector2> uvs = new List<Vector2>();
         public readonly List<Material> materials = new List<Material>();
         public readonly List<List<int>> triangles = new List<List<int>>();
+        public ChunkBuilder collision;
         public int VertexCount => positions.Count;
 
         public List<int> Slot(Material material)
@@ -149,6 +152,7 @@ public class MSLPSplineMesh : MonoBehaviour, ISplineContainer
     [Min(0.01f)] public float uvMetersPerTile = 4f;
     [Tooltip("Pieces are joined into meshes of about this length, so the far ones can be culled (meters).")]
     [Min(5f)] public float chunkLength = 60f;
+    [Tooltip("The pieces are hit by the Box Colliders under a 'Collision' child of the prefab. Without one, by their own meshes (heavy on memory).")]
     public bool generateCollider = true;
     public PhysicsMaterial colliderMaterial;
     public ShadowCastingMode castShadows = ShadowCastingMode.On;
@@ -158,8 +162,17 @@ public class MSLPSplineMesh : MonoBehaviour, ISplineContainer
 
     #region Constants
     public const string GeneratedName = "Generated";
+    private const string CollisionName = "Collision";
+    private const float SeamTolerance = 0.001f;
     private const float SampleStep = 0.25f;
     private const float RayHeight = 200f;
+    // Corners of a box: bit 0 = x, bit 1 = y, bit 2 = z
+    private static readonly int[] BoxTriangles =
+    {
+        0, 2, 6, 0, 6, 4, 1, 3, 7, 1, 7, 5,
+        0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6,
+        0, 1, 3, 0, 3, 2, 4, 5, 7, 4, 7, 6
+    };
     #endregion
 
     #region Private
@@ -278,17 +291,18 @@ public class MSLPSplineMesh : MonoBehaviour, ISplineContainer
         if (main == null || main.length < 0.001f) return;
         PieceData first = BuildPiece(startPiece);
         PieceData last = BuildPiece(endPiece);
+        PieceData inner = Mathf.Abs(gap) < SeamTolerance ? WithoutSeams(main) : main;
 
         if (ground != Ground.None) Physics.SyncTransforms();
         int chunk = 0;
         foreach (Spline spline in m_Splines)
         {
             if (spline == null || spline.Count < 2) continue;
-            BuildSpline(spline, main, spline.Closed ? null : first, spline.Closed ? null : last, ref chunk);
+            BuildSpline(spline, main, inner, spline.Closed ? null : first, spline.Closed ? null : last, ref chunk);
         }
     }
 
-    private void BuildSpline(Spline spline, PieceData main, PieceData first, PieceData last, ref int chunk)
+    private void BuildSpline(Spline spline, PieceData main, PieceData inner, PieceData first, PieceData last, ref int chunk)
     {
         List<Sample> samples = SampleSpline(spline, out List<float> knots);
         float total = samples[samples.Count - 1].distance;
@@ -307,7 +321,7 @@ public class MSLPSplineMesh : MonoBehaviour, ISplineContainer
         else
             ranges.Add(new Vector2(0f, total));
 
-        var builder = new ChunkBuilder();
+        ChunkBuilder builder = NewChunk(main);
         float chunkStart = 0f;
 
         if (first != null) Place(builder, first, samples, 0f, 1f);
@@ -335,10 +349,10 @@ public class MSLPSplineMesh : MonoBehaviour, ISplineContainer
                 if (mode == Mode.Deform && distance - chunkStart >= chunkLength && builder.VertexCount > 0)
                 {
                     CreateChunk(builder, chunk++);
-                    builder = new ChunkBuilder();
+                    builder = NewChunk(main);
                     chunkStart = distance;
                 }
-                Place(builder, main, samples, distance, stretch);
+                Place(builder, i > 0 && i < count - 1 ? inner : main, samples, distance, stretch);
             }
         }
 
@@ -356,7 +370,11 @@ public class MSLPSplineMesh : MonoBehaviour, ISplineContainer
         }
 #endif
         AddPiece(builder, data, samples, start, stretch);
+        if (builder.collision != null) AddPiece(builder.collision, data.collision ?? data, samples, start, stretch);
     }
+
+    private ChunkBuilder NewChunk(PieceData main) =>
+        new ChunkBuilder { collision = generateCollider && main.collision != null ? new ChunkBuilder() : null };
 
     private void AddPiece(ChunkBuilder builder, PieceData data, List<Sample> samples, float start, float stretch)
     {
@@ -531,7 +549,111 @@ public class MSLPSplineMesh : MonoBehaviour, ISplineContainer
             sv += Mathf.Abs(data.uvs[i].y * along);
         }
         data.alongUV = su > sv ? 0 : 1;
+        data.collision = BuildCollision(prefab, data);
         return data;
+    }
+
+    // The piece as it is between two others: a face at one end is hidden by the next piece when the other end has the
+    // same outline (a rail's end, not the side of a post)
+    private static PieceData WithoutSeams(PieceData source)
+    {
+        if (source == null) return null;
+
+        float start = source.minAlong, end = source.minAlong + source.length;
+        var outline = new HashSet<Vector2Int>();
+        var other = new HashSet<Vector2Int>();
+        foreach (Vector3 p in source.positions)
+        {
+            if (Mathf.Abs(p.z - start) < SeamTolerance) outline.Add(OutlinePoint(p));
+            if (Mathf.Abs(p.z - end) < SeamTolerance) other.Add(OutlinePoint(p));
+        }
+        outline.IntersectWith(other);
+
+        var data = new PieceData
+        {
+            prefab = source.prefab, minAlong = source.minAlong, length = source.length, alongUV = source.alongUV,
+            collision = WithoutSeams(source.collision)
+        };
+        var kept = new Dictionary<int, int>();
+        for (int m = 0; m < source.materials.Count; m++)
+        {
+            List<int> from = source.triangles[m];
+            var to = new List<int>(from.Count);
+            for (int i = 0; i + 2 < from.Count; i += 3)
+            {
+                if (OnSeam(source, from, i, start, outline) || OnSeam(source, from, i, end, outline)) continue;
+                for (int k = 0; k < 3; k++)
+                {
+                    int vertex = from[i + k];
+                    if (!kept.TryGetValue(vertex, out int index))
+                    {
+                        index = data.positions.Count;
+                        kept[vertex] = index;
+                        data.positions.Add(source.positions[vertex]);
+                        data.normals.Add(source.normals[vertex]);
+                        data.tangents.Add(source.tangents[vertex]);
+                        data.uvs.Add(source.uvs[vertex]);
+                    }
+                    to.Add(index);
+                }
+            }
+            data.materials.Add(source.materials[m]);
+            data.triangles.Add(to);
+        }
+        return data;
+    }
+
+    private static bool OnSeam(PieceData data, List<int> triangles, int first, float along, HashSet<Vector2Int> outline)
+    {
+        for (int k = 0; k < 3; k++)
+        {
+            Vector3 p = data.positions[triangles[first + k]];
+            if (Mathf.Abs(p.z - along) >= SeamTolerance || !outline.Contains(OutlinePoint(p))) return false;
+        }
+        return true;
+    }
+
+    // Seen along the path, in millimeters
+    private static Vector2Int OutlinePoint(Vector3 p) => new Vector2Int(Mathf.RoundToInt(p.x * 1000f), Mathf.RoundToInt(p.y * 1000f));
+
+    private PieceData BuildCollision(GameObject prefab, PieceData seen)
+    {
+        Transform root = prefab.transform.Find(CollisionName);
+        if (root == null) return null;
+
+        var data = new PieceData { prefab = prefab, minAlong = seen.minAlong, length = seen.length };
+        data.materials.Add(null);
+        data.triangles.Add(new List<int>());
+        foreach (BoxCollider box in root.GetComponentsInChildren<BoxCollider>(true))
+            if (box.enabled && !box.isTrigger)
+                AppendBox(data, box.center, box.size, prefab.transform.worldToLocalMatrix * box.transform.localToWorldMatrix);
+        return data.positions.Count > 0 ? data : null;
+    }
+
+    private void AppendBox(PieceData data, Vector3 center, Vector3 size, Matrix4x4 matrix)
+    {
+        int baseIndex = data.positions.Count;
+        Vector3 middle = ToPieceSpace(matrix.MultiplyPoint3x4(center));
+        for (int i = 0; i < 8; i++)
+        {
+            var side = new Vector3((i & 1) - 0.5f, ((i >> 1) & 1) - 0.5f, (i >> 2) - 0.5f);
+            data.positions.Add(ToPieceSpace(matrix.MultiplyPoint3x4(center + Vector3.Scale(size, side))));
+            data.normals.Add(Vector3.up);
+            data.tangents.Add(new Vector4(0f, 0f, 1f, 1f));
+            data.uvs.Add(Vector2.zero);
+        }
+
+        List<int> triangles = data.triangles[0];
+        for (int t = 0; t < BoxTriangles.Length; t += 3)
+        {
+            int a = baseIndex + BoxTriangles[t], b = baseIndex + BoxTriangles[t + 1], c = baseIndex + BoxTriangles[t + 2];
+            Vector3 pa = data.positions[a];
+            // Every side faces out
+            bool inward = Vector3.Dot(Vector3.Cross(data.positions[b] - pa, data.positions[c] - pa), pa - middle) < 0f;
+            triangles.Add(a);
+            triangles.Add(inward ? c : b);
+            triangles.Add(inward ? b : c);
+        }
     }
 
     private void AppendMesh(PieceData data, Mesh source, Material[] shared, Matrix4x4 matrix)
@@ -675,9 +797,20 @@ public class MSLPSplineMesh : MonoBehaviour, ISplineContainer
         if (generateCollider)
         {
             var collider = chunk.AddComponent<MeshCollider>();
-            collider.sharedMesh = built;
+            collider.sharedMesh = builder.collision != null ? CollisionMesh(builder.collision, built.name) : built;
             collider.sharedMaterial = colliderMaterial;
         }
+    }
+
+    private static Mesh CollisionMesh(ChunkBuilder builder, string name)
+    {
+        var triangles = new List<int>();
+        foreach (List<int> slot in builder.triangles) triangles.AddRange(slot);
+
+        var mesh = new Mesh { name = $"{name} Collision", indexFormat = builder.VertexCount > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+        mesh.SetVertices(builder.positions);
+        mesh.SetTriangles(triangles, 0);
+        return mesh;
     }
 
     private Transform Root()

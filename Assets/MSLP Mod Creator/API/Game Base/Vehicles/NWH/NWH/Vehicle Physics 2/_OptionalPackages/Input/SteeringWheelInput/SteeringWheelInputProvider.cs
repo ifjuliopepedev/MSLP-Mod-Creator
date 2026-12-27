@@ -144,7 +144,7 @@ namespace NWH.VehiclePhysics2.Input
         private float _centeringForce;
         public bool _initialized;
         public bool initialized;
-        [Tooltip("Seconds between SDK restarts while Use Wheel is on and no wheel was found.")]
+        [Tooltip("Seconds between SDK restarts while it searches for a wheel.")]
         public float wheelRescanInterval = 5f;
         public static bool ScanWhileNoWheel;
         #endregion

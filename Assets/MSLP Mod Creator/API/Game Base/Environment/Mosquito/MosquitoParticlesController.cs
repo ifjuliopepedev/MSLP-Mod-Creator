@@ -59,7 +59,7 @@ public class MosquitoParticlesController : MonoBehaviour, ISaveable
     public float maxAudioVolume = 1f;
     [Header("Save")]
     [ReadOnly]
-    public string saveID = "7A6D";
+    public string saveID = "A23B";
     [Tooltip("Kept in the save. Swarms on street lamps are never saved: they start over each session.")]
     public bool saveCount = true;
     #endregion

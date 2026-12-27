@@ -362,6 +362,9 @@ public class SkyController : MonoBehaviour, ISaveable
     public void PlayNetworkLightning();
     // Uses other light and post effects for the day
     public void SetDayNightVolumeData(DayNightVolumeData newData);
+    // 0 = no clouds (the sky itself still turns gray before the rain), 1 = simpler ones, 2 = all of it.
+    // By the Post Processing option (GameSettingsApplier)
+    public void SetCloudQuality(int level);
     // It is raining (more than a drizzle)
     public bool IsRainning();
     // Sets the day of the week (0 = Sunday)

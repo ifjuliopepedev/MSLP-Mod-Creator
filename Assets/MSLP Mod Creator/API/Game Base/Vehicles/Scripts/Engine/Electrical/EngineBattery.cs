@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EngineBattery : MonoBehaviour, IVehicleStartCondition, ISaveable, INetworkPartState, IInteractable
+public class EngineBattery : MonoBehaviour, IInteractable, INetworkPartState, IVehicleStartCondition, ISaveable
 {
     #region Fields
     public float minVoltage = 9f;

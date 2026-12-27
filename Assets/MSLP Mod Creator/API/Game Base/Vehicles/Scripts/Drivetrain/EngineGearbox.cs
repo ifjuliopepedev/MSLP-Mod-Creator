@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EngineGearbox : MonoBehaviour, ISaveable, INetworkPartState
+public class EngineGearbox : MonoBehaviour, INetworkPartState, ISaveable
 {
     #region Fields
     [Header("Gears")]

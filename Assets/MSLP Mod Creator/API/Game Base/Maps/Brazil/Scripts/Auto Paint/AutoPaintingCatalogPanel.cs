@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class AutoPaintingCatalogPanel : MonoBehaviour, IComputerApp, ISaveable
+public class AutoPaintingCatalogPanel : MonoBehaviour, ISaveable, IComputerApp
 {
     #region Fields
     [Tooltip("The material of the color preview sphere: the sphere gets a copy with the cars' paint.")]

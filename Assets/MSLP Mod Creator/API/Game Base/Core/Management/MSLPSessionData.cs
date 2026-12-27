@@ -21,7 +21,7 @@ public class MSLPSessionData : ScriptableObject
     public float currentReputation;
     public long currentTimePlayed;
     public float currentMoney;
-    public string currentDateCreated = "2026-12-24";
+    public string currentDateCreated = "2026-12-27";
     public Sprite mainVehiclePreview;
     [NonSerialized]
     public string currentCharacterName;

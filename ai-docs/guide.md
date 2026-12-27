@@ -69,6 +69,7 @@ makes it a different mod. The exporter also writes `gameApiVersion`, `exportBund
 | `ModBehaviour` | Plain C# class, **not** a component. The game creates one instance of every `ModBehaviour` subclass in the mod DLL when the mod loads in-game. | Global logic: tweaks, spawning things, reacting to game events, UI built from code. |
 | `ModMonoBehaviour` | `MonoBehaviour` with `Bundle` and `ModInfo` of its mod. Works on objects spawned at any time (store items, vehicles, prefabs). | Components on the mod's prefabs that need the mod's assets. |
 | `MonoBehaviour` | Normal Unity component. | Components that need nothing from the mod. |
+| `NetworkBehaviour` | Mirror's component, on a prefab with a `NetworkIdentity`. | Objects every player of a co-op game sees the same (see "Co-op"). |
 
 `ModBehaviour` lifecycle (override what you need): `OnStart()` once after the mod loads, `OnUpdate()`,
 `OnLateUpdate()`, `OnFixedUpdate()`. Helpers: `Bundle`, `ModInfo`, `LoadAsset<T>(name)`, `TryGetAsset<T>`,
@@ -76,8 +77,8 @@ makes it a different mod. The exporter also writes `gameApiVersion`, `exportBund
 `Invoke(action, delay)`, `InvokeRepeating(action, delay, interval)`, `Log`, `LogWarning`, `LogError` (prefixed with the
 mod name). A `ModBehaviour` cannot be added to a GameObject: use `ModMonoBehaviour` for that.
 
-Create scripts in the Project window: **Assets > My Sleeper > Create > Scripts > ModBehaviour (runs on its own)** or
-**ModMonoBehaviour (on a GameObject)**.
+Create scripts in the Project window: **Assets > My Sleeper > Create > Scripts > ModBehaviour (runs on its own)**,
+**ModMonoBehaviour (on a GameObject)** or **NetworkBehaviour (co-op, on a GameObject)**.
 
 ## How the game loads a mod
 
@@ -164,6 +165,10 @@ keep its texts in an array by language number and fall back to English (0) for t
 TextMeshPro text made by code use `ModUI.TextFont(language)` / `ModUI.TitleFont(language)` and
 `ModUI.FontScale(language)`, so Cyrillic, Greek, Thai, Chinese, Japanese and Korean letters show correctly
 (`ModUI.IsCyrillic(language)` and `ModUI.IsCjk(language)` tell those apart).
+
+**Private members of the game:** when no public method does the job, use reflection
+(`typeof(X).GetField("name", BindingFlags.Instance | BindingFlags.NonPublic)`), find the member once and keep it, and
+check it for `null`: private names can change in any update. See the security rules for what it can't reach.
 
 **Phone apps:** make a UI prefab the size of the phone screen with a script that inherits `PhoneApp` on its root (icon,
 `names` by language, `order`, optional App Store price), and register it once with `PhoneController.RegisterApp(prefab)`:
@@ -421,29 +426,222 @@ public class ReturnPoint : ModBehaviour
 }
 ```
 
+## Co-op (multiplayer mods)
+
+The game's co-op uses **Mirror**. One player is the **host**: the world, its items, its clock and its save are the
+host's. Friends join as **clients**. The Mod Creator includes the same Mirror as the game, and `ModNetwork` connects a
+mod to the session the game opened. Mods never open, close or join sessions themselves.
+
+**A mod that changes nothing shared** (UI, sounds, camera, information on screen) needs none of this.
+
+| Need | Use |
+|---|---|
+| Know who decides | `ModNetwork.HasAuthority`: true offline and on the host, false on a client |
+| Send something once ("honk", "I bought this") | A message: `RegisterMessage`, `SendToHost`, `SendToAll`, `SendToPlayer` |
+| An object everybody sees | A prefab with a `NetworkIdentity`, made with `ModNetwork.Spawn` |
+| A value everybody sees, on that object | A Mirror `NetworkBehaviour` with `[SyncVar]` |
+
+**Rules**
+
+- Every player needs the mod. Who does not have it stays in the game, ignores its messages and does not see its objects.
+- The same code must run offline: there `HasAuthority` is true, `SendToHost` runs the handler at once and `Spawn` just
+  creates the object.
+- Clients ask, the host decides. The host checks every request (distance, money, cooldown): a client can send anything.
+- Do shared things only under `HasAuthority`, or every machine does them once and they happen several times.
+- Put messages and `NetworkBehaviour`s in a **namespace of your own** (`YourName.YourMod`): they are found by full name,
+  and two mods with the same one break each other.
+- Save on the host only: a client's world is not saved on its machine.
+- The mod's `.asmdef` must reference `Mirror` (and `Mirror.Components` for `NetworkTransformReliable`). New mods already
+  do. In an older one, create a script with **Assets > My Sleeper > Create > Scripts > NetworkBehaviour (co-op, on a
+  GameObject)** and it is added.
+- `using Mirror;` gives the usual Mirror API (https://mirror-networking.gitbook.io/docs). It is not in this reference.
+  What starts, stops or replaces the session is blocked (see the security rules).
+
+**Messages.** A `struct` with public fields that implements `NetworkMessage`: numbers, `bool`, `string`, enums,
+`Vector3`, `Quaternion`, `Color`, arrays, lists and other structs of those. Keep them small and send them when something
+happens, not every frame.
+
+**Shared objects.** Put a `NetworkIdentity` on the **root** of a prefab in the mod's `Assets` folder (only one per
+prefab), plus `NetworkTransformReliable` if it moves, with its Sync Direction on Server To Client. Then either:
+
+- add `ModPrefabInfo` with **Instantiate On Start**: the game creates one for everybody; or
+- call `ModNetwork.Spawn(prefab, position, rotation)` on the host.
+
+Players who join later get the objects that exist, with their `[SyncVar]` values. When the host closes the session the
+objects stay in its world (`SyncList` and the other Sync collections start empty again). Objects of the map scene are
+not shared: use prefabs.
+
+**Mirror offline.** Without a session `[Command]` and `[ClientRpc]` can't be called and `[SyncVar]` hooks don't run.
+Check `ModNetwork.HasAuthority` before a `[Command]` and `ModNetwork.IsHost` before a `[ClientRpc]`. Commands on shared
+objects need `[Command(requiresAuthority = false)]`: the object belongs to the host.
+
+**Players.** `PlayerManager.Instance.Players` has everyone, `MSLPPlayer.Local` is the one on this machine.
+`ModNetwork.PlayerReady` (host) says when a friend can receive messages: send there what already happened.
+
+### Example: a message (ModBehaviour)
+
+The H key makes a sound that every player hears where the player stands.
+
+```csharp
+using Mirror;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace YourName.PartyHorn
+{
+    public struct HornMessage : NetworkMessage
+    {
+        public Vector3 position;
+        public float pitch;
+    }
+
+    public class PartyHorn : ModBehaviour
+    {
+        #region Private
+        private AudioClip _clip;
+        #endregion
+
+        #region Lifecycle
+        public override void OnStart()
+        {
+            // "Horn": an audio file in the mod's Assets folder
+            _clip = LoadAsset<AudioClip>("Horn");
+            ModNetwork.RegisterMessage<HornMessage>(OnHorn);
+        }
+
+        public override void OnUpdate()
+        {
+            MSLPPlayer player = MSLPPlayer.Local;
+            if (Keyboard.current == null || player == null || MSLPPlayer.IsGamePaused()) return;
+            if (!Keyboard.current.hKey.wasPressedThisFrame) return;
+
+            // The same call offline, on the host and on a client
+            ModNetwork.SendToHost(new HornMessage { position = player.Position, pitch = Random.Range(0.9f, 1.1f) });
+        }
+        #endregion
+
+        #region Messages
+        // On the host it comes from a player: pass it on. On a client it comes from the host (sender is null)
+        private void OnHorn(HornMessage message, MSLPPlayer sender)
+        {
+            if (ModNetwork.HasAuthority)
+            {
+                // The host uses what it knows, not what the client says
+                if (sender != null) message.position = sender.Position;
+                message.pitch = Mathf.Clamp(message.pitch, 0.5f, 2f);
+                ModNetwork.SendToAll(message);
+            }
+
+            if (_clip == null) return;
+            var source = new GameObject("Party Horn").AddComponent<AudioSource>();
+            source.transform.position = message.position;
+            source.clip = _clip;
+            source.pitch = message.pitch;
+            source.spatialBlend = 1f;
+            source.Play();
+            Object.Destroy(source.gameObject, _clip.length / message.pitch + 0.1f);
+        }
+        #endregion
+    }
+}
+```
+
+### Example: a shared object (NetworkBehaviour on a prefab)
+
+A lamp any player can turn on and off, the same for everyone. The prefab has `NetworkIdentity`, `ModPrefabInfo`
+(Instantiate On Start), `InteractableEvent` with `SharedLamp.Use` on **On Interact**, this script and a child `Light`.
+
+```csharp
+using Mirror;
+using UnityEngine;
+
+namespace YourName.SharedLamp
+{
+    public class SharedLamp : NetworkBehaviour
+    {
+        #region Inspector
+        [Tooltip("The light it turns on and off.")]
+        public Light lamp;
+        #endregion
+
+        #region Private
+        // Changed only by the host. Everyone gets it, players who join later too
+        [SyncVar(hook = nameof(OnChanged))]
+        private bool _on;
+        #endregion
+
+        #region Lifecycle
+        private void Start() => Show();
+        #endregion
+
+        #region Interaction
+        // Called by InteractableEvent > On Interact, on the machine of who used it
+        public void Use()
+        {
+            if (ModNetwork.HasAuthority) Toggle();
+            else CmdUse();
+        }
+
+        [Command(requiresAuthority = false)]
+        private void CmdUse(NetworkConnectionToClient sender = null)
+        {
+            // Too far away to be true
+            if (sender == null || sender.identity == null) return;
+            if (Vector3.Distance(sender.identity.transform.position, transform.position) > 5f) return;
+            Toggle();
+        }
+
+        private void Toggle()
+        {
+            _on = !_on;
+            Show();
+        }
+        #endregion
+
+        #region View
+        private void OnChanged(bool oldValue, bool newValue) => Show();
+
+        private void Show()
+        {
+            if (lamp != null) lamp.enabled = _on;
+        }
+        #endregion
+    }
+}
+```
+
 ## Security rules (what blocks a mod)
 
 Before a mod DLL loads, the game reads its code (without running it) and blocks the whole mod if anything below is
 referenced anywhere: types, members, parameters, generic arguments, base types or IL. A blocked mod shows the reason
-in the Mods menu. Write code that never needs these: no files, network, processes, reflection, native code or Steam.
+in the Mods menu. Write code that never needs these: no files, network connections of its own,
+processes, native code or Steam. Co-op uses the session the game opened (`ModNetwork` and Mirror, see "Co-op").
 Unsafe code (pointers, stackalloc) is blocked too.
+
+Reflection is allowed, also on the game's private fields and methods. The same rules are checked again on what each
+`Invoke`, `GetValue`, `SetValue`, `CreateDelegate` or `Activator.CreateInstance` really reaches: something blocked throws a
+`MethodAccessException` and is written to the log. Call those methods directly (not as a delegate), never pass a
+`MethodInfo` or `FieldInfo` to code outside the mod, and expect only public members of Unity, .NET and the types listed
+below. Private members may change in any update: check for `null` and prefer the public API.
 
 These rules apply only to mods the game loads itself (Steam Workshop and `.mslp` packages). The game does not
 block other mod loaders: players may install BepInEx, MelonLoader or mods from other sites, which run outside
 these checks at their own risk (the game shows a warning when it finds one). A mod made with the Mod Creator
 just cannot use Harmony, BepInEx or the other assemblies listed below.
 
-**Blocked namespaces (and everything under them):** `Facepunch`, `GSDK`, `Microsoft.CSharp`, `Microsoft.Win32`, `Steamworks`, `System.Configuration`, `System.Data`, `System.Diagnostics`, `System.Dynamic`, `System.IO`, `System.Linq.Expressions`, `System.Net`, `System.Reflection`, `System.Runtime.InteropServices`, `System.Runtime.Loader`, `System.Runtime.Remoting`, `System.Runtime.Serialization`, `System.ServiceModel`, `System.Web`, `System.Xml`, `Unity.Collections.LowLevel.Unsafe`, `UnityEngine.Assemblies`, `UnityEngine.Networking`, `UnityEngine.Windows`
+**Blocked namespaces (and everything under them):** `Edgegap`, `Facepunch`, `GSDK`, `Microsoft.CSharp`, `Microsoft.Win32`, `Mirror.SimpleWeb`, `Steamworks`, `System.Configuration`, `System.Data`, `System.Diagnostics`, `System.Dynamic`, `System.IO`, `System.Linq.Expressions`, `System.Net`, `System.Reflection`, `System.Resources`, `System.Runtime.InteropServices`, `System.Runtime.Loader`, `System.Runtime.Remoting`, `System.Runtime.Serialization`, `System.ServiceModel`, `System.Web`, `System.Xml`, `Telepathy`, `Unity.Collections.LowLevel.Unsafe`, `UnityEngine.Assemblies`, `UnityEngine.Networking`, `UnityEngine.Windows`, `kcp2k`
 
-**Allowed anyway inside those namespaces:** `System.Diagnostics.ConditionalAttribute`, `System.Diagnostics.Debug`, `System.Diagnostics.DebuggableAttribute`, `System.Diagnostics.DebuggerBrowsableAttribute`, `System.Diagnostics.DebuggerBrowsableState`, `System.Diagnostics.DebuggerDisplayAttribute`, `System.Diagnostics.DebuggerHiddenAttribute`, `System.Diagnostics.DebuggerNonUserCodeAttribute`, `System.Diagnostics.DebuggerStepThroughAttribute`, `System.Diagnostics.StackFrame`, `System.Diagnostics.StackTrace`, `System.Diagnostics.Stopwatch`, `System.IO.BinaryReader`, `System.IO.BinaryWriter`, `System.IO.EndOfStreamException`, `System.IO.IOException`, `System.IO.InvalidDataException`, `System.IO.MemoryStream`, `System.IO.Path`, `System.IO.SeekOrigin`, `System.IO.Stream`, `System.IO.StringReader`, `System.IO.StringWriter`, `System.IO.TextReader`, `System.IO.TextWriter`
+**Allowed anyway inside those namespaces:** `System.Diagnostics.ConditionalAttribute`, `System.Diagnostics.Debug`, `System.Diagnostics.DebuggableAttribute`, `System.Diagnostics.DebuggerBrowsableAttribute`, `System.Diagnostics.DebuggerBrowsableState`, `System.Diagnostics.DebuggerDisplayAttribute`, `System.Diagnostics.DebuggerHiddenAttribute`, `System.Diagnostics.DebuggerNonUserCodeAttribute`, `System.Diagnostics.DebuggerStepThroughAttribute`, `System.Diagnostics.StackFrame`, `System.Diagnostics.StackTrace`, `System.Diagnostics.Stopwatch`, `System.IO.BinaryReader`, `System.IO.BinaryWriter`, `System.IO.EndOfStreamException`, `System.IO.IOException`, `System.IO.InvalidDataException`, `System.IO.MemoryStream`, `System.IO.Path`, `System.IO.SeekOrigin`, `System.IO.Stream`, `System.IO.StringReader`, `System.IO.StringWriter`, `System.IO.TextReader`, `System.IO.TextWriter`, `System.Reflection.AmbiguousMatchException`, `System.Reflection.Assembly`, `System.Reflection.AssemblyName`, `System.Reflection.Binder`, `System.Reflection.BindingFlags`, `System.Reflection.CallingConventions`, `System.Reflection.ConstructorInfo`, `System.Reflection.CustomAttributeExtensions`, `System.Reflection.DefaultMemberAttribute`, `System.Reflection.EventAttributes`, `System.Reflection.EventInfo`, `System.Reflection.FieldAttributes`, `System.Reflection.FieldInfo`, `System.Reflection.ICustomAttributeProvider`, `System.Reflection.IntrospectionExtensions`, `System.Reflection.MemberFilter`, `System.Reflection.MemberInfo`, `System.Reflection.MemberTypes`, `System.Reflection.MethodAttributes`, `System.Reflection.MethodBase`, `System.Reflection.MethodInfo`, `System.Reflection.ParameterAttributes`, `System.Reflection.ParameterInfo`, `System.Reflection.ParameterModifier`, `System.Reflection.PropertyAttributes`, `System.Reflection.PropertyInfo`, `System.Reflection.ReflectionTypeLoadException`, `System.Reflection.RuntimeReflectionExtensions`, `System.Reflection.TargetException`, `System.Reflection.TargetInvocationException`, `System.Reflection.TargetParameterCountException`, `System.Reflection.TypeAttributes`, `System.Reflection.TypeFilter`, `System.Reflection.TypeInfo`
 
-**Blocked types:** `MSLPSteamworks`, `ModDllScanner`, `ModPackageValidator`, `ModSafety`, `ModSecurity`, `SteamManager`, `System.AppDomain`, `System.Runtime.CompilerServices.Unsafe`, `UnityEngine.WWW`, `UnityEngine.WWWForm`, `WorkshopManager`, `WorkshopSaveUploader`, `WorkshopSpotlight`
+**Blocked types:** `MSLPSteamworks`, `Mirror.Discovery.NetworkDiscovery`, `Mirror.Discovery.NetworkDiscoveryBase`2`, `Mirror.Discovery.NetworkDiscoveryHUD`, `Mirror.NetworkAuthenticator`, `Mirror.NetworkLobbyManager`, `Mirror.NetworkManager`, `Mirror.NetworkManagerHUD`, `Mirror.NetworkRoomManager`, `Mirror.PortTransport`, `Mirror.Transport`, `ModDllScanner`, `ModPackageValidator`, `ModReflection`, `ModSafety`, `ModSecurity`, `SteamManager`, `System.AppDomain`, `System.ComponentModel.LicenseManager`, `System.ComponentModel.TypeDescriptor`, `System.Runtime.CompilerServices.Unsafe`, `System.TypedReference`, `UnityEngine.WWW`, `UnityEngine.WWWForm`, `WorkshopManager`, `WorkshopSaveUploader`, `WorkshopSpotlight`
 
-**Blocked members (Type::Member):** `MSLPSave::DeleteSlot`, `ModLoader::DeleteLocalModFiles`, `ModLoader::LoadModsAsync`, `ModLoader::OpenModsFolder`, `ModLoader::ReloadMods`, `ModLoader::SetLoadAllMods`, `ModLoader::SetModEnabled`, `ModLoader::UnloadMod`, `ModLoader::VerifyAndUnloadDisabledMods`, `ModLoader::currentAPIVersion`, `ModLoader::loadMods`, `ModLoader::loadedMods`, `System.Activator::CreateComInstanceFrom`, `System.Activator::CreateInstanceFrom`, `System.Delegate::CreateDelegate`, `System.Type::GetType`, `System.Type::GetTypeFromCLSID`, `System.Type::GetTypeFromProgID`, `System.Type::InvokeMember`, `System.Type::ReflectionOnlyGetType`, `UnityEngine.Application::ExternalCall`, `UnityEngine.Application::ExternalEval`, `UnityEngine.Application::OpenURL`, `UnityEngine.Component::BroadcastMessage`, `UnityEngine.Component::SendMessage`, `UnityEngine.Component::SendMessageUpwards`, `UnityEngine.GameObject::BroadcastMessage`, `UnityEngine.GameObject::SendMessage`, `UnityEngine.GameObject::SendMessageUpwards`, `UnityEngine.PlayerPrefs::DeleteAll`, `UnityEngine.Profiling.Profiler::set_enableBinaryLog`, `UnityEngine.Profiling.Profiler::set_logFile`, `UnityEngine.ScreenCapture::CaptureScreenshot`
+**Blocked members (Type::Member):** `MSLPSave::DeleteSlot`, `Mirror.NetworkClient::ClearSpawners`, `Mirror.NetworkClient::Connect`, `Mirror.NetworkClient::ConnectHost`, `Mirror.NetworkClient::DestroyAllClientObjects`, `Mirror.NetworkClient::Disconnect`, `Mirror.NetworkClient::ReplaceHandler`, `Mirror.NetworkClient::Shutdown`, `Mirror.NetworkClient::UnregisterHandler`, `Mirror.NetworkServer::AddConnection`, `Mirror.NetworkServer::ClearHandlers`, `Mirror.NetworkServer::DisconnectAll`, `Mirror.NetworkServer::Listen`, `Mirror.NetworkServer::RemoveConnection`, `Mirror.NetworkServer::ReplaceHandler`, `Mirror.NetworkServer::Shutdown`, `Mirror.NetworkServer::UnregisterHandler`, `ModLoader::DeleteLocalModFiles`, `ModLoader::LoadModsAsync`, `ModLoader::OpenModsFolder`, `ModLoader::ReloadMods`, `ModLoader::SetLoadAllMods`, `ModLoader::SetModEnabled`, `ModLoader::UnloadMod`, `ModLoader::VerifyAndUnloadDisabledMods`, `ModLoader::currentAPIVersion`, `ModLoader::loadMods`, `ModLoader::loadedMods`, `System.Activator::CreateComInstanceFrom`, `System.Activator::CreateInstanceFrom`, `System.Delegate::CreateDelegate`, `System.Reflection.Assembly::GetFile`, `System.Reflection.Assembly::GetFiles`, `System.Reflection.Assembly::get_CodeBase`, `System.Reflection.Assembly::get_EscapedCodeBase`, `System.Reflection.Assembly::get_Location`, `System.Reflection.AssemblyName::GetAssemblyName`, `System.Reflection.FieldInfo::GetValueDirect`, `System.RuntimeMethodHandle::GetFunctionPointer`, `System.Type::GetTypeFromCLSID`, `System.Type::GetTypeFromProgID`, `System.Type::InvokeMember`, `System.Type::ReflectionOnlyGetType`, `UnityEngine.Application::ExternalCall`, `UnityEngine.Application::ExternalEval`, `UnityEngine.Application::OpenURL`, `UnityEngine.AssemblyExtension::GetLoadedAssemblyPath`, `UnityEngine.Component::BroadcastMessage`, `UnityEngine.Component::SendMessage`, `UnityEngine.Component::SendMessageUpwards`, `UnityEngine.GameObject::BroadcastMessage`, `UnityEngine.GameObject::SendMessage`, `UnityEngine.GameObject::SendMessageUpwards`, `UnityEngine.PlayerPrefs::DeleteAll`, `UnityEngine.Profiling.Profiler::set_enableBinaryLog`, `UnityEngine.Profiling.Profiler::set_logFile`, `UnityEngine.ScreenCapture::CaptureScreenshot`, `UnityEngine.TypeManagerV2::RegisterFactory`
 
 **System.Environment: only these members are allowed:** `get_CurrentManagedThreadId`, `get_HasShutdownStarted`, `get_NewLine`, `get_ProcessorCount`, `get_TickCount`, `get_TickCount64`
 
-**Assemblies a mod may not reference (Harmony, BepInEx, UnityEditor...):** `0Harmony`, `Assembly-CSharp-Editor`, `BepInEx`, `Facepunch`, `HarmonyLib`, `MelonLoader`, `Mono.Cecil`, `Mono.Posix`, `Mono.Security`, `MonoMod`, `Steamworks`, `System.Management`, `System.Net.Http`, `UnityEditor`
+**Game types that reflection reaches only through their public members:** `CharacterCreatorMenu`, `FilesApp`, `MSLPSave`, `MSLPSteamDRM`, `MainMenu`, `ModLoader`, `ModShaderRemapper`, `PerfMemory`, `PerfRecorder`, `PerfTextures`, `PhotoAlbum`, `SaveGameManager`, `SavedCharacters`, `StreetRaceController`, `VehiclePreviewCapture`, `VehicleSprayStore`
+
+**Assemblies a mod may not reference (Harmony, BepInEx, UnityEditor...):** `0Harmony`, `Assembly-CSharp-Editor`, `BepInEx`, `Edgegap`, `EncryptionTransport`, `Facepunch`, `HarmonyLib`, `MSLP.Steamworks`, `MelonLoader`, `Mirror.Authenticators`, `Mirror.Transports`, `Mono.Cecil`, `Mono.Posix`, `Mono.Security`, `MonoMod`, `SimpleWebTransport`, `Steamworks`, `System.Management`, `System.Net.Http`, `Telepathy`, `UnityEditor`, `kcp2k`
 
 
 ## Singletons
@@ -477,7 +675,7 @@ Open `api/<file>.md` for the types a mod needs.
 - **Lighting** (`api/lighting.md`): FakeLightSource, FakeLightVolume, LightController, ObjectsLightController, RendererFlicker
 - **Maps Brazil** (`api/maps-brazil.md`): Grill, JunkyardSellTrigger, RaceCheckpoints, RacerProfile, RaceZone, StreetRaceController
 - **Maps Core** (`api/maps-core.md`): GarageSlot, MapContent, MapDefinition, MapTimeMode, MapTimeRules, MapWeatherPreset, WeatherProfile, MapWeatherRules, MapSkyRules, MapCurrency, MapEconomyRules, MapPlayerRules, MapRules, OfficialMaps
-- **Mods** (`api/mods.md`): GameApiVersion, Mod, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModPrefabInfo, ModUI
+- **Mods** (`api/mods.md`): GameApiVersion, Mod, ModBehaviour, ModInfo, ModLoader, ModMonoBehaviour, ModNetwork, ModPrefabInfo, ModUI
 - **NPCs** (`api/npcs.md`): NPCHumanManager, NPCHumanSpline, NPCLookReport, NPCWanderPoint, NPCWanderZone, PedestrianRules, NPC.Vehicle.StopSignBehavior, NPC.Vehicle.DriverStyle, NPC.Vehicle.TrafficLog, NPC.Vehicle.ParkedSpawner, NPC.Vehicle.RoadType, NPC.Vehicle.CrossingRule, NPC.Vehicle.CrossingMode, NPC.Vehicle.Route, NPC.Vehicle.RouteMarker, NPC.Vehicle.RouteNetwork, NPC.Vehicle.RouteSpawnPoint, NPC.Vehicle.TrafficRules, NPC.Vehicle.VehicleRarity, NPC.Vehicle.TrafficVehicle, NPC.Vehicle.TrafficSpawner
 - **Player** (`api/player.md`): HospitalSpawnPoint, ISeatPose, MSLPPlayer, PlayerAvatar, PlayerController, PlayerLock, PlayerControlLocks, PlayerDaze, IHeldItemBehavior, PlayerHands, PlayerIdentity, PlayerInteractor, PlayerLook, PlayerManager, PlayerNeeds, SeatKind, PlayerSeat, PlayerSpawnPoint, PlayerStats, PlayerWallet
 - **Vehicles Scripts** (`api/vehicles-scripts.md`): HeadlightPart, PartWeight, VehicleGauge, GaugeMark, VehicleHeadlight, VehicleLights, VehiclePaint, VehiclePedal, VehiclePose, VehicleWindow, BrakeDiscTemperature, BrakePadsValues, VehicleBrakes, VehicleHandbrake, VehicleCrash, VehicleCurbClimb, VehicleDatabase, VehicleMapPlacement, VehicleDefinition, VehicleManager, VehicleParts, VehicleSetup, VehicleSpawnPoint, VehicleStage, VehicleRoleRequirement, VehicleSpec, VehicleSystems, DifferentialReference, EngineDifferential, EngineClutch, EngineClutchDisc, EngineClutchPressurePlate, EngineGearbox, VehicleGearLever, VehicleGearShifter, VehicleShaftSpin, EngineAirCooling, EngineCooling, EngineOilCooler, EngineRadiator, IEngineCooler, EngineCoolingContext, EngineAlternator, EngineBattery, IVehicleStartCondition, VehicleIgnition, EngineCamshaft, EngineCore, EngineEffects, EngineFlywheel, EnginePowerUpgrade, EngineStage, EngineCoolingType, EngineLubricationType, FluidCircuitState, EngineRoleRequirement, FluidCircuitPart, CylinderRole, EngineSpec, EngineWear, ExhaustSoundSource, EngineCarburetor, EngineFuelFeed, EngineFuelInjection, EngineFuelPump, IEngineFuelSystem, EngineCombustion, VehicleFuelTank, IEnginePowerModifier, EngineSupercharger, EngineTurbo, EngineTurboBlowOff, EngineTurboWastegate, IEngineInduction, EngineLubrication, OilScrew, ParticlePivot, TrailerHitch, VehicleDoor, VehicleHeadMotion, VehicleSeat, RigTarget, RigLink, RigPoint, MotorcycleRig, EngineSteeringRack, SteeringRackScrewsReference, VehicleSteering, ShockAbsorberPartReference, ShockAbsorberValues, SpringValues, TireCompound, TireTracks, VehicleTire, WheelFollower

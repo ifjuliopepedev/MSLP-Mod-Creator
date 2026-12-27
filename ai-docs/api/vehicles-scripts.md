@@ -207,7 +207,7 @@ public class VehicleLights : MonoBehaviour, IVehicleNetworkState
 
 ```csharp
 // A paintable panel of a vehicle or of a body part. It owns its paint, saves it and shares it with the other players.
-public class VehiclePaint : MonoBehaviour, ISaveable, IDentOwner, IPlayerInteractable
+public class VehiclePaint : MonoBehaviour, IDentOwner, IPlayerInteractable, ISaveable
 {
     // The vehicle (empty on a loose part)
     public VehicleManager myVehicleManager;
@@ -564,7 +564,7 @@ public class BrakePadsValues : MonoBehaviour
 // The service brakes of every vehicle. Brakes the wheels of VehicleSystems.Wheels by axle, with the settings of the
 // VehicleSetup (Brakes): force, front / rear share and ABS. The VehicleSpec says which parts they need (Brake stage):
 // nothing listed = fixed brakes, always full. With a master cylinder listed they also scale with the brake fluid.
-public class VehicleBrakes : MonoBehaviour, IFluidStore, ISaveable
+public class VehicleBrakes : MonoBehaviour, ISaveable, IFluidStore
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -612,7 +612,7 @@ public class VehicleBrakes : MonoBehaviour, IFluidStore, ISaveable
 ```csharp
 // The handbrake lever: its state, look and save. VehicleBrakes applies the torque, so only one script writes to the
 // wheels. The axles marked Handbrake on VehicleSetup are held; a vehicle without axles there holds its rear wheels.
-public class VehicleHandbrake : MonoBehaviour, IUsableWhileHolding, ISaveable, IPlayerInteractable
+public class VehicleHandbrake : MonoBehaviour, IPlayerInteractable, IUsableWhileHolding, ISaveable
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -2224,7 +2224,7 @@ public class EngineClutchPressurePlate : MonoBehaviour
 // Gear numbers follow NWH: 0 = neutral, 1, 2, 3... = forward, -1, -2... = reverse (R1, R2...).
 // The VehicleGearShifter decides which gear the driver asks for, this part decides if it engages.
 // The final drive ratio comes from the differential part (EngineDifferential).
-public class EngineGearbox : MonoBehaviour, ISaveable, INetworkPartState
+public class EngineGearbox : MonoBehaviour, INetworkPartState, ISaveable
 {
     [Header("Gears")]
     [Tooltip("Forward gears, 1st first. Any amount.")]
@@ -2474,7 +2474,7 @@ public class EngineAirCooling : MonoBehaviour, IEngineCooler
 ```csharp
 // Engine temperature and coolant: heat from the RPM, heat removed by every installed IEngineCooler
 // (radiator, fan shroud, oil cooler...) while the thermostat is open, coolant level, leaks and pressure.
-public class EngineCooling : MonoBehaviour, IVehicleStartCondition, IFluidStore, ISaveable
+public class EngineCooling : MonoBehaviour, IVehicleStartCondition, ISaveable, IFluidStore
 {
     // Air temperature (°C)
     public const float AMBIENT_TEMPERATURE = 34f;
@@ -2592,7 +2592,7 @@ public class EngineOilCooler : MonoBehaviour, IEngineCooler
 // Also takes dents, the only part under the hood that does (PanelDents.DentVehicle): a front hit pushes the core in.
 // A few small ones change nothing; past LEAK_DAMAGE the core is cracked and lets the coolant and the pressure out
 // (EngineCooling), more the worse it is. The dents stay with the part (saved under its item).
-public class EngineRadiator : MonoBehaviour, ISaveable, IDentOwner, IEngineCooler
+public class EngineRadiator : MonoBehaviour, IDentOwner, IEngineCooler, ISaveable
 {
     public bool hasFan;  // Radiator comes with its own fan
     [SerializeField]
@@ -2699,7 +2699,7 @@ public class EngineAlternator : MonoBehaviour
 
 ```csharp
 // The battery part: voltage, drain and whether it can crank the engine.
-public class EngineBattery : MonoBehaviour, IVehicleStartCondition, ISaveable, INetworkPartState, IInteractable
+public class EngineBattery : MonoBehaviour, IInteractable, INetworkPartState, IVehicleStartCondition, ISaveable
 {
     // Empty
     public float minVoltage = 9f;
@@ -2791,7 +2791,7 @@ public interface IVehicleStartCondition
 // No key: click and hold to crank. With key: click to insert / remove it, then click and hold to crank.
 // It asks every IVehicleStartCondition the vehicle has (battery, fuel, temperature, engine...): a system the vehicle
 // does not have never stops it, so a vehicle with nothing but this ignition still starts.
-public class VehicleIgnition : MonoBehaviour, IUsableWhileHolding, IPlayerInteractable
+public class VehicleIgnition : MonoBehaviour, IPlayerInteractable, IUsableWhileHolding
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -3559,7 +3559,7 @@ public class ExhaustSoundSource : MonoBehaviour
 //   - Power Bonus / Low RPM Torque: a better flowing carburetor (e.g. a twin choke for naturally aspirated
 //     engines) gives more power, and more pull from low RPM. Only without boost.
 //   - Consumption: how much fuel it uses.
-public class EngineCarburetor : MonoBehaviour, IEnginePowerModifier, IVehicleStartCondition, ISaveable, IEngineFuelSystem, INetworkPartState, IPlayerInteractable
+public class EngineCarburetor : MonoBehaviour, IEngineFuelSystem, IEnginePowerModifier, INetworkPartState, IPlayerInteractable, IVehicleStartCondition, ISaveable
 {
     // The same on every carburetor: AFR with the mixture screw fully rich (0) and fully lean (1), the middle
     // being the factory setting; how much richer it gets at full throttle (power valve) and at idle
@@ -3671,7 +3671,7 @@ public class EngineFuelFeed : MonoBehaviour
 // no screws to tune. A programmable ECU part can change the map values later.
 // Put it on the injection part (role FuelInjection). The EngineSpec can still require
 // FuelInjector per cylinder / ThrottleBody like any other role.
-public class EngineFuelInjection : MonoBehaviour, IVehicleStartCondition, ISaveable, IEngineFuelSystem
+public class EngineFuelInjection : MonoBehaviour, IEngineFuelSystem, IVehicleStartCondition, ISaveable
 {
     [Tooltip("Foot off the pedal.")]
     [Range(10f, 17f)]
@@ -3956,7 +3956,7 @@ public class EngineTurbo : MonoBehaviour, IEngineInduction
 
 ```csharp
 // The turbo blow-off valve part, with its adjustable pressure.
-public class EngineTurboBlowOff : MonoBehaviour, ISaveable, INetworkPartState, IPlayerInteractable
+public class EngineTurboBlowOff : MonoBehaviour, INetworkPartState, IPlayerInteractable, ISaveable
 {
     [HideIf("isScrew")]
     [Range(0f, 1f)]
@@ -3998,7 +3998,7 @@ public class EngineTurboBlowOff : MonoBehaviour, ISaveable, INetworkPartState, I
 
 ```csharp
 // The turbo wastegate part, with its adjustable pressure.
-public class EngineTurboWastegate : MonoBehaviour, ISaveable, INetworkPartState, IPlayerInteractable
+public class EngineTurboWastegate : MonoBehaviour, INetworkPartState, IPlayerInteractable, ISaveable
 {
     [HideIf("isScrew")]
     [Range(0f, 3f)]
@@ -4068,7 +4068,7 @@ public interface IEngineInduction
 ```csharp
 // Engine oil: level, quality, lubrication, pressure, leaks and the no-oil warning sound.
 // Engines without oil to manage (EngineSpec lubrication None, or no EngineSpec) always lubricate perfectly.
-public class EngineLubrication : MonoBehaviour, IFluidStore, ISaveable
+public class EngineLubrication : MonoBehaviour, ISaveable, IFluidStore
 {
     // The vehicle
     public VehicleManager vehicleManager;
@@ -4214,7 +4214,7 @@ public class TrailerHitch : MonoBehaviour, IPlayerInteractable
 
 ```csharp
 // After VehicleNetwork, which moves the proxy car body each physics step before the doors follow it
-public class VehicleDoor : MonoBehaviour, IUsableWhileHolding, ISaveable, IPlayerInteractable
+public class VehicleDoor : MonoBehaviour, IPlayerInteractable, IUsableWhileHolding, ISaveable
 {
     // The vehicle
     public VehicleManager vehicleManager;
